@@ -6,7 +6,7 @@
  */
 import { spawnSync } from 'node:child_process';
 
-import { recordChecksPassed, workingTreeHash } from './turn-check-lib.ts';
+import { recordIfUnchanged, workingTreeHash } from './turn-check-lib.ts';
 
 const fast = process.argv.includes('--fast');
 const cwd = process.cwd();
@@ -51,7 +51,5 @@ for (const step of steps.filter((s) => s.fast || !fast)) {
 const minutes = ((Date.now() - started) / 60_000).toFixed(1);
 console.log(`\n✓ All ${fast ? 'fast ' : ''}checks passed in ${minutes} min.`);
 
-// Record the files as checked only if nothing changed while the gates ran.
-if (checkedTree !== undefined && treeOrUndefined() === checkedTree) {
-  recordChecksPassed(cwd, checkedTree, fast ? 'fast' : 'full');
-}
+// Record the files as checked, unless they changed while the gates ran (ADR 0013).
+if (checkedTree !== undefined) recordIfUnchanged(cwd, checkedTree, fast ? 'fast' : 'full');

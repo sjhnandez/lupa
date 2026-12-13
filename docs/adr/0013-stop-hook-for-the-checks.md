@@ -16,15 +16,19 @@ plugin: a hook at the end of each turn that verifies the work. An AgentShield sc
 Two small hooks in `.claude/settings.json`, both implemented in `scripts/turn-check.ts` (no new
 dependency):
 
-- **UserPromptSubmit** records a content hash of the working tree as the turn starts: every
-  tracked and untracked file that isn't ignored, written as a git tree through a throwaway index.
-  The same content gives the same hash whether or not it is committed.
-- `scripts/check.ts` records the hash it checked when `pnpm check:fast` or `pnpm check` passes,
-  and only if the files didn't change while the gates ran.
-- **Stop** exits with code 2, so the turn continues with a reminder, when the tree changed during
-  the turn and the checks haven't passed on exactly the current content.
+- **UserPromptSubmit** records, for every worktree of the repository, a content hash of its
+  files as the turn starts: every tracked and untracked file that isn't ignored, written as a git
+  tree through a throwaway index and a throwaway object directory, so neither the real index nor
+  `.git/objects` changes. The same content gives the same hash whether or not it is committed.
+  The record is per Claude Code session, and the old one is deleted before a new one is written.
+- `scripts/check.ts` records the hash it checked, for its own worktree, when `pnpm check:fast` or
+  `pnpm check` passes, and only if the files didn't change while the gates ran.
+- **Stop** exits with code 2, so the turn continues with a reminder naming the worktrees, when
+  any worktree changed during the turn and the checks haven't passed on its current content.
 
-State lives in the git directory (`.git/lupa-claude/`, per worktree), never in the repository.
+State lives in the shared git directory (`.git/lupa-claude/`), never in the repository. Every
+worktree is watched because task work happens in worktrees (CLAUDE.md), and an edit there by
+absolute path wouldn't change the session's own directory.
 
 ## Consequences
 
@@ -35,8 +39,12 @@ State lives in the git directory (`.git/lupa-claude/`, per worktree), never in t
   turn-start hook always exits 0 and prints nothing, because its output would join the prompt.
 - It asks for the fast checks, not the full `pnpm check` (which takes minutes and needs Docker).
   Calling a task done still requires the full run, as rule 6 says.
-- Each hook adds about a tenth of a second per prompt and per stop.
+- Each hook adds about a tenth of a second per prompt and per stop on this repository (measured:
+  0.09–0.10 s); the cost grows with the number of worktrees and untracked files.
+- If recording a turn's start fails, the Stop hook compares with each worktree's last commit
+  instead of with a stale turn.
 - Edits made outside the session during a turn also count as changes; the hook then asks once.
+- Files marked skip-worktree or assume-unchanged aren't re-read; Lupa uses neither.
 
 ## Alternatives considered
 
