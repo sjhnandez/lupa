@@ -54,6 +54,26 @@ platform-specific optional dependency, which Corepack doesn't install. `vercel.j
 installs and runs the exact version through `npx --yes pnpm@12.29.0`; `engines.node` selects
 Node 24. The region is `iad1`, next to Neon's us-east-1.
 
+**Hosting as set up on 2026-12-13 (M0 step 10).**
+
+- Vercel project `lupa` in Sebastian's Hobby team, connected to `sjhnandez/lupa` through the
+  Vercel GitHub App (selected repositories only), production branch `main`. Node.js pinned to
+  24.x in the project settings as well as in `engines`; functions in `iad1`; Fluid compute on.
+  Vercel Authentication protects every deployment except custom domains, so previews need a
+  Vercel login (plan 11.1).
+- Variables from plan 11.2, by environment. Production: `AI_IMPL=real`, `AI_ENABLED=false` (until
+  the launch checklist), `AI_MODEL_PARSE` and `AI_MODEL_EXPLAIN` set to `claude-opus-5-5`,
+  `AI_BUDGET_MONTHLY_USD=5`, `AI_BUDGET_DAILY_USD=0.50`. Preview: the same AI variables with
+  `AI_ENABLED=true`, and Cloudflare's always-pass Turnstile test keys (production gets the real
+  widget at M6). `IP_HASH_SECRET` and `CRON_SECRET` are random 32-byte values, different per
+  environment, stored as sensitive variables and never printed. `ANTHROPIC_API_KEY` is
+  Sebastian's to enter.
+- Neon through the Vercel Marketplace: store `neon-lupa` in AWS us-east-1 with a database branch
+  per preview. It provides `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (plus the same credential as
+  `PG*` and `POSTGRES_*`). The integration also enabled Neon Auth, the Data API, an AI gateway
+  and object storage; Lupa uses none of them, so their variables were removed from the project
+  and Neon Auth and the Data API were switched off in Neon.
+
 **Local port 3100.** On the development machine, ports 3000 and 3001 belong to other services,
 so `pnpm dev`, `pnpm start`, Playwright and Lighthouse use fixed ports from 3100 up instead of
 the plan's `localhost:3000` (plan 11.1).
