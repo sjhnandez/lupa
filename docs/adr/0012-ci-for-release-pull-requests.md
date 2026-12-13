@@ -1,6 +1,6 @@
 # ADR 0012: CI for release-please's pull requests runs by dispatch
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR 0015 (dispatched runs turned out not to count toward required checks)
 - **Date:** 2026-12-13
 - **Plan:** sections 11.3 (every CI job required for merging), 11.4 (release-please, branch protection)
 

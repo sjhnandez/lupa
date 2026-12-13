@@ -5,6 +5,18 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · After the M0 merge · ADR 0012's CI dispatch didn't satisfy required checks
+
+- **What was wrong:** ADR 0012 claimed that dispatching `ci.yml` on release-please's branch would
+  satisfy the release pull request's required checks, because the check runs land on its head
+  commit. That was asserted, not verified: GitHub refused to merge #48 with "13 of 13 required
+  status checks are expected", although every dispatched check had passed.
+- **How it was caught:** the first release pull request (#48), when it was merged.
+- **Fix:** ADR 0015: release-please uses a fine-grained token, so its pull requests run CI through
+  the normal `pull_request` event; the dispatch step is removed.
+- **Lesson:** a workaround for a platform rule is a hypothesis until it has passed the real gate
+  once; say so in the ADR, and test it on a throwaway pull request before relying on it.
+
 ### 2026-12-13 · After the M0 merge · The visual baselines contained the app version
 
 - **What was wrong:** the footer shows "Version 0.1.0", and the screenshot baselines captured it,
