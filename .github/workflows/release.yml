@@ -11,17 +11,17 @@ jobs:
   release-please:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Used only by the fallback below; the token in RELEASE_PLEASE_TOKEN carries its own access.
+    # Used only by the fallback below; the token in LUPA_PROGRAMMATIC_TOKEN carries its own access.
     permissions:
       contents: write
       pull-requests: write
       issues: write
     steps:
-      # RELEASE_PLEASE_TOKEN is a fine-grained token scoped to this repository (ADR 0015). Release
+      # LUPA_PROGRAMMATIC_TOKEN is a fine-grained token scoped to this repository (ADR 0015). Release
       # pull requests opened with it run CI like any other, so their required checks can pass.
       # Without it, the workflow token still opens them, but GitHub holds their CI for approval.
       - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          token: ${{ secrets.LUPA_PROGRAMMATIC_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

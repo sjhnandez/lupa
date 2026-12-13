@@ -17,7 +17,7 @@ runs only after a maintainer approves it.
 ## Decision
 
 `release.yml` gives release-please a fine-grained personal access token from Sebastian's
-account, stored as the Actions secret `RELEASE_PLEASE_TOKEN`:
+account, stored as the Actions secret `LUPA_PROGRAMMATIC_TOKEN`:
 
 - **Repository access:** only `sjhnandez/lupa`.
 - **Permissions:** Contents read and write, Pull requests read and write, Issues read and write
