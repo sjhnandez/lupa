@@ -49,6 +49,11 @@ Two packages are deliberately not the newest:
 from `next typegen` (run by `pnpm typecheck`); Cache Components off (ADR 0011). Next.js 16 no
 longer prints first-load JS sizes, so `scripts/bundle-budget.ts` measures them from the build.
 
+**pnpm on Vercel.** pnpm 12 is a native binary that the `pnpm` package on npm pulls in as a
+platform-specific optional dependency, which Corepack doesn't install. `vercel.json` therefore
+installs and runs the exact version through `npx --yes pnpm@12.29.0`; `engines.node` selects
+Node 24. The region is `iad1`, next to Neon's us-east-1.
+
 **Local port 3100.** On the development machine, ports 3000 and 3001 belong to other services,
 so `pnpm dev`, `pnpm start`, Playwright and Lighthouse use fixed ports from 3100 up instead of
 the plan's `localhost:3000` (plan 11.1).
