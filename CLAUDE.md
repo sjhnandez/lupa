@@ -12,7 +12,9 @@ on (plan 0.1).
 
 1. **Never create, edit, move or delete files under `src/ai/`.** It is Sebastian's module. Read
    and review it; suggest changes only in review comments. Permission rules, a hook and a CI job
-   enforce this (plan 11.7). `src/ai-contract/` is ours.
+   enforce this (plan 11.7). `src/ai-contract/` is ours. The hook fails closed: a shell command
+   that names `src/ai` may only run read-only programs (cat, grep, git log or diff, …), so pass
+   text that mentions it (PR comments, issue bodies) from a file; heredoc commit messages are fine.
 2. **Never call the Claude API.** Run the app, tests and evals with `AI_IMPL=fake`.
 3. **Never read, print or copy `.env*` files or any secret value.** Never run `vercel env pull`
    or `ant auth login`, and never export `ANTHROPIC_API_KEY` in a shell.
