@@ -1,0 +1,25 @@
+import { useTranslations } from 'next-intl';
+
+import { REPOSITORY_URL } from './site-header';
+
+/** Footer (plan 4.5): the privacy note (10.4), the merchant disclaimer, version and repository. */
+export function SiteFooter({ version }: { version: string }) {
+  const t = useTranslations('Footer');
+
+  return (
+    <footer className="border-t border-hairline bg-card">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-ink-secondary">
+        <p>{t('privacy')}</p>
+        <p>{t('merchants')}</p>
+        <p className="flex flex-wrap gap-x-4">
+          <a href={`${REPOSITORY_URL}/blob/main/CHANGELOG.md`} className="text-ink-secondary">
+            {t('version', { version })}
+          </a>
+          <a href={REPOSITORY_URL} className="text-ink-secondary">
+            {t('repository')}
+          </a>
+        </p>
+      </div>
+    </footer>
+  );
+}

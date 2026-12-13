@@ -1,0 +1,59 @@
+{
+  "Metadata": {
+    "title": "Lupa · Pregunta por tus gastos",
+    "description": "Explora año y medio de movimientos bancarios sintéticos. Pregunta en español o en inglés, y los filtros, la tabla y los gráficos se actualizan."
+  },
+  "SkipLink": {
+    "label": "Saltar al contenido principal"
+  },
+  "Header": {
+    "notice": "Datos sintéticos. No son de una persona ni de un banco reales.",
+    "nav": {
+      "label": "Principal",
+      "about": "Cómo funciona",
+      "evals": "Evaluaciones",
+      "stats": "Estadísticas",
+      "github": "GitHub"
+    }
+  },
+  "LocaleSwitch": {
+    "label": "Idioma",
+    "en": "inglés",
+    "es": "español"
+  },
+  "Theme": {
+    "toLight": "Cambiar al tema claro",
+    "toDark": "Cambiar al tema oscuro"
+  },
+  "Footer": {
+    "privacy": "Las preguntas que escribes se guardan 30 días para depurar y mejorar la IA. Por favor, no escribas información personal.",
+    "merchants": "Los nombres de los comercios solo están para que los datos parezcan reales; no hay ninguna afiliación.",
+    "version": "Versión {version}",
+    "repository": "Código fuente"
+  },
+  "Explorer": {
+    "title": "Explora tus gastos",
+    "intro": "El explorador viene en camino: filtros, una tabla, gráficos y preguntas en español o en inglés."
+  },
+  "Evals": {
+    "title": "Qué tan bien funciona la IA",
+    "intro": "Aquí aparecerá el último informe de evaluación: precisión, costo y latencia de cada modelo."
+  },
+  "Stats": {
+    "title": "Uso y costo",
+    "intro": "Aquí aparecerán las preguntas por día, la latencia y el costo frente al presupuesto mensual."
+  },
+  "About": {
+    "title": "Cómo funciona",
+    "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento."
+  },
+  "Accessibility": {
+    "title": "Accesibilidad",
+    "intro": "Lupa busca cumplir las WCAG 2.2 en el nivel AA. Aquí aparecerán la declaración completa y sus limitaciones conocidas."
+  },
+  "NotFound": {
+    "title": "Página no encontrada",
+    "body": "No hay nada en esta dirección.",
+    "home": "Ir al explorador"
+  }
+}
