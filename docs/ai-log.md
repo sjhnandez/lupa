@@ -5,6 +5,19 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · After the M0 merge · The visual baselines contained the app version
+
+- **What was wrong:** the footer shows "Version 0.1.0", and the screenshot baselines captured it,
+  so release-please's first pull request (0.2.0) failed the required visual gate. Every release
+  would have been blocked.
+- **How it was caught:** CI dispatched on release pull request #48 (ADR 0012) failed `visual`.
+- **Fix:** the first attempt masked the version, and a simulated 0.2.0 build still failed: a mask
+  hides the text but not its width, and the wider version moved the link beside it. The
+  screenshots now replace the version with 0.0.0 before comparing; simulated 0.2.0 and 0.10.0
+  builds pass. Its real text stays covered by the e2e and Storybook tests.
+- **Lesson:** before taking a baseline, list what changes on its own (versions, dates, build ids)
+  and normalize it, then prove the fix by simulating the change rather than trusting the mask.
+
 ### 2026-12-13 · PR #47 · The Stop hook watched only one worktree
 
 - **What was wrong:** the first version of the Stop hook (ADR 0013) hashed only the session's

@@ -84,8 +84,10 @@ Neon Free: 100 projects; **10 branches per project**; 1 GB storage per project (
   of AI usage (plan 10.5); logs are for live debugging.
 - Neon's 5-minute scale-to-zero means the first query after a pause is slower (plan 15 accepts
   this; the explorer keeps the previous frame while loading).
-- Two majors (TypeScript 7, and the plugins' ESLint 10 support) are waiting upstream;
-  Dependabot will propose them.
+- Two majors (TypeScript 7, and the plugins' ESLint 10 support) are waiting upstream.
+  Dependabot ignores major updates of `typescript`, `@types/node` (the runtime is Node 24) and
+  the Postgres image (Neon runs 17), so those upgrades are made by hand, with a new ADR, once the
+  reason for the pin goes away.
 
 ## Alternatives considered
 
