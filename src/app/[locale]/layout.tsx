@@ -1,0 +1,62 @@
+import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
+import { Instrument_Sans } from 'next/font/google';
+
+import { SiteFooter } from '@/components/layout/site-footer';
+import { SiteHeader } from '@/components/layout/site-header';
+import { SkipLink } from '@/components/layout/skip-link';
+import { themeInitScript } from '@/components/layout/theme';
+import { resolveLocale } from '@/i18n/locale';
+import { routing } from '@/i18n/routing';
+
+import '../globals.css';
+
+const instrumentSans = Instrument_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-instrument-sans',
+});
+
+const SITE_URL = 'https://lupa.superseb.xyz';
+
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await resolveLocale();
+  const t = await getTranslations({ locale, namespace: 'Metadata' });
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: t('title'), template: '%s · Lupa' },
+    description: t('description'),
+  };
+}
+
+export default async function LocaleLayout({ children }: LayoutProps<'/[locale]'>) {
+  const locale = await resolveLocale();
+
+  return (
+    // The theme script sets data-theme before hydration, so React must not compare that attribute.
+    <html lang={locale} className={instrumentSans.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="flex min-h-dvh flex-col bg-page font-sans text-ink antialiased">
+        <NextIntlClientProvider>
+          <SkipLink />
+          <SiteHeader />
+          <main
+            id="main"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 focus:outline-none"
+          >
+            {children}
+          </main>
+          <SiteFooter version={process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0'} />
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

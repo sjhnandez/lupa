@@ -1,0 +1,58 @@
+/*
+ * Design tokens (plan 7.14).
+ *
+ * Light values sit on :root. Dark values apply in two ways, as the dataviz palette file shows:
+ * through prefers-color-scheme when the visitor hasn't chosen a theme, and through
+ * [data-theme='dark'] when they have. The two dark blocks must stay identical:
+ * src/styles/tokens.test.ts fails if they drift, and checks every contrast pair.
+ *
+ * M2 adds the status colours and the chart chrome from the dataviz palette (plan 7.12, 7.14).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --surface-page: #f9f9f9;
+  --surface-card: #ffffff;
+
+  /* Ink: text on either surface, at least 4.5:1 */
+  --ink: #191919;
+  --ink-secondary: #666666;
+
+  /* Lines. Hairlines are decorative; control borders identify inputs and buttons, at least 3:1 */
+  --hairline: #e3e3e3;
+  --border-control: #8a8a8a;
+
+  /* Accent: series slot 1 blue. Used for marks, selection and focus, never for body text */
+  --accent: #257de0;
+
+  /* Focus ring: 2 px with a 2 px offset, at least 3:1 against both surfaces */
+  --focus-ring: #257de0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --surface-page: #0b0b0b;
+    --surface-card: #191919;
+    --ink: #efefef;
+    --ink-secondary: #9c9c9c;
+    --hairline: #2c2c2c;
+    --border-control: #6e6e6e;
+    --accent: #338ced;
+    --focus-ring: #338ced;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface-page: #0b0b0b;
+  --surface-card: #191919;
+  --ink: #efefef;
+  --ink-secondary: #9c9c9c;
+  --hairline: #2c2c2c;
+  --border-control: #6e6e6e;
+  --accent: #338ced;
+  --focus-ring: #338ced;
+}

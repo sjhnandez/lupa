@@ -1,0 +1,24 @@
+# pnpm settings for this single-package repository.
+# Exact versions only: every dependency is pinned (plan 13, M0 step 3; ADR 0001).
+saveExact: true
+
+# Dependency build scripts stay off unless listed here as true (pnpm blocks them by default).
+# Every package below ships a prebuilt binary or only uses its script for an optional
+# native add-on, so none needs to run. lefthook's own install runs from "prepare".
+# These plugins (bundled by eslint-config-next) declare ESLint up to 9 but run on 10, as in
+# Next.js's own scaffold; the jsx-a11y rules were verified to fire (ADR 0001).
+overrides:
+  eslint-plugin-import>eslint:peer: '10'
+  eslint-plugin-jsx-a11y>eslint:peer: '10'
+  eslint-plugin-react>eslint:peer: '10'
+
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
+  cpu-features: false
+  esbuild: false
+  lefthook: false
+  protobufjs: false
+  sharp: false
+  ssh2: false
+  unrs-resolver: false

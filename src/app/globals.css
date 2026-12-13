@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+@import '../styles/tokens.css';
+
+/* Tokens switch with the theme on their own, so components never need a dark: variant. */
+@theme inline {
+  --color-page: var(--surface-page);
+  --color-card: var(--surface-card);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-hairline: var(--hairline);
+  --color-control: var(--border-control);
+  --color-accent: var(--accent);
+  --color-focus: var(--focus-ring);
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--surface-page);
+    color: var(--ink);
+  }
+
+  a {
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Plan 10.2: no motion beyond short fades, and none at all when the visitor asks for less. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

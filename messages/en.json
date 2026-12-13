@@ -1,0 +1,59 @@
+{
+  "Metadata": {
+    "title": "Lupa · Ask about your spending",
+    "description": "Explore a year and a half of synthetic bank transactions. Ask in English or Spanish, and the filters, table and charts update."
+  },
+  "SkipLink": {
+    "label": "Skip to main content"
+  },
+  "Header": {
+    "notice": "Synthetic data. Not a real person or bank.",
+    "nav": {
+      "label": "Main",
+      "about": "How it works",
+      "evals": "Evals",
+      "stats": "Stats",
+      "github": "GitHub"
+    }
+  },
+  "LocaleSwitch": {
+    "label": "Language",
+    "en": "English",
+    "es": "Spanish"
+  },
+  "Theme": {
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme"
+  },
+  "Footer": {
+    "privacy": "Questions you type are kept for 30 days to debug and improve the AI. Please don't type personal information.",
+    "merchants": "Merchant names appear only to make the data realistic; no affiliation.",
+    "version": "Version {version}",
+    "repository": "Source code"
+  },
+  "Explorer": {
+    "title": "Explore your spending",
+    "intro": "The explorer is on its way: filters, a table, charts and questions in plain English or Spanish."
+  },
+  "Evals": {
+    "title": "How well the AI works",
+    "intro": "The latest eval report will appear here: accuracy, cost and latency for each model."
+  },
+  "Stats": {
+    "title": "Usage and cost",
+    "intro": "Questions per day, latency and cost against the monthly budget will appear here."
+  },
+  "About": {
+    "title": "How it works",
+    "intro": "Lupa turns a question about your spending into a typed query. Ordinary code checks it, turns it into SQL and runs it. The AI never writes SQL and never sees a transaction."
+  },
+  "Accessibility": {
+    "title": "Accessibility",
+    "intro": "Lupa aims to meet WCAG 2.2 at level AA. The full statement and its known limitations will appear here."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "body": "There's nothing at this address.",
+    "home": "Go to the explorer"
+  }
+}

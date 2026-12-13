@@ -1,0 +1,152 @@
+import { LOCALES, PAGES, expect, expectNoAxeViolations, test } from './fixtures';
+
+const TITLES = {
+  en: [
+    'Explore your spending',
+    'How well the AI works',
+    'Usage and cost',
+    'How it works',
+    'Accessibility',
+  ],
+  es: [
+    'Explora tus gastos',
+    'Qué tan bien funciona la IA',
+    'Uso y costo',
+    'Cómo funciona',
+    'Accesibilidad',
+  ],
+} as const;
+
+test.describe('every page, in both languages', () => {
+  for (const locale of LOCALES) {
+    PAGES.forEach((path, index) => {
+      test(`/${locale}${path} has one h1, the right language and no axe violations`, async ({
+        page,
+      }) => {
+        await page.goto(`/${locale}${path}`);
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+          TITLES[locale][index] ?? '',
+        );
+        await expect(page.locator('h1')).toHaveCount(1);
+        await expect(page.getByRole('banner')).toBeVisible();
+        await expect(page.getByRole('main')).toBeVisible();
+        await expect(page.getByRole('contentinfo')).toBeVisible();
+        await expectNoAxeViolations(page);
+      });
+    });
+  }
+
+  test('dark theme pages have no axe violations', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    for (const locale of LOCALES) {
+      await page.goto(`/${locale}`);
+      await expectNoAxeViolations(page);
+    }
+  });
+});
+
+test.describe('locale', () => {
+  test('the root redirects to English for an English browser', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/en$/);
+  });
+
+  test.describe('with a Spanish browser', () => {
+    test.use({ locale: 'es-CO' });
+
+    test('the root redirects to Spanish', async ({ page }) => {
+      await page.goto('/');
+      await expect(page).toHaveURL(/\/es$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    });
+  });
+
+  test('switching language keeps the page and sets no cookie', async ({ page, context }) => {
+    await page.goto('/en/about');
+    await page.getByRole('link', { name: /ES · Spanish/ }).click();
+    await expect(page).toHaveURL(/\/es\/about$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cómo funciona');
+    expect(await context.cookies()).toEqual([]);
+  });
+
+  test.describe('an unknown path', () => {
+    test.use({ allowedConsoleErrors: [/status of 404/] });
+
+    test('shows the localized not-found page with a 404', async ({ page }) => {
+      const response = await page.goto('/es/no-existe');
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Página no encontrada');
+      await expectNoAxeViolations(page);
+    });
+  });
+});
+
+test.describe('theme', () => {
+  test('an explicit choice survives a reload, and matching the system clears it', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/en');
+    const html = page.locator('html');
+
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+
+    await page.reload();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await expect(html).not.toHaveAttribute('data-theme', /.+/);
+  });
+
+  test('follows the system when nothing was chosen', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/en');
+    await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+  });
+});
+
+test.describe('keyboard', () => {
+  test.skip(({ isMobile }) => isMobile, 'Keyboard journeys run on the desktop browsers');
+
+  test('the skip link comes first and moves focus to the main content', async ({
+    page,
+    browserName,
+  }) => {
+    await page.goto('/en');
+    // WebKit only tabs to links when "Press Tab to highlight each item" is on; Alt+Tab always does.
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(tab);
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main')).toBeFocused();
+  });
+
+  test('the header controls are reachable in order', async ({ page, browserName }) => {
+    await page.goto('/en');
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    const names: string[] = [];
+    for (let i = 0; i < 9; i += 1) {
+      await page.keyboard.press(tab);
+      names.push(
+        await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          return el?.getAttribute('aria-label') ?? el?.textContent.trim() ?? '';
+        }),
+      );
+    }
+    expect(names).toEqual([
+      'Skip to main content',
+      'Lupa',
+      'How it works',
+      'Evals',
+      'Stats',
+      'GitHub',
+      'EN · English',
+      'ES · Spanish',
+      'Switch to dark theme',
+    ]);
+  });
+});
