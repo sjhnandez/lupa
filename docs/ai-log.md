@@ -5,6 +5,18 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · PR #47 · The Stop hook watched only one worktree
+
+- **What was wrong:** the first version of the Stop hook (ADR 0013) hashed only the session's
+  current worktree and kept one turn-start record per checkout. Edits in another worktree, where
+  CLAUDE.md says task work happens, went unnoticed; two sessions overwrote each other's start;
+  and if recording a turn's start failed, the stale record from the previous turn stayed in use.
+- **How it was caught:** `/code-review` on PR #47.
+- **Fix:** every worktree is hashed, state lives in the shared git directory, the turn start is
+  kept per session and deleted before it is rewritten; tests cover each case.
+- **Lesson:** a check that watches "the work" must be designed against how the work is actually
+  done here (worktrees, parallel sessions), not against the simplest checkout.
+
 ### 2026-12-13 · M0 (PR #1) · The src/ai/ guard was a denylist, and it leaked
 
 - **What was wrong:** the PreToolUse hook blocked shell commands by matching known write
