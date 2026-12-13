@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # release.yml dispatches this workflow on the release pull request's branch, because pull
-  # requests opened with the workflow token don't trigger workflows themselves.
+  # Manual runs, for example to re-check a branch. (Dispatched runs don't count toward a pull
+  # request's required checks; ADR 0015.)
   workflow_dispatch:
 
 permissions:
