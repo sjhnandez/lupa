@@ -1,0 +1,17 @@
+# Generated or owned elsewhere
+pnpm-lock.yaml
+CHANGELOG.md
+.next/
+out/
+coverage/
+storybook-static/
+playwright-report/
+test-results/
+blob-report/
+.lighthouseci/
+reports/
+e2e/visual/baselines/
+.claude/worktrees/
+
+# The plan is Sebastian's document; keep its formatting exactly as written.
+docs/plan.md

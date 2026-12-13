@@ -1,0 +1,19 @@
+# Git hooks (plan 11.4). `pnpm install` installs them through the "prepare" script.
+# Jobs run one after another (piped), so ESLint sees the files Prettier has just formatted.
+pre-commit:
+  piped: true
+  jobs:
+    - name: prettier
+      glob: '*.{js,mjs,cjs,ts,tsx,mts,cts,json,md,yml,yaml,css}'
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: eslint
+      glob: '*.{js,mjs,cjs,ts,tsx,mts,cts}'
+      run: pnpm exec eslint --max-warnings=0 --no-warn-ignored {staged_files}
+    - name: gitleaks
+      run: gitleaks git --pre-commit --staged --no-banner --redact
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}

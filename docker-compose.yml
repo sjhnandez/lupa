@@ -1,0 +1,22 @@
+# Local Postgres 17 for development (plan 11.1). Start it with `pnpm db:up`, stop it with
+# `pnpm db:down`. The password only guards a database bound to this machine's loopback address.
+# Tests don't use this database: they start their own container (test/helpers/postgres.ts).
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: lupa
+      POSTGRES_USER: lupa
+      POSTGRES_PASSWORD: lupa-local-only
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lupa -d lupa']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
