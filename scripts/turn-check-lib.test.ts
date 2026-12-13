@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -76,6 +77,20 @@ describe('workingTreeHash', () => {
     write(repo, 'new.ts', 'export {};\n');
     expect(edited).not.toBe(clean);
     expect(workingTreeHash(repo)).not.toBe(edited);
+  });
+
+  it('notices a same-size edit made in the same second as the last index write', () => {
+    // Reproduces a CI failure deterministically: ctime ignored, and the file, its index entry
+    // and the index itself all stamped with the same second ("racily clean" in git's terms).
+    git(repo, 'config', 'core.trustctime', 'false');
+    const second = new Date('2026-01-01T00:00:00Z');
+    utimesSync(join(repo, 'app.ts'), second, second);
+    git(repo, 'add', 'app.ts');
+    utimesSync(join(repo, '.git', 'index'), second, second);
+    const clean = workingTreeHash(repo);
+    write(repo, 'app.ts', 'export const a = 7;\n'); // same size as the committed line
+    utimesSync(join(repo, 'app.ts'), second, second);
+    expect(workingTreeHash(repo)).not.toBe(clean);
   });
 
   it('ignores ignored files and leaves the real index and the object store alone', () => {

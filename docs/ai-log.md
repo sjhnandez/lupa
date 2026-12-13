@@ -5,6 +5,20 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · After the M0 merge · The Stop hook's tree hash could miss a quick edit
+
+- **What was wrong:** `workingTreeHash` copied git's index to a throwaway file so git could skip
+  unchanged files, but the copy got a fresh timestamp. Git re-reads files edited in the same
+  second the index was written ("racily clean") by comparing against the index's timestamp, so
+  with the newer copy a same-size edit made that quickly looked unchanged. The Stop hook could
+  then miss unchecked changes, or record a check against the wrong content.
+- **How it was caught:** CI on #56: the test "is the same before and after committing the same
+  content" failed once, though it had passed locally and on earlier runs.
+- **Fix:** the copy keeps the real index's timestamps; a deterministic test (ctime ignored, file,
+  entry and index stamped with the same second) fails without the fix.
+- **Lesson:** a test that fails once in CI is a bug report until proven otherwise; find the
+  timing it depends on and pin it in a test instead of re-running.
+
 ### 2026-12-13 · After the M0 merge · ADR 0012's CI dispatch didn't satisfy required checks
 
 - **What was wrong:** ADR 0012 claimed that dispatching `ci.yml` on release-please's branch would
