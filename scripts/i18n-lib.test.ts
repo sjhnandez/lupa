@@ -39,6 +39,20 @@ describe('keysUsedIn', () => {
     expect(keysUsedIn(`const t = useTranslations(); t('A.b');`).keys).toEqual(['A.b']);
   });
 
+  it('keeps two components that both call their translator t apart', () => {
+    const source = `
+      export function Header() {
+        const t = useTranslations('Header');
+        return t('notice');
+      }
+      export function Footer() {
+        const t = useTranslations('Footer');
+        return t('privacy');
+      }
+    `;
+    expect(keysUsedIn(source).keys.sort()).toEqual(['Footer.privacy', 'Header.notice']);
+  });
+
   it("doesn't confuse other identifiers that end with the translator's name", () => {
     const source = `const t = useTranslations('X'); split('no'); obj.t('no'); t('yes');`;
     expect(keysUsedIn(source).keys).toEqual(['X.yes']);

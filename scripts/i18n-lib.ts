@@ -40,20 +40,38 @@ function escapeRegExp(value: string): string {
 
 export type Usage = { keys: string[]; unresolved: string[] };
 
+type Binding = { name: string; namespace: string; start: number; end: number };
+
+/**
+ * Translator bindings in source order. Each binding owns the text from its declaration up to the
+ * next declaration of the same name, so two components in one file can both call their
+ * translator `t` with different namespaces.
+ */
+function bindingsIn(source: string): Binding[] {
+  const found = [...source.matchAll(BINDING)].flatMap((match) => {
+    const [, name, args = ''] = match;
+    if (name === undefined) return [];
+    const namespace = NAMESPACE_STRING.exec(args)?.[2] ?? NAMESPACE_OPTION.exec(args)?.[2] ?? '';
+    return [{ name, namespace, start: match.index + match[0].length, end: source.length }];
+  });
+  for (const [i, binding] of found.entries()) {
+    const next = found.slice(i + 1).find((other) => other.name === binding.name);
+    if (next !== undefined) binding.end = next.start;
+  }
+  return found;
+}
+
 /** Keys used by one file, plus calls whose key can't be read (for the report). */
 export function keysUsedIn(source: string): Usage {
   const keys = new Set<string>();
   const unresolved: string[] = [];
 
-  for (const binding of source.matchAll(BINDING)) {
-    const [, name, args = ''] = binding;
-    if (name === undefined) continue;
-    const namespace = NAMESPACE_STRING.exec(args)?.[2] ?? NAMESPACE_OPTION.exec(args)?.[2] ?? '';
+  for (const { name, namespace, start, end } of bindingsIn(source)) {
     const call = new RegExp(
       `(?<![\\w$.])${escapeRegExp(name)}(?:\\.(?:rich|markup|raw|has))?\\(\\s*([^,)]*)`,
       'g',
     );
-    for (const use of source.matchAll(call)) {
+    for (const use of source.slice(start, end).matchAll(call)) {
       const argument = (use[1] ?? '').trim();
       const literal = /^(['"])([^'"]+)\1$/.exec(argument)?.[2];
       if (literal === undefined) {
