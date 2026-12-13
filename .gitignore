@@ -1,0 +1,43 @@
+# Secrets: every .env file stays out of git (plan 0.5, 10.4).
+.env*
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js and Vercel
+.next/
+out/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# Builds and caches
+build/
+dist/
+coverage/
+.eslintcache
+.cache/
+storybook-static/
+
+# Tests
+test-results/
+playwright-report/
+blob-report/
+/playwright/.cache/
+.lighthouseci/
+reports/mutation/
+.stryker-tmp/
+__screenshots__/
+
+# Claude Code: personal settings and worktrees stay local
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS and editors
+.DS_Store
+*.log
+*.pem
+.idea/
+.vscode/*
+!.vscode/extensions.json
