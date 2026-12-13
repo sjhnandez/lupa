@@ -18,6 +18,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -60,7 +61,14 @@ export function workingTreeHash(cwd: string): string {
   };
   try {
     // Starting from the real index lets git reuse its file timestamps instead of rehashing.
-    if (existsSync(realIndex)) copyFileSync(realIndex, tempIndex);
+    // The copy must keep the index's own timestamp: git re-reads "racily clean" files (changed
+    // in the same second the index was written) by comparing against it, and a fresh copy would
+    // make such an edit look unchanged. Truncation to milliseconds only makes git re-read more.
+    if (existsSync(realIndex)) {
+      copyFileSync(realIndex, tempIndex);
+      const { atimeMs, mtimeMs } = statSync(realIndex);
+      utimesSync(tempIndex, atimeMs / 1000, mtimeMs / 1000);
+    }
     git(top, ['add', '--all', '--', '.'], env);
     return git(top, ['write-tree'], env);
   } finally {
