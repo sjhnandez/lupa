@@ -1,11 +1,25 @@
 /**
  * `pnpm check`: every local gate, in the order CI runs them (plan 0.2 rule 6, 11.3).
  * `pnpm check:fast` stops after the static checks and the unit and component tests.
- * Stops at the first failure.
+ * Stops at the first failure. When every gate passes, it records the files it checked, which
+ * the Stop hook reads (ADR 0013).
  */
 import { spawnSync } from 'node:child_process';
 
+import { recordChecksPassed, workingTreeHash } from './turn-check-lib.ts';
+
 const fast = process.argv.includes('--fast');
+const cwd = process.cwd();
+
+function treeOrUndefined(): string | undefined {
+  try {
+    return workingTreeHash(cwd);
+  } catch {
+    return undefined; // not a git checkout: nothing to record
+  }
+}
+
+const checkedTree = treeOrUndefined();
 
 const steps: { name: string; script: string; fast: boolean }[] = [
   { name: 'Types', script: 'typecheck', fast: true },
@@ -36,3 +50,8 @@ for (const step of steps.filter((s) => s.fast || !fast)) {
 }
 const minutes = ((Date.now() - started) / 60_000).toFixed(1);
 console.log(`\n✓ All ${fast ? 'fast ' : ''}checks passed in ${minutes} min.`);
+
+// Record the files as checked only if nothing changed while the gates ran.
+if (checkedTree !== undefined && treeOrUndefined() === checkedTree) {
+  recordChecksPassed(cwd, checkedTree, fast ? 'fast' : 'full');
+}
