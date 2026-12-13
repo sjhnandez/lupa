@@ -23,7 +23,3 @@ Closes #
 ## Screenshots
 
 <!-- For UI changes: light and dark, English and Spanish, desktop and mobile. -->
-
-## Explain-back
-
-<!-- Sebastian, in your own words: two or three lines on what this change does and why (plan 11.6). -->

@@ -20,3 +20,4 @@ in Claude Code).
 | [0011](0011-cache-components-off-for-nonce-csp.md)      | Cache Components stay off so the CSP can use nonces                       |
 | [0012](0012-ci-for-release-pull-requests.md)            | CI for release-please's pull requests runs by dispatch                    |
 | [0013](0013-stop-hook-for-the-checks.md)                | A Stop hook asks for the checks before a turn that changed files ends     |
+| [0014](0014-drop-the-explain-back.md)                   | No explain-back in pull requests                                          |

@@ -50,7 +50,7 @@ None of these involve a design choice; the plan already fixes every value.
 | M5 | Do one screen-reader pass using the script in docs/qa/ (about 30 minutes). |
 | M6 | Apply the Terraform change for the DNS record and the Turnstile widget (the session drafts it), and enter the Turnstile secret in Vercel. |
 | M6 | Record the example answers (`pnpm examples:record`) and set the model variables named in the eval report. |
-| Every PR | Review it, write the explain-back (11.6), and merge. |
+| Every PR | Review it and merge (no explain-back since 2026-12-13, ADR 0014). |
 
 ### 0.4 Sign-offs the session asks for
 
@@ -119,7 +119,7 @@ shows the results.
   Spanish, light and dark themes, responsive and fast.
 - **AI-assisted development with judgment:**
   - an enforced line between generated code and Sebastian's code;
-  - every pull request reviewed and explained back;
+  - every pull request reviewed;
   - an AI log of mistakes and how they were caught.
 - **Cost:** hosting USD 0; Claude API spend in production at most USD 5 a month.
 
@@ -1355,9 +1355,7 @@ working on hardening and docs.
 3. Tests, `pnpm check`, and docs updated.
 4. `/code-review`, with its findings posted to the PR, and fixes for the ones that hold up.
 5. Sebastian's review. Spanish strings get his native-speaker check.
-6. The explain-back: 2–3 lines in the PR description, in Sebastian's own words, saying what the
-   change does and why.
-7. Squash merge by Sebastian.
+6. Squash merge by Sebastian. (The explain-back step was dropped on 2026-12-13; ADR 0014.)
 
 The **AI log** (docs/ai-log.md) records every substantive mistake the AI made: what was wrong, how
 it was caught (a test, review or eval), the fix, and the lesson.
