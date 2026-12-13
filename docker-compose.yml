@@ -3,7 +3,7 @@
 # Tests don't use this database: they start their own container (test/helpers/postgres.ts).
 services:
   postgres:
-    image: postgres:17.12-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_DB: lupa
       POSTGRES_USER: lupa
