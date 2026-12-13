@@ -12,6 +12,14 @@ updates:
     commit-message:
       prefix: chore(deps)
     open-pull-requests-limit: 10
+    # Majors pinned on purpose (ADR 0001); upgrade them by hand when the reason goes away.
+    ignore:
+      # typescript-eslint and eslint-config-next require TypeScript below 6.1.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # The runtime is Node 24 (mise.toml, engines), so its types stay on 24.x.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
@@ -31,3 +39,7 @@ updates:
       day: monday
     commit-message:
       prefix: chore(deps)
+    ignore:
+      # Production runs Postgres 17 on Neon; local and test Postgres must match it.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
