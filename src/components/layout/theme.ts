@@ -18,35 +18,32 @@ export function systemTheme(): Theme {
   return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
 }
 
-function storedTheme(): Theme | null {
-  try {
-    const value = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return value === 'light' || value === 'dark' ? value : null;
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * The theme the page shows. <html data-theme> is the source of truth: the init script copies a
+ * stored choice into it before first paint, and setTheme keeps it current even when storage is
+ * unavailable. Without the attribute, the page follows the system.
+ */
 export function currentTheme(): Theme {
-  return storedTheme() ?? systemTheme();
+  const explicit = document.documentElement.dataset.theme;
+  return explicit === 'light' || explicit === 'dark' ? explicit : systemTheme();
 }
 
 const listeners = new Set<() => void>();
 
 export function setTheme(next: Theme): void {
   const root = document.documentElement;
+  const followSystem = next === systemTheme();
+
+  if (followSystem) delete root.dataset.theme;
+  else root.dataset.theme = next;
+
   try {
-    if (next === systemTheme()) {
-      window.localStorage.removeItem(THEME_STORAGE_KEY);
-      delete root.dataset.theme;
-    } else {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-      root.dataset.theme = next;
-    }
+    if (followSystem) window.localStorage.removeItem(THEME_STORAGE_KEY);
+    else window.localStorage.setItem(THEME_STORAGE_KEY, next);
   } catch {
     // Storage can be unavailable (private mode, blocked); the choice then lasts for this page only.
-    root.dataset.theme = next;
   }
+
   for (const listener of listeners) listener();
 }
 

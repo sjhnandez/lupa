@@ -1,13 +1,24 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithIntl } from '../../../test/render';
 
-import { THEME_STORAGE_KEY } from './theme';
+import { THEME_STORAGE_KEY, themeInitScript } from './theme';
 import { ThemeToggle } from './theme-toggle';
 
 const root = document.documentElement;
+
+/** Runs the same inline script the layout puts in <head>, as the browser would before paint. */
+function runInitScript(): void {
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- executes the real inline script under test
+  const init = new Function(themeInitScript) as () => void;
+  init();
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('ThemeToggle', () => {
   it('follows a light system theme and offers dark', () => {
@@ -43,10 +54,33 @@ describe('ThemeToggle', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 
-  it('reads a choice stored on an earlier visit', () => {
+  it('applies a choice stored on an earlier visit through the init script', () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    runInitScript();
+    expect(root.dataset.theme).toBe('dark');
     renderWithIntl(<ThemeToggle />);
     expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeInTheDocument();
+  });
+
+  it('ignores a stored value that is not a theme', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'sepia');
+    runInitScript();
+    expect(root.dataset.theme).toBeUndefined();
+  });
+
+  it('keeps toggling both ways when storage is unavailable', async () => {
+    const blocked = () => {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    };
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+    renderWithIntl(<ThemeToggle />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
+    expect(root.dataset.theme).toBe('dark');
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
+    expect(root.dataset.theme).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeInTheDocument();
   });
 
   it('updates when the system theme changes and nothing was chosen', () => {
