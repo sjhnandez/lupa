@@ -1,13 +1,109 @@
-# Lupa (bootstrap)
+# Lupa
 
-This folder is about to become Lupa. M0 replaces this file with the full CLAUDE.md.
+A spending explorer over synthetic bank data. A question in English or Spanish becomes a typed
+QuerySpec; ordinary code validates it, compiles it to SQL and runs it. `docs/plan.md` is the
+source of truth: read the sections a task touches before starting it. Where the plan proves
+wrong, take the closest option that keeps the section's intent, record it in an ADR, and carry
+on (plan 0.1).
 
-Until then:
-- Read docs/plan.md in full before doing anything. It is the source of truth and leaves no open
-  questions; where it proves wrong, follow its section 0.1.
-- Follow its section 0.2 rules:
-  - never write under `src/ai/` (apart from the M0 stub);
-  - never call the Claude API;
-  - never read `.env*` files.
-- Ask for sign-off only at the points listed in 0.4.
-- Start with M0 (section 13).
+@AGENTS.md
+
+## Rules (plan 0.2)
+
+1. **Never create, edit, move or delete files under `src/ai/`.** It is Sebastian's module. Read
+   and review it; suggest changes only in review comments. Permission rules, a hook and a CI job
+   enforce this (plan 11.7). `src/ai-contract/` is ours.
+2. **Never call the Claude API.** Run the app, tests and evals with `AI_IMPL=fake`.
+3. **Never read, print or copy `.env*` files or any secret value.** Never run `vercel env pull`
+   or `ant auth login`, and never export `ANTHROPIC_API_KEY` in a shell.
+4. Every change ships with its tests and its docs in the same pull request.
+5. One task per pull request, Conventional Commits, branches named `m<milestone>/<task>`.
+   Never merge: Sebastian merges.
+6. Before calling anything done, run `pnpm check`, which runs every local gate.
+7. Write every user-facing string in English and Spanish at the same time (`messages/`).
+8. Before any chart code, invoke the dataviz skill and follow it; run its palette validator.
+9. Before writing docs about the Claude API (docs/ai-contract.md), invoke the claude-api skill.
+10. Ask for sign-off only at the points in plan 0.4. The M0 repository sign-off was given on
+    2026-12-13; the one left is M6 (Sebastian applying the DNS and Turnstile Terraform change).
+
+Also:
+
+- TypeScript stays strict. Any `any` needs a comment saying why.
+- No new dependency without an ADR (`/adr`), with its exact version (`saveExact` is on).
+- Every UI change passes axe and the keyboard checks (Storybook tests and the e2e suite).
+- The interpretation rules (docs/interpretation-rules.md) change only together with the eval
+  cases that depend on them.
+- Commits use the identity set in this repository (Sebastian Hernandez, GitHub no-reply address)
+  and end with the `Co-Authored-By: Claude …` trailer. Sebastian's own `src/ai/` commits carry
+  no trailer.
+- Log every substantive AI mistake in docs/ai-log.md (`/ai-log`).
+
+## Stack
+
+Next.js 16 (App Router, Turbopack, `proxy.ts` instead of middleware, Cache Components off: see
+ADR 0011), React 19, TypeScript 6 strict, Tailwind CSS 4, next-intl 4 (`/en`, `/es`; locale from
+`next/root-params`), Postgres 17 on Neon with Drizzle (from M1), Vitest 5, Storybook 11,
+Playwright 1.66 with axe, Lighthouse CI, StrykerJS. Toolchain pinned by `mise.toml`: Node
+24.24.0, pnpm 12.29.0, gitleaks 8.30.1. Versions and the reasons for TypeScript 6 and ESLint 10:
+ADR 0001.
+
+## Commands
+
+| Command                                                         | What it does                                                                                   |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                                      | Dev server on http://localhost:3100 (3000 and 3001 are taken on this machine)                  |
+| `pnpm check`                                                    | Every local gate, in CI order; stops at the first failure. `pnpm check:fast` for static + unit |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm i18n:check` | Static checks                                                                                  |
+| `pnpm test`                                                     | Unit and component tests (`test:unit`, `test:component`, `test:coverage`)                      |
+| `pnpm test:storybook`                                           | Every story in Chromium, with axe failing on any violation                                     |
+| `pnpm test:integration`                                         | Testcontainers Postgres 17 (Docker)                                                            |
+| `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 170 KB gzipped)                                      |
+| `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build             |
+| `pnpm test:visual`, `pnpm test:visual:update`                   | Screenshots inside the Playwright Docker image                                                 |
+| `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                 |
+| `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%)                                               |
+| `pnpm security`                                                 | gitleaks over the history and `pnpm audit --prod`                                              |
+| `pnpm storybook`                                                | Storybook on port 6006                                                                         |
+| `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                           |
+
+Later milestones add `pnpm eval`, `pnpm db:*` migrations and seeding, `pnpm test:contract` and
+`pnpm examples:record` (that last one is Sebastian's, in real mode).
+
+Visual, e2e and Lighthouse need `pnpm build` first. WebKit needs system libraries this machine
+may lack: if Playwright says so, ask Sebastian to run
+`sudo env "PATH=$PATH" pnpm exec playwright install-deps`.
+
+## Architecture map (plan 7.2)
+
+```
+src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
+src/app/api/           route handlers (M1, M3)
+src/proxy.ts           locale routing; the CSP nonce in M5
+src/core/              pure TypeScript: spec, period, validate, compile, engine, facts, describe,
+                       format, pricing, numbers, contrast
+src/data/              catalogs and the deterministic generator (M1)
+src/db/                Drizzle schema, client, migrations (M1)
+src/server/            guards: turnstile, rate limit, budget, cache, examples, log, ai-registry (M3)
+src/ai-contract/       the AI contract: types, errors, the fake (ours)
+src/ai/                Sebastian's module (index.ts exports createAi) — read only for us
+src/components/        layout/ now; ui/, explorer/, ask/, charts/ later
+src/i18n/              routing, request config, navigation, locale and metadata helpers
+src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
+messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)
+e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
+test/                  shared test helpers, setup files and repository-level tests
+scripts/               check, i18n check, bundle budget, visual runner (Node 24 runs .ts directly)
+docs/                  plan, ADRs, AI log; more docs arrive with each milestone
+.claude/               settings (permissions, hooks), agents, commands
+```
+
+## Working on a task (plan 11.6)
+
+Each task has an issue with acceptance criteria. Plan first, then work in a git worktree on a
+`m<milestone>/<task>` branch; independent tasks can run in parallel worktrees. Ship tests and
+docs with the code, run `pnpm check`, open the PR with the template, run `/code-review` and post
+its findings to the PR, and fix the ones that hold up. Sebastian reviews, writes the
+explain-back, checks the Spanish, and merges.
+
+Review helpers: the `a11y-reviewer`, `security-reviewer` and `test-reviewer` agents, and the
+`/check`, `/adr`, `/ai-log` and `/review-ai` commands.

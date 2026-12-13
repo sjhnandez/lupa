@@ -1,0 +1,19 @@
+---
+description: Add an entry to the AI log (docs/ai-log.md)
+argument-hint: <short description of the mistake>
+---
+
+Add an entry to `docs/ai-log.md` (plan 11.6) for: $ARGUMENTS
+
+The AI log records every substantive mistake the AI made while building Lupa. Use the format
+already in the file, newest entry first:
+
+- **Date** and the PR or commit it happened in.
+- **What was wrong:** the mistake itself, concretely (the wrong code, claim or decision).
+- **How it was caught:** a test, a gate, a review comment, an eval, or Sebastian. Name it.
+- **Fix:** what changed.
+- **Lesson:** what to do differently, in one sentence. If the lesson is a rule worth keeping,
+  propose the CLAUDE.md change in the same PR.
+
+Be specific and honest; don't soften it. A trivial typo caught by Prettier isn't substantive; a
+wrong assumption about an API, a test that couldn't fail, or a bug that reached review is.
