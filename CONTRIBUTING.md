@@ -13,8 +13,7 @@ The plan in [docs/plan.md](docs/plan.md) is the source of truth. Each task:
 3. ships its tests and docs in the same pull request, with every user-facing string in English
    and Spanish;
 4. passes `pnpm check` locally and every CI job;
-5. is reviewed by Sebastian, who writes the explain-back in the pull request (two or three lines,
-   in his own words, on what the change does and why) and squash-merges it.
+5. is reviewed and squash-merged by Sebastian.
 
 ## Rules that are enforced
 

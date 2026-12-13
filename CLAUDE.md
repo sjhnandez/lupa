@@ -110,8 +110,8 @@ docs/                  plan, ADRs, AI log; more docs arrive with each milestone
 Each task has an issue with acceptance criteria. Plan first, then work in a git worktree on a
 `m<milestone>/<task>` branch; independent tasks can run in parallel worktrees. Ship tests and
 docs with the code, run `pnpm check`, open the PR with the template, run `/code-review` and post
-its findings to the PR, and fix the ones that hold up. Sebastian reviews, writes the
-explain-back, checks the Spanish, and merges.
+its findings to the PR, and fix the ones that hold up. Sebastian reviews,
+checks the Spanish, and merges.
 
 Review helpers: the `a11y-reviewer`, `security-reviewer` and `test-reviewer` agents, and the
 `/check`, `/adr`, `/ai-log` and `/review-ai` commands.
