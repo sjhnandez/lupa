@@ -5,6 +5,40 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · M0 (PR #1) · The src/ai/ guard was a denylist, and it leaked
+
+- **What was wrong:** the PreToolUse hook blocked shell commands by matching known write
+  patterns. `cd src/ai && echo x > index.ts`, `git -C . checkout main -- src/ai/index.ts`,
+  `python3 -c "open('src/ai/x','w')"`, `curl -o`, `tar -C` and the path `src//ai/x.ts` all got
+  through, while its comment claimed it failed closed.
+- **How it was caught:** `/code-review` on PR #1, which ran each bypass against the hook.
+- **Fix:** the guard parses commands with Python's `shlex` and fails closed: when a command names
+  `src/ai` (after normalizing the path), a glob that reaches it or the `src` directory, every part
+  must be a read-only program, git may not rewrite files, and output may only go to `/dev/null`
+  or `/tmp`. Sixty must-block and must-allow cases in `test/claude-hooks.test.ts`.
+- **Lesson:** a guard enumerates what is allowed, not what is forbidden; a denylist only lists
+  the attacks its author thought of.
+
+### 2026-12-13 · M0 (PR #1) · The i18n check mixed up two translators named t
+
+- **What was wrong:** each translator binding's calls were collected from the whole file, so two
+  components in one file that both name their translator `t` counted every key under both
+  namespaces, producing false "undefined" errors and hiding unused keys.
+- **How it was caught:** `/code-review` on PR #1, reproduced with a two-component file.
+- **Fix:** a binding owns the text from its declaration to the next declaration of the same name;
+  regression test added.
+- **Lesson:** a regex scan of code needs at least a rough notion of scope; test it on the
+  common file shapes, not just one component.
+
+### 2026-12-13 · M0 (PR #1) · The theme toggle stuck when storage was blocked
+
+- **What was wrong:** `currentTheme()` read the choice from localStorage, so when storage threw
+  (Safari with storage blocked) the page switched theme but the toggle's state never changed, and
+  the visitor couldn't switch back.
+- **How it was caught:** `/code-review` on PR #1; the new test fails on the old code.
+- **Fix:** `<html data-theme>` is the source of truth; storage only persists it.
+- **Lesson:** when state is mirrored in two places, read it from the one that can't fail.
+
 ### 2026-12-13 · M0 · The bundle budget counted scripts browsers never download
 
 - **What was wrong:** `scripts/bundle-budget.ts` added up every `<script src>` in the page,
