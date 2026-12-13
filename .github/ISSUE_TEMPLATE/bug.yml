@@ -1,0 +1,25 @@
+name: Bug
+description: Something doesn't work as the plan or the docs say it should
+labels: ['bug']
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Page or route, language, dataset, theme, browser and device
+      placeholder: '/es?ds=co, dark theme, Firefox on Windows'
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. …\n2. …"
+  - type: markdown
+    attributes:
+      value: Security problems go to a private report instead (see SECURITY.md). Please don't include personal information.

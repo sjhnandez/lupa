@@ -1,0 +1,57 @@
+# AI log
+
+Every substantive mistake the AI made while building Lupa: what was wrong, how it was caught,
+the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in Claude Code.
+
+---
+
+### 2026-12-13 · M0 · The bundle budget counted scripts browsers never download
+
+- **What was wrong:** `scripts/bundle-budget.ts` added up every `<script src>` in the page,
+  including Next.js's legacy polyfills, which are marked `nomodule` and skipped by every browser
+  that supports ES modules. The skeleton measured 192.2 KB against the 170 KB budget.
+- **How it was caught:** the budget failed on an almost empty page, and splitting the total by
+  chunk showed a 39.5 KB core-js bundle with `noModule` on its tag.
+- **Fix:** `nomodule` scripts are excluded, with a test; the skeleton measures 153.5 KB.
+- **Lesson:** when a gate fails surprisingly, check the measurement before the thing measured.
+
+### 2026-12-13 · M0 · A mobile header fix that broke the focus order
+
+- **What was wrong:** to make the mobile header shorter, the build session moved the language
+  and theme controls up to the logo's row with CSS `order`, while the DOM kept them after the
+  navigation. Keyboard focus would have jumped from the navigation back up to the top row.
+- **How it was caught:** the session's own review against WCAG 2.4.3 before committing; no test
+  covers visual order yet.
+- **Fix:** reverted; the mobile header stays three rows until M2 redesigns it.
+- **Lesson:** never reorder interactive elements visually with CSS `order`; change the DOM order
+  or the layout.
+
+### 2026-12-13 · M0 · Deprecated next-intl APIs written from memory
+
+- **What was wrong:** the locale setup used next-intl's `requestLocale` and `setRequestLocale`,
+  the pattern from earlier versions. next-intl 4.17 deprecates both in favour of Next.js's
+  `next/root-params`.
+- **How it was caught:** typescript-eslint's `no-deprecated` rule failed the lint gate.
+- **Fix:** `src/i18n/request.ts` and `src/i18n/locale.ts` read the `[locale]` root parameter
+  instead (ADR 0007).
+- **Lesson:** for libraries that move fast, read the installed version's types and docs
+  (`node_modules`) before writing; training memory lags.
+
+### 2026-12-13 · M0 · The src/ai/ guard missed `perl -pi`
+
+- **What was wrong:** the hook that blocks shell writes under `src/ai/` required a space before
+  the `-i` option cluster that its own pattern had already consumed, so `perl -pi -e … src/ai/…`
+  was allowed.
+- **How it was caught:** the guard's unit tests (`test/claude-hooks.test.ts`) failed on that case.
+- **Fix:** the pattern now matches any option cluster containing `i`, and `--in-place`.
+- **Lesson:** security-relevant regexes need a table of must-block and must-allow cases before
+  they ship.
+
+### 2026-12-13 · M0 · The i18n check's annotation pattern ran across lines
+
+- **What was wrong:** the pattern for `// i18n-keys: …` comments accepted newlines, so it
+  swallowed the next line of code and reported `const t` as a message key.
+- **How it was caught:** running `pnpm i18n:check` on the real code base produced the impossible
+  key.
+- **Fix:** the pattern stops at the end of its line, with a regression test.
+- **Lesson:** `\s` in a regex includes newlines; use `[ \t]` when a match must stay on one line.
