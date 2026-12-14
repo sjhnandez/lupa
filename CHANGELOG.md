@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/sjhnandez/lupa/compare/v0.2.1...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* **db:** schema, migrations, reader role and catalog seed (M1.1) ([#59](https://github.com/sjhnandez/lupa/issues/59)) ([5c22c02](https://github.com/sjhnandez/lupa/commit/5c22c02e60b05d4b20f7f13a1826c8ae1a33c3b5))
+
+
+### Fixes
+
+* **claude:** don't block unparseable commands that never mention src paths ([#60](https://github.com/sjhnandez/lupa/issues/60)) ([4269798](https://github.com/sjhnandez/lupa/commit/426979863c646ab5279f42d754b74fce628c535d))
+
 ## [0.2.1](https://github.com/sjhnandez/lupa/compare/v0.2.0...v0.2.1) (2026-12-13)
 
 
