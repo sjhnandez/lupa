@@ -15,6 +15,7 @@ on (plan 0.1).
    enforce this (plan 11.7). `src/ai-contract/` is ours. The hook fails closed: a shell command
    that names `src/ai` may only run read-only programs (cat, grep, git log or diff, …), so pass
    text that mentions it (PR comments, issue bodies) from a file; heredoc commit messages are fine.
+   A command it can't parse (such as `$'it\'s'` quoting) runs only if it can't spell `src`.
 2. **Never call the Claude API.** Run the app, tests and evals with `AI_IMPL=fake`.
 3. **Never read, print or copy `.env*` files or any secret value.** Never run `vercel env pull`
    or `ant auth login`, and never export `ANTHROPIC_API_KEY` in a shell.

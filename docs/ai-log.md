@@ -5,6 +5,22 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · M1.1 · The src/ai/ guard blocked commands it couldn't parse, even without src
+
+- **What was wrong:** when shlex couldn't split a command (valid bash such as `$'it\'s'`
+  quoting), the guard's catch-all treated it as an error and blocked it, even when it never
+  mentioned `src`. Failing closed was right for commands that might name `src/ai`, but it also
+  blocked unrelated work.
+- **How it was caught:** the guard blocked ordinary commands during M0 and M1.1.
+- **Fix:** on a parse failure, the guard blocks the command if it can spell `src` (any case,
+  after removing quotes, backslashes and line continuations as bash would) and lets it run
+  otherwise, with tests for both. The first version searched the raw text and claimed to be no
+  looser than the parsed path; `/code-review` on #60 showed `s''rc/ai` getting through, which
+  the parsed path and the old catch-all both blocked. The same draft committed a stray `.pyc`.
+- **Lesson:** a fail-closed default needs a scope, but narrowing it is a security change: test
+  the narrowed path against the spellings the strict path already catches before claiming
+  parity.
+
 ### 2026-12-13 · M1.1 · Assumed every preview build gets its own database
 
 - **What was wrong:** `vercel-build` ran migrations and the seed on every deployment, and ADR 0004

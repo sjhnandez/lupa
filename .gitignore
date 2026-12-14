@@ -18,6 +18,7 @@ dist/
 coverage/
 .eslintcache
 .cache/
+__pycache__/
 storybook-static/
 
 # Tests
