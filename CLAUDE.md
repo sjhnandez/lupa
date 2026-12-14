@@ -93,8 +93,8 @@ may lack: if Playwright says so, ask Sebastian to run
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
 src/app/api/           route handlers: cron/daily (M1.3); query, merchants, health (M1.8); M3
 src/proxy.ts           locale routing; the CSP nonce in M5
-src/core/              pure TypeScript: spec, period, validate, compile, engine, facts, describe,
-                       format, pricing, numbers, contrast
+src/core/              pure TypeScript: spec, dates, period, validate, compile, engine, facts,
+                       describe, encode, format, pricing, numbers, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
 src/db/                Drizzle schema, client, migrations, seed, url (M1)
 src/server/            cron-auth; guards (M3): turnstile, rate limit, budget, cache, examples, log,

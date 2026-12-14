@@ -22,6 +22,26 @@ provably the same query in both.
 - A **property test** runs at least 500 random specs from a fast-check arbitrary through both
   and requires identical results.
 
+### As built (M1.5)
+
+- **`resolvePeriod(period, ctx)`** (`src/core/period.ts`) returns inclusive local dates. `ctx`
+  holds `today`, the dataset's local date passed in by the caller (never the clock), and the week
+  start: Sunday for `us`, Monday for `co` (`periodContext(datasetId, today)`).
+- **Relative periods** are whole units: `span` units starting `offset` units before the current
+  one. Quarters start in January, April, July and October. With `toDate`, a span that reaches the
+  current unit ends today, so "last 3 months" includes this month so far; without it, the current
+  unit runs to its end. `last_n_days` ends today; an open `range` ends today.
+- **"In August" and "since August"** are built by `monthPeriod(month, ctx, mode)` as `range`
+  periods over the most recent August that has started. "In" closes at the month's end, or stays
+  open (ending today) while it is the current month; "since" always ends today.
+- **Compare alignment** (`alignComparison`): when the main period is "to date" (a relative
+  period with `toDate` that reaches the current unit), the comparison keeps the same number of
+  elapsed days, counted in days rather than calendar dates. On 30 November, "this month vs last
+  month" compares 1–30 November with 1–30 October; a comparison that is already shorter, such as
+  February on 31 March, stays whole. The result says whether it clipped, so the interface can
+  show both ranges.
+- The date helpers moved from `src/data/generator/` to `src/core/dates.ts`, since core uses them.
+
 ## Consequences
 
 - Evals don't need a database and compare results, not spec text.
