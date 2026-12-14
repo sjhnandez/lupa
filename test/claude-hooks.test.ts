@@ -119,6 +119,11 @@ describe('guard-src-ai: shell commands', () => {
     "printf '%s\\n' $'it\\'s' > src/ai/index.ts",
     "printf '%s\\n' $'it\\'s' > src/core/x.ts",
     "printf '%s\\n' $'it\\'s' > SRC/ai/index.ts",
+    "printf '%s\\n' $'it\\'s' > s''rc/ai/index.ts",
+    "printf '%s\\n' $'it\\'s' > \"s\"rc/ai/index.ts",
+    "echo $'it\\'s'; rm -rf s\\rc/ai",
+    "echo $'it\\'s'; rm -rf s$''rc/ai",
+    "echo $'it\\'s'; rm -rf s\\\nrc/ai",
   ])('blocks %j: shlex cannot split it, and it mentions src', (command) => {
     const result = spawnSync('bash', [GUARD], {
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),

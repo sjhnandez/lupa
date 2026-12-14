@@ -4,13 +4,16 @@ File tools (Edit, Write, MultiEdit, NotebookEdit) are blocked on any path that r
 src/ai/. A shell command is checked strictly when it names src/ai (after normalizing the path),
 a glob that could reach it (src/*, src/a*), or the src directory itself: then every part of the
 command must be a read-only program, git may not rewrite files, and output may only be
-redirected to /dev/null or /tmp. Commands that don't name src/ai run as usual. A command shlex
-can't split (unusual quoting such as $'it\'s') is blocked if its text mentions src in any case,
-and runs otherwise.
+redirected to /dev/null or /tmp. Commands that don't name src/ai run as usual.
+
+A command shlex can't split (unusual quoting such as $'it\'s') can't be checked part by part.
+It is blocked if its text, with quotes, backslashes and line continuations removed as bash would
+(so s''rc and s\\rc read src), mentions src in any case, and runs otherwise.
 
 This is a seatbelt, not a sandbox: the permission rules in settings.json deny the file tools too,
 and the `authorship` CI job is the backstop for anything a shell command hides.
-Exit code 2 blocks the call; any error inside the guard also blocks (it fails closed).
+Exit code 2 blocks the call. Apart from the shlex case above, any error inside the guard also
+blocks (it fails closed).
 """
 
 import json
@@ -46,6 +49,10 @@ class Blocked(Exception):
     pass
 
 
+class Unparseable(Exception):
+    pass
+
+
 def normalize(token: str) -> str:
     """Collapses //, ./ and .. so src//ai, ./src/ai and src/core/../ai all read src/ai.
     For `name=value` and `--option=value` tokens, the value is normalized."""
@@ -66,7 +73,19 @@ def tokens_of(command: str) -> list[str]:
     command = HEREDOC.sub(lambda m: m.group(3), command).replace("\n", " ; ")
     lexer = shlex.shlex(command, posix=True, punctuation_chars="();<>|&`{}")
     lexer.whitespace_split = True
-    return [normalize(t) for t in lexer]
+    try:
+        words = list(lexer)
+    except ValueError as error:  # shlex's only error: unbalanced quotes or a trailing escape
+        raise Unparseable(str(error)) from None
+    return [normalize(t) for t in words]
+
+
+def unquoted(command: str) -> str:
+    """The text with what bash removes before it reads a word taken out: line continuations, the
+    $ of $'…' and $"…", quotes and backslashes. Spellings such as s''rc, s\\rc and s$''rc read src."""
+    text = re.sub(r"\\\n", "", command)
+    text = re.sub(r"\$(?=['\"])", "", text)
+    return re.sub(r"['\"\\]", "", text)
 
 
 def names_ai(tokens: list[str]) -> bool:
@@ -94,10 +113,10 @@ def check_segment(words: list[str]) -> None:
 def check_command(command: str) -> None:
     try:
         tokens = tokens_of(command)
-    except ValueError:
-        # Without tokens the parts can't be checked one by one. A command whose text never
-        # mentions src can't name src/ai, so only those run.
-        if re.search("src", command, re.I):
+    except Unparseable:
+        # Without tokens the parts can't be checked one by one; only a command that can't spell
+        # src runs.
+        if re.search("src", unquoted(command), re.I):
             raise Blocked("a command the guard can't parse (check its quoting) that mentions src")
         return
     if not names_ai(tokens):

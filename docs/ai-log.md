@@ -12,10 +12,14 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
   mentioned `src`. Failing closed was right for commands that might name `src/ai`, but it also
   blocked unrelated work.
 - **How it was caught:** the guard blocked ordinary commands during M0 and M1.1.
-- **Fix:** on a parse failure, the guard blocks the command if its text mentions `src` in any
-  case and lets it run otherwise, with tests for both.
-- **Lesson:** a fail-closed default needs a scope. Narrow it to the inputs that can reach what
-  it protects.
+- **Fix:** on a parse failure, the guard blocks the command if it can spell `src` (any case,
+  after removing quotes, backslashes and line continuations as bash would) and lets it run
+  otherwise, with tests for both. The first version searched the raw text and claimed to be no
+  looser than the parsed path; `/code-review` on #60 showed `s''rc/ai` getting through, which
+  the parsed path and the old catch-all both blocked. The same draft committed a stray `.pyc`.
+- **Lesson:** a fail-closed default needs a scope, but narrowing it is a security change: test
+  the narrowed path against the spellings the strict path already catches before claiming
+  parity.
 
 ### 2026-12-13 · After the M0 merge · The Stop hook's tree hash could miss a quick edit
 
