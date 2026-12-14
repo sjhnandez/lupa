@@ -24,6 +24,30 @@ It has one read-only tool, merchant lookup. Explain receives facts computed by c
 number it writes is checked against them before the text stays on screen. Users see only fixed,
 localized messages, apart from that checked Explain text.
 
+### As built (M1.4)
+
+- **Zod 4.6.7** (exact). `src/core/spec.ts` holds the schema of plan 7.3, the source of truth;
+  the types are inferred from it, and `src/ai-contract/types.ts` now re-exports the real
+  `QuerySpec`.
+- **Strict objects:** an unknown key anywhere makes a spec invalid, so nothing outside the
+  schema reaches the compiler. Ids must look like catalog ids (`[a-z0-9_]{1,64}`), id lists hold
+  at most 50, amounts are non-negative numbers, dates must exist in the calendar, and the text
+  filter has no space at either end (so it can't be blank).
+- **`validateSpec(spec, catalog)`** parses first, then reports every problem at once as
+  `{ code, path, message }`: `invalid_spec` (schema), `unknown_category`, `unknown_merchant`,
+  `unknown_account`, `amount_range` and `date_order`, in the filters and in a comparison period.
+  `specCatalog(datasetId)` gives each dataset's ids, long tail included.
+- **`describeSpec(spec, locale, dataset)`** writes the interpretation sentence and the control
+  labels in code. The Spanish phrase table defines a type the English one must satisfy, so a
+  phrase can't exist in one language only; Spanish phrases take a noun's grammatical gender.
+  Dates and amounts go through `Intl` with the dataset's locale (`en-US`, `es-US`, `es-CO`),
+  keeping its non-breaking and thin spaces. Tests pin the sentences for the plan's example
+  questions and more, in both languages.
+- **Encodings:** `encodeSpec`/`decodeSpec` are base64url over canonical JSON (keys sorted,
+  undefined dropped), so key order never changes the URL; decoding refuses anything over 4 KB
+  or not matching the schema. `hashSpec` is the SHA-256 of the canonical JSON through Web
+  Crypto, so it is async and runs in the browser and in Node.
+
 ## Consequences
 
 - Prompt injection can at worst produce a wrong but valid spec, which the visible filter

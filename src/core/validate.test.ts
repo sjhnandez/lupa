@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+
+import { specCatalog } from '@/data/catalog';
+
+import type { QuerySpec } from './spec';
+import { validateSpec } from './validate';
+
+const catalog = specCatalog('us');
+const spec = (
+  filters: QuerySpec['filters'],
+  view: QuerySpec['view'] = { kind: 'list' },
+): QuerySpec => ({
+  v: 1,
+  filters,
+  view,
+});
+
+describe('validateSpec (plan 7.3)', () => {
+  it('accepts a valid spec and returns it parsed', () => {
+    const input = spec({
+      categories: { include: ['food'], exclude: ['bars'] },
+      merchants: { include: ['us_heb', 'us_lt_lamar_coffee'] },
+      accounts: ['us_credit'],
+      amount: { min: 10, max: 10 },
+      period: { type: 'range', from: '2026-08-01', to: '2026-08-01' },
+    });
+    expect(validateSpec(input, catalog)).toEqual({ ok: true, spec: input });
+  });
+
+  it('reports schema problems with their path', () => {
+    const result = validateSpec(
+      { v: 1, filters: { text: 'x'.repeat(41) }, view: { kind: 'list', limit: 500 } },
+      catalog,
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.map((e) => [e.code, e.path])).toEqual([
+      ['invalid_spec', 'filters.text'],
+      ['invalid_spec', 'view.limit'],
+    ]);
+    expect(validateSpec('not a spec', catalog)).toMatchObject({
+      ok: false,
+      errors: [{ code: 'invalid_spec', path: '' }],
+    });
+  });
+
+  it.each([
+    [
+      'category to include',
+      spec({ categories: { include: ['food', 'pets'] } }),
+      'unknown_category',
+      'filters.categories.include.1',
+      'Unknown category "pets".',
+    ],
+    [
+      'category to exclude',
+      spec({ categories: { exclude: ['pets'] } }),
+      'unknown_category',
+      'filters.categories.exclude.0',
+      'Unknown category "pets".',
+    ],
+    [
+      'merchant to include',
+      spec({ merchants: { include: ['co_exito'] } }),
+      'unknown_merchant',
+      'filters.merchants.include.0',
+      'Unknown merchant "co_exito".',
+    ],
+    [
+      'merchant to exclude',
+      spec({ merchants: { exclude: ['us_heb', 'us_nope'] } }),
+      'unknown_merchant',
+      'filters.merchants.exclude.1',
+      'Unknown merchant "us_nope".',
+    ],
+    [
+      'account',
+      spec({ accounts: ['co_credit'] }),
+      'unknown_account',
+      'filters.accounts.0',
+      'Unknown account "co_credit".',
+    ],
+  ])(
+    'rejects an unknown %s, ids from the other dataset included',
+    (_, input, code, path, message) => {
+      expect(validateSpec(input, catalog)).toEqual({
+        ok: false,
+        errors: [{ code, path, message }],
+      });
+    },
+  );
+
+  it('rejects a minimum above the maximum', () => {
+    expect(validateSpec(spec({ amount: { min: 100, max: 99.99 } }), catalog)).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: 'amount_range',
+          path: 'filters.amount',
+          message: 'The minimum amount (100) is above the maximum (99.99).',
+        },
+      ],
+    });
+    expect(validateSpec(spec({ amount: { min: 100 } }), catalog).ok).toBe(true);
+    expect(validateSpec(spec({ amount: { max: 1 } }), catalog).ok).toBe(true);
+  });
+
+  it('rejects a range that ends before it starts, in the filters and in a comparison', () => {
+    const backwards = { type: 'range' as const, from: '2026-08-02', to: '2026-08-01' };
+    expect(validateSpec(spec({ period: backwards }), catalog)).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: 'date_order',
+          path: 'filters.period',
+          message: 'The range starts (2026-08-02) after it ends (2026-08-01).',
+        },
+      ],
+    });
+    const compare = spec({}, { kind: 'compare', metric: 'sum', with: backwards });
+    expect(validateSpec(compare, catalog)).toMatchObject({
+      ok: false,
+      errors: [{ code: 'date_order', path: 'view.with' }],
+    });
+    expect(validateSpec(spec({ period: { type: 'range', from: '2026-08-02' } }), catalog).ok).toBe(
+      true,
+    );
+  });
+
+  it('reports every problem at once', () => {
+    const result = validateSpec(
+      spec(
+        {
+          accounts: ['x'],
+          categories: { include: ['y'] },
+          amount: { min: 2, max: 1 },
+          period: { type: 'range', from: '2026-01-02', to: '2026-01-01' },
+        },
+        {
+          kind: 'compare',
+          metric: 'sum',
+          with: { type: 'range', from: '2026-01-02', to: '2026-01-01' },
+        },
+      ),
+      catalog,
+    );
+    expect(result.ok ? [] : result.errors.map((e) => e.code)).toEqual([
+      'unknown_category',
+      'unknown_account',
+      'amount_range',
+      'date_order',
+      'date_order',
+    ]);
+  });
+});
