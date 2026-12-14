@@ -37,32 +37,71 @@ describe('windowFor (plan 6.6)', () => {
 });
 
 describe('ensureDaysThrottled', () => {
-  const fakeDb = (result: Promise<unknown>) => {
-    const transaction = vi.fn(() => result);
-    return { db: { transaction } as unknown as Db, transaction };
+  /** A database whose transaction answers like ensureDays, with the window's end. */
+  const fakeDb = (outcome: 'ok' | 'fail' = 'ok') => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const transaction = vi.fn(async () => {
+      await gate;
+      if (outcome === 'fail') throw new Error('database down');
+      return { to: '2026-12-13' }; // the window's end at t0, for both datasets
+    });
+    return { db: { transaction } as unknown as Db, transaction, release };
   };
   const t0 = new Date('2026-12-14T12:00:00Z');
-  const later = (ms: number) => new Date(t0.getTime() + ms);
+  const at = (ms: number) => () => new Date(t0.getTime() + ms);
+  const run = async (db: Db, datasetId: 'us' | 'co', clock: () => Date) => {
+    const result = await ensureDaysThrottled(db, datasetId, clock);
+    return result === null ? null : 'ran';
+  };
 
   afterEach(() => {
     resetEnsureThrottle();
   });
 
   it('runs at most once per interval per dataset', async () => {
-    const { db, transaction } = fakeDb(Promise.resolve({ insertedDays: 0 }));
-    await expect(ensureDaysThrottled(db, 'us', t0)).resolves.toEqual({ insertedDays: 0 });
-    await expect(ensureDaysThrottled(db, 'us', later(ENSURE_INTERVAL_MS - 1))).resolves.toBeNull();
-    await expect(ensureDaysThrottled(db, 'co', later(1))).resolves.toEqual({ insertedDays: 0 });
-    await expect(ensureDaysThrottled(db, 'us', later(ENSURE_INTERVAL_MS))).resolves.toEqual({
-      insertedDays: 0,
-    });
+    const { db, transaction, release } = fakeDb();
+    release();
+    await expect(run(db, 'us', at(0))).resolves.toBe('ran');
+    await expect(run(db, 'us', at(ENSURE_INTERVAL_MS - 1))).resolves.toBeNull();
+    await expect(run(db, 'co', at(1))).resolves.toBe('ran');
+    await expect(run(db, 'us', at(ENSURE_INTERVAL_MS))).resolves.toBe('ran');
     expect(transaction).toHaveBeenCalledTimes(3);
   });
 
-  it("doesn't count a failed run, so the next request tries again", async () => {
-    const failing = fakeDb(Promise.reject(new Error('database down'))).db;
-    await expect(ensureDaysThrottled(failing, 'us', t0)).rejects.toThrow('database down');
-    const { db } = fakeDb(Promise.resolve({ insertedDays: 548 }));
-    await expect(ensureDaysThrottled(db, 'us', later(1))).resolves.toEqual({ insertedDays: 548 });
+  it('runs again as soon as the window moves at local midnight', async () => {
+    const { db, transaction, release } = fakeDb();
+    release();
+    const beforeMidnight = () => new Date('2026-12-15T04:55:00Z'); // 23:55 in Bogotá
+    const afterMidnight = () => new Date('2026-12-15T05:01:00Z'); // 00:01
+    transaction.mockImplementation(() =>
+      Promise.resolve({ to: windowFor('co', beforeMidnight()).to }),
+    );
+    await expect(run(db, 'co', beforeMidnight)).resolves.toBe('ran');
+    await expect(run(db, 'co', () => new Date('2026-12-15T04:59:00Z'))).resolves.toBeNull();
+    await expect(run(db, 'co', afterMidnight)).resolves.toBe('ran');
+    expect(transaction).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes callers that arrive during a run wait for it', async () => {
+    const { db, transaction, release } = fakeDb();
+    const first = ensureDaysThrottled(db, 'us', at(0));
+    const second = ensureDaysThrottled(db, 'us', at(1));
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    expect(a).toEqual({ to: '2026-12-13' });
+    expect(b).toBe(a);
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't remember a failed run, so the next request tries again", async () => {
+    const failing = fakeDb('fail');
+    failing.release();
+    await expect(ensureDaysThrottled(failing.db, 'us', at(0))).rejects.toThrow('database down');
+    const { db, release } = fakeDb();
+    release();
+    await expect(run(db, 'us', at(1))).resolves.toBe('ran');
   });
 });

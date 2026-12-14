@@ -76,7 +76,7 @@ afterAll(async () => {
 describe('ensureDays (plan 6.6)', () => {
   it('fills the 548-day window with exactly the generated rows', async () => {
     const { from, to } = windowFor('us', NOW);
-    const result = await ensureDays(db(), 'us', NOW);
+    const result = await ensureDays(db(), 'us', () => NOW);
     const expected = generateRange('us', from, to);
     expect(result).toEqual({
       datasetId: 'us',
@@ -86,6 +86,7 @@ describe('ensureDays (plan 6.6)', () => {
       insertedRows: expected.length,
       deletedDays: 0,
       rebuilt: false,
+      skipped: null,
     });
     expect(await stored('us')).toEqual({
       days: 548,
@@ -102,7 +103,7 @@ describe('ensureDays (plan 6.6)', () => {
 
   it('is idempotent', async () => {
     const before = await stored('us');
-    const result = await ensureDays(db(), 'us', NOW);
+    const result = await ensureDays(db(), 'us', () => NOW);
     expect(result).toMatchObject({
       insertedDays: 0,
       insertedRows: 0,
@@ -113,7 +114,7 @@ describe('ensureDays (plan 6.6)', () => {
   });
 
   it('lets concurrent callers take turns: no duplicates, one of them inserts', async () => {
-    const results = await Promise.all([1, 2, 3].map(() => ensureDays(db(), 'co', NOW)));
+    const results = await Promise.all([1, 2, 3].map(() => ensureDays(db(), 'co', () => NOW)));
     expect(results.map((r) => r.insertedDays).sort((a, b) => a - b)).toEqual([0, 0, 548]);
     const { from, to } = windowFor('co', NOW);
     const expected = generateRange('co', from, to).length;
@@ -123,7 +124,7 @@ describe('ensureDays (plan 6.6)', () => {
   it('moves with the days: adds the new yesterday and drops the day that left', async () => {
     const tomorrow = new Date(NOW.getTime() + DAY_MS);
     const { from, to } = windowFor('us', tomorrow);
-    const result = await ensureDays(db(), 'us', tomorrow);
+    const result = await ensureDays(db(), 'us', () => tomorrow);
     expect(result).toMatchObject({ insertedDays: 1, deletedDays: 1, rebuilt: false });
     const after = await stored('us');
     expect(after).toMatchObject({ days: 548, first: from, last: to });
@@ -132,6 +133,46 @@ describe('ensureDays (plan 6.6)', () => {
       `SELECT 1 FROM transactions WHERE dataset_id = 'us' AND posted_on < '${from}'`,
     );
     expect(gone).toHaveLength(0);
+  });
+
+  it('writes nothing for a caller whose clock is behind the stored window', async () => {
+    const before = await stored('us');
+    const result = await ensureDays(db(), 'us', () => NOW);
+    expect(result).toMatchObject({ skipped: 'newer-window', insertedDays: 0, deletedDays: 0 });
+    expect(await stored('us')).toEqual(before);
+  });
+
+  it('writes nothing over days from a newer generator version', async () => {
+    const day = windowFor('co', NOW).to;
+    await query(
+      `UPDATE materialized_days SET generator_version = ${String(GENERATOR_VERSION + 1)} WHERE dataset_id = 'co' AND day = '${day}'`,
+    );
+    const before = await stored('co');
+    const later = new Date(NOW.getTime() + DAY_MS);
+    expect(await ensureDays(db(), 'co', () => later)).toMatchObject({
+      skipped: 'newer-version',
+      insertedDays: 0,
+    });
+    expect(await stored('co')).toEqual(before);
+    await query(
+      `UPDATE materialized_days SET generator_version = ${String(GENERATOR_VERSION)} WHERE dataset_id = 'co'`,
+    );
+  });
+
+  it('replaces rows left on a day that has no materialized_days entry', async () => {
+    const { to } = windowFor('co', NOW);
+    const day = addDays(to, -10);
+    await query(`DELETE FROM materialized_days WHERE dataset_id = 'co' AND day = '${day}'`);
+    await query(
+      `UPDATE transactions SET amount_minor = -1 WHERE dataset_id = 'co' AND posted_on = '${day}'`,
+    );
+    const expected = generateRange('co', day, day);
+    const result = await ensureDays(db(), 'co', () => NOW);
+    expect(result).toMatchObject({ insertedDays: 1, insertedRows: expected.length, skipped: null });
+    const rows = await query<{ amount_minor: string }>(
+      `SELECT amount_minor FROM transactions WHERE dataset_id = 'co' AND posted_on = '${day}' ORDER BY id`,
+    );
+    expect(rows.map((r) => Number(r.amount_minor))).toEqual(expected.map((r) => r.amountMinor));
   });
 
   it('rebuilds the whole window when a day came from another generator version', async () => {
@@ -143,7 +184,7 @@ describe('ensureDays (plan 6.6)', () => {
     await query(
       `DELETE FROM transactions WHERE dataset_id = 'us' AND posted_on = '${addDays(to, -3)}'`,
     );
-    const result = await ensureDays(db(), 'us', at);
+    const result = await ensureDays(db(), 'us', () => at);
     expect(result).toMatchObject({ insertedDays: 548, deletedDays: 548, rebuilt: true });
     const expected = generateRange('us', from, to).length;
     expect(await stored('us')).toMatchObject({ days: 548, rows: expected, distinctIds: expected });

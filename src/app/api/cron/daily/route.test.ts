@@ -55,15 +55,35 @@ describe('GET /api/cron/daily', () => {
     const response = await GET(request(`Bearer ${SECRET}`));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      datasets: [
-        { datasetId: 'us', insertedDays: 1 },
-        { datasetId: 'co', insertedDays: 1 },
+      steps: [
+        { step: 'materialize:us', ok: true, result: { datasetId: 'us', insertedDays: 1 } },
+        { step: 'materialize:co', ok: true, result: { datasetId: 'co', insertedDays: 1 } },
+        { step: 'retention', ok: true, result: { aiRequests: 3, aiCache: 2, rateLimits: 1 } },
       ],
-      retention: { aiRequests: 3, aiCache: 2, rateLimits: 1 },
+      failed: [],
     });
     expect(mocks.ensureDays).toHaveBeenCalledTimes(2);
     expect(mocks.ensureDays).toHaveBeenNthCalledWith(1, { fake: 'db' }, 'us');
     expect(mocks.ensureDays).toHaveBeenNthCalledWith(2, { fake: 'db' }, 'co');
     expect(mocks.applyRetention).toHaveBeenCalledWith({ fake: 'db' });
+  });
+
+  it('runs every step when one fails, logs it, and answers 500 naming it', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.ensureDays.mockImplementationOnce(() => Promise.reject(new Error('us broke')));
+    const response = await GET(request(`Bearer ${SECRET}`));
+    expect(response.status).toBe(500);
+    const body = (await response.json()) as {
+      failed: string[];
+      steps: { step: string; ok: boolean }[];
+    };
+    expect(body.failed).toEqual(['materialize:us']);
+    expect(body.steps.map((s) => [s.step, s.ok])).toEqual([
+      ['materialize:us', false],
+      ['materialize:co', true],
+      ['retention', true],
+    ]);
+    expect(log).toHaveBeenCalledWith('cron/daily: materialize:us failed: us broke');
+    log.mockRestore();
   });
 });

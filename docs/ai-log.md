@@ -5,6 +5,20 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-14 · M1.3 · Materialization could move the window back or roll a version back
+
+- **What was wrong:** the first `ensureDays` computed its window before taking the advisory
+  lock and deleted every stored day after its own `to`, so a caller that waited (a build behind
+  another build's migrations, say) could delete the day a newer caller had just added. It also
+  rebuilt on any version mismatch, so an old deployment's cron could rebuild the window back to
+  its own generator version after a new build had moved it forward.
+- **How it was caught:** `/code-review` on the branch, before the pull request.
+- **Fix:** the clock is read after the lock; a caller whose window is behind the stored one, or
+  whose generator version is older than a stored day's, writes nothing; only older versions
+  trigger a rebuild. Integration tests cover both.
+- **Lesson:** with a lock, compute what you will act on after acquiring it, and make every
+  "rebuild" or "delete" condition one-directional when two versions of the code can run at once.
+
 ### 2026-12-13 · M1.1 · The src/ai/ guard blocked commands it couldn't parse, even without src
 
 - **What was wrong:** when shlex couldn't split a command (valid bash such as `$'it\'s'`

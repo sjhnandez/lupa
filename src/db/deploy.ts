@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import { DATASET_IDS } from '../data/catalog/index.ts';
-import { ensureDays, type MaterializeResult } from '../data/materialize.ts';
+import { ensureDays, type Clock, type MaterializeResult } from '../data/materialize.ts';
 
 import { createDb, type Db } from './client.ts';
 import { runMigrations } from './migrate.ts';
@@ -52,7 +52,7 @@ export async function recordProductionHost(db: Db, host: string): Promise<void> 
 export async function deployDatabase(
   connectionString: string,
   vercelEnv: string | undefined,
-  now: Date = new Date(),
+  clock: Clock = () => new Date(),
 ): Promise<{ seed: SeedCounts; materialized: MaterializeResult[] }> {
   const host = databaseHost(connectionString);
   const production = vercelEnv === 'production';
@@ -64,7 +64,7 @@ export async function deployDatabase(
     await runMigrations(connectionString);
     const seed = await seedCatalog(db);
     const materialized: MaterializeResult[] = [];
-    for (const datasetId of DATASET_IDS) materialized.push(await ensureDays(db, datasetId, now));
+    for (const datasetId of DATASET_IDS) materialized.push(await ensureDays(db, datasetId, clock));
     if (production) await recordProductionHost(db, host);
     return { seed, materialized };
   } finally {
