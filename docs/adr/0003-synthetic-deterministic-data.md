@@ -22,6 +22,47 @@ The data must also look current to a visitor ("this month" should mean something
 - Generator invariants (determinism, references, signs, refunds, card payments, daily counts)
   are tested.
 
+### As built (M1.2)
+
+- **Where:** `src/data/generator/` (random source, dates, profiles, `generateDay`) and
+  `src/data/catalog/long-tail.ts`. Each dataset's profile (`profiles.ts`) holds its pay, rent,
+  bills, everyday rates and events; the catalog's typical amounts fill in the rest.
+- **Random source:** FNV-1a and murmur3's finalizer over the stream's name, then a counter-based
+  draw (`draw32(seed, n)`), so the n-th value of a stream depends only on (dataset, date,
+  purpose) and n.
+- **Base and derived rows:** a day's base rows (pay, bills, events, everyday spending, duplicated
+  charges) depend on nothing else, so their ids are stable. The card payment and refunds come
+  after them; they recompute earlier days' base rows, never derived rows, so nothing recurses.
+  Results are memoized, and a test checks that cold, warm and in-range results agree.
+- **Ids** number the day's rows from 01, zero-padded: `txn_us_20261213_07`.
+- **Transfers have two legs,** both kind `transfer`: the savings transfer on the 16th
+  (checking out, savings in) and the card payment on the 20th (checking out, card in). The
+  payment equals the previous calendar month's net card activity: purchases, fees and refunds,
+  not payments. The card is paid in full, so no interest is charged.
+- **Refunds** keep the purchase's account and merchant, prefix the descriptor ("REFUND",
+  "DEVOLUCION"), and use category `refunds` with kind `refund`. Shopping refunds are full 70% of
+  the time, otherwise 40–90% of the amount.
+- **Events:** the June trip's flights are booked 21–56 days before departure, often in April or
+  May; lodging is charged on departure; meals, coffee, drinks (and, in `us`, a surf shop) during
+  the trip come from 16 long-tail merchants in the trip city (San Diego, San Andrés) while local
+  spending drops. In
+  December, shopping categories rise and gifts are bought from the 1st to the 23rd. Each March
+  has one electronics purchase between the profile's minimum and maximum.
+- **Other recurring rows:** interest on savings at each month's end; in `us`, a checking fee
+  some months; in `co`, the card's monthly fee (cuota de manejo) and the 4x1000 tax with the rent.
+  Netflix's price rises every 1 February; the catalog's amount is 2026's price.
+- **Calibration:** a 548-day window holds about 2,750–3,000 transactions per dataset (the tests
+  require 2,500–3,200), and spending stays within 0.85–1.05 of income. Profiles scale everyday
+  amounts down from the catalog's typical amounts to get there.
+- **Long tail:** 500 merchants per dataset from templates; half the picks in the categories that
+  have them. Template counts follow how often each category is picked, so 80–88% of them appear
+  in a window (tested: over 75%). Each template shuffles names with its own stream, so editing
+  one leaves the others' ids alone. The seed writes them with `long_tail = true`.
+- **Versioned output:** `GENERATOR_VERSION` names the generator's output; a test pins a
+  fingerprint of three months of both datasets to it. Materialization (M1.3) stores the version
+  with each day and rebuilds the window when it changes, because derived rows recompute earlier
+  days and must agree with what is stored.
+
 ## Consequences
 
 - Tests, evals and examples can fix a `today` and get identical data anywhere, without a

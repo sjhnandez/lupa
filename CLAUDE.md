@@ -95,7 +95,7 @@ src/app/api/           route handlers (M1, M3)
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, period, validate, compile, engine, facts, describe,
                        format, pricing, numbers, contrast
-src/data/              catalog/ (datasets, accounts, categories, named merchants); the generator (M1.2)
+src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
 src/db/                Drizzle schema, client, migrations, seed, url (M1)
 src/server/            guards: turnstile, rate limit, budget, cache, examples, log, ai-registry (M3)
 src/ai-contract/       the AI contract: types, errors, the fake (ours)

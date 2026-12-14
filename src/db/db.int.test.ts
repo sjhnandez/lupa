@@ -1,7 +1,7 @@
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CATALOGS, CATEGORIES, DATASET_IDS } from '@/data/catalog';
+import { allMerchants, CATEGORIES, DATASET_IDS } from '@/data/catalog';
 
 import { startPostgres, type TestDatabase } from '../../test/helpers/postgres';
 
@@ -26,7 +26,7 @@ const TABLES = [
   'transactions',
 ];
 const BOOKKEEPING_TABLES = TABLES.filter((t) => !(DATA_TABLES as readonly string[]).includes(t));
-const MERCHANT_COUNT = DATASET_IDS.reduce((n, id) => n + CATALOGS[id].merchants.length, 0);
+const MERCHANT_COUNT = DATASET_IDS.reduce((n, id) => n + allMerchants(id).length, 0);
 const MIGRATION_COUNT = 3;
 
 let container: TestDatabase | undefined;
@@ -175,6 +175,16 @@ describe('seed', () => {
       Promise.all([withDb(appUrl, seedCatalog), withDb(appUrl, seedCatalog)]),
     ).resolves.toHaveLength(2);
     expect(await count('merchants')).toBe(MERCHANT_COUNT);
+  });
+
+  it('marks the long tail', async () => {
+    const { rows } = await appPool().query<{ long_tail: boolean; n: string }>(
+      'SELECT long_tail, count(*) AS n FROM merchants GROUP BY long_tail ORDER BY long_tail',
+    );
+    expect(rows.map((r) => [r.long_tail, Number(r.n)])).toEqual([
+      [false, MERCHANT_COUNT - 1000],
+      [true, 1000],
+    ]);
   });
 
   it('stores folded search text that trigram search can rank', async () => {
