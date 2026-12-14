@@ -105,7 +105,7 @@ src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
 messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)
 e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
 test/                  shared test helpers, setup files and repository-level tests
-scripts/               check, i18n check, bundle budget, visual, db migrate/seed (Node 24 runs .ts)
+scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
 docs/                  plan, ADRs, AI log; more docs arrive with each milestone
 .claude/               settings (permissions, hooks), agents, commands
 ```

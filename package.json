@@ -13,7 +13,7 @@
     "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
-    "vercel-build": "node scripts/db-migrate.ts && node scripts/db-seed.ts && next build",
+    "vercel-build": "node scripts/db-deploy.ts && next build",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings=0 .",
     "format": "prettier --write . '!src/ai/**'",

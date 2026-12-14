@@ -11,6 +11,7 @@ import {
   bigint,
   boolean,
   char,
+  check,
   date,
   index,
   integer,
@@ -35,6 +36,7 @@ export const transactionKind = pgEnum('transaction_kind', [
   'interest',
 ]);
 export const requestSource = pgEnum('request_source', ['recorded', 'cache', 'live']);
+export const weekStart = pgEnum('week_start', ['sun', 'mon']);
 
 export const datasets = pgTable('datasets', {
   id: text('id').primaryKey(),
@@ -43,7 +45,7 @@ export const datasets = pgTable('datasets', {
   currency: char('currency', { length: 3 }).notNull(),
   region: char('region', { length: 2 }).notNull(),
   timeZone: text('time_zone').notNull(),
-  weekStart: text('week_start', { enum: ['sun', 'mon'] }).notNull(),
+  weekStart: weekStart('week_start').notNull(),
 });
 
 export const accounts = pgTable('accounts', {
@@ -204,5 +206,28 @@ export const rateLimits = pgTable(
   (table) => [primaryKey({ columns: [table.key, table.bucket] })],
 );
 
-/** The tables lupa_reader may SELECT from; a migration grants exactly these. */
-export const DATA_TABLES = ['datasets', 'accounts', 'categories', 'merchants', 'transactions'];
+/**
+ * One row: the database host the last production build migrated. Preview branches copy it from
+ * main, so a preview build that finds its own host here is on production and stops (ADR 0004).
+ */
+export const deployTarget = pgTable(
+  'deploy_target',
+  {
+    id: boolean('id').primaryKey().default(true),
+    productionHost: text('production_host').notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check('deploy_target_one_row', sql`${table.id}`)],
+);
+
+/**
+ * The tables lupa_reader may SELECT from. 0002_reader_role grants exactly these, and the
+ * integration tests check the grants against this list.
+ */
+export const DATA_TABLES = [
+  'datasets',
+  'accounts',
+  'categories',
+  'merchants',
+  'transactions',
+] as const;

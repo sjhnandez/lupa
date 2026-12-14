@@ -5,6 +5,7 @@ import { merchantSearchText } from '../core/search-text.ts';
 import { CATALOGS, CATEGORIES, DATASET_IDS } from '../data/catalog/index.ts';
 
 import type { Db } from './client.ts';
+import { DEPLOY_LOCK_KEY } from './migrate.ts';
 import { accounts, categories, datasets, merchants } from './schema.ts';
 
 /** `SET col = excluded.col` for every column but the key, so a re-seed updates catalog edits. */
@@ -27,6 +28,10 @@ export type SeedCounts = {
  * Writes the reference data (plan 6.1–6.3): datasets, accounts, categories and the named
  * merchants, in one transaction. Idempotent: rows that exist are updated to match the catalog.
  * Long-tail merchants and transactions come from the generator and materialization (M1.2, M1.3).
+ *
+ * Catalog ids are permanent: change names, aliases and categories freely, but never an id. The
+ * seed only upserts, so a removed or renamed id stays in the database (transactions refer to it)
+ * until a migration deletes it.
  */
 export async function seedCatalog(db: Db): Promise<SeedCounts> {
   const datasetRows = DATASET_IDS.map((id) => CATALOGS[id].dataset);
@@ -45,6 +50,7 @@ export async function seedCatalog(db: Db): Promise<SeedCounts> {
   const children = CATEGORIES.filter((c) => c.parentId !== null);
 
   await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${DEPLOY_LOCK_KEY})`);
     await tx
       .insert(datasets)
       .values(datasetRows)

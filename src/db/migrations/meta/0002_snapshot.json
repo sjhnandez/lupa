@@ -1,6 +1,6 @@
 {
-  "id": "1ec96012-964b-485d-960c-3039d98932af",
-  "prevId": "6490c471-edf1-4659-9d1e-24ccd4d8dfcd",
+  "id": "3eaa6046-6a7c-4063-ad91-8cabd46af387",
+  "prevId": "1fab09ae-a663-4ebb-a09a-5c0667904abc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -443,7 +443,8 @@
         },
         "week_start": {
           "name": "week_start",
-          "type": "text",
+          "type": "week_start",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         }
@@ -454,6 +455,44 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.deploy_target": {
+      "name": "deploy_target",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "production_host": {
+          "name": "production_host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "deploy_target_one_row": {
+          "name": "deploy_target_one_row",
+          "value": "\"deploy_target\".\"id\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.materialized_days": {
@@ -855,6 +894,11 @@
       "name": "transaction_kind",
       "schema": "public",
       "values": ["purchase", "refund", "income", "transfer", "fee", "interest"]
+    },
+    "public.week_start": {
+      "name": "week_start",
+      "schema": "public",
+      "values": ["sun", "mon"]
     }
   },
   "schemas": {},

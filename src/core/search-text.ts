@@ -3,13 +3,16 @@
  * go through the same function, so "Éxito", "EXITO" and "exito" all meet in the trigram index.
  */
 
-/** Lowercase, accents removed, apostrophes dropped, other punctuation turned into spaces. */
+/**
+ * Lowercase, accents removed, apostrophes dropped, other punctuation turned into spaces.
+ * Apostrophes include the look-alikes keyboards produce: ’ ‘ ´ (Spanish layouts) ʼ and `.
+ */
 export function foldForSearch(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/['’`]/g, '')
+    .replace(/['’‘´ʼ`]/g, '')
     .replace(/[^\p{L}\p{N}&+]+/gu, ' ')
     .trim();
 }

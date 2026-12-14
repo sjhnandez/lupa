@@ -18,6 +18,13 @@ describe('foldForSearch', () => {
     expect(foldForSearch(input)).toBe(expected);
   });
 
+  it.each(['Trader Joe’s', 'Trader Joe‘s', 'Trader Joe´s', 'Trader Joeʼs', 'Trader Joe`s'])(
+    'treats the apostrophe look-alike in %j as an apostrophe',
+    (input) => {
+      expect(foldForSearch(input)).toBe('trader joes');
+    },
+  );
+
   it('gives the same result for a query typed without accents or in capitals', () => {
     expect(foldForSearch('EXITO')).toBe(foldForSearch('Éxito'));
     expect(foldForSearch('cafe')).toBe(foldForSearch('Café'));

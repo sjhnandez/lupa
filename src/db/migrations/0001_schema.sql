@@ -2,6 +2,7 @@ CREATE TYPE "public"."account_kind" AS ENUM('checking', 'credit', 'savings');-->
 CREATE TYPE "public"."category_flow" AS ENUM('expense', 'income', 'transfer');--> statement-breakpoint
 CREATE TYPE "public"."request_source" AS ENUM('recorded', 'cache', 'live');--> statement-breakpoint
 CREATE TYPE "public"."transaction_kind" AS ENUM('purchase', 'refund', 'income', 'transfer', 'fee', 'interest');--> statement-breakpoint
+CREATE TYPE "public"."week_start" AS ENUM('sun', 'mon');--> statement-breakpoint
 CREATE TABLE "accounts" (
 	"id" text PRIMARY KEY NOT NULL,
 	"dataset_id" text NOT NULL,
@@ -65,7 +66,14 @@ CREATE TABLE "datasets" (
 	"currency" char(3) NOT NULL,
 	"region" char(2) NOT NULL,
 	"time_zone" text NOT NULL,
-	"week_start" text NOT NULL
+	"week_start" "week_start" NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "deploy_target" (
+	"id" boolean PRIMARY KEY DEFAULT true NOT NULL,
+	"production_host" text NOT NULL,
+	"recorded_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "deploy_target_one_row" CHECK ("deploy_target"."id")
 );
 --> statement-breakpoint
 CREATE TABLE "materialized_days" (
