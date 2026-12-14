@@ -40,6 +40,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.ts",
     "db:seed": "node --env-file-if-exists=.env.local scripts/db-seed.ts",
+    "db:materialize": "node --env-file-if-exists=.env.local scripts/db-materialize.ts",
     "check": "node scripts/check.ts",
     "check:fast": "node scripts/check.ts --fast",
     "prepare": "lefthook install || echo 'lefthook: hooks not installed (no git repository)'"

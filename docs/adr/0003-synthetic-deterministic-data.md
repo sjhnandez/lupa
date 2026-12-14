@@ -63,6 +63,23 @@ The data must also look current to a visitor ("this month" should mean something
   with each day and rebuilds the window when it changes, because derived rows recompute earlier
   days and must agree with what is stored.
 
+### As built (M1.3)
+
+- **`ensureDays(db, datasetId)`** (`src/data/materialize.ts`) runs in one transaction under
+  `pg_advisory_xact_lock(hashtext('lupa:materialize:<dataset>'))`. It rebuilds every day if
+  any stored day carries another `generator_version` (migration 0003 adds the column; 0 marks
+  rows from before it existed), deletes days outside the window with their transactions, then
+  inserts the missing days with `ON CONFLICT DO NOTHING`. The window is the 548 days ending
+  yesterday in the dataset's time zone, so it moves at local midnight.
+- **Callers:** `scripts/db-deploy.ts` in every Vercel build, after the seed; `GET
+/api/cron/daily` at 05:00 UTC (`vercel.json`), behind `Authorization: Bearer $CRON_SECRET`
+  compared in constant time, with secrets under 16 characters treated as missing; and
+  `ensureDaysThrottled`, at most every 10 minutes per instance, for /api/query (M1.8). A failed
+  throttled run doesn't count, so the next request retries.
+- **Retention**, in the same cron: `ai_requests` older than 30 days, expired `ai_cache` rows,
+  and `rate_limits` buckets dated before the day before yesterday (UTC).
+- `pnpm db:materialize` runs it locally.
+
 ## Consequences
 
 - Tests, evals and examples can fix a `today` and get identical data anywhere, without a

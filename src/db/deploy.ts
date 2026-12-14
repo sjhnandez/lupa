@@ -1,5 +1,8 @@
 import { sql } from 'drizzle-orm';
 
+import { DATASET_IDS } from '../data/catalog/index.ts';
+import { ensureDays, type MaterializeResult } from '../data/materialize.ts';
+
 import { createDb, type Db } from './client.ts';
 import { runMigrations } from './migrate.ts';
 import { deployTarget } from './schema.ts';
@@ -43,12 +46,14 @@ export async function recordProductionHost(db: Db, host: string): Promise<void> 
  * The database steps of a Vercel build (`vercel-build`, ADR 0004). A build that isn't production
  * first checks it isn't on production's database: Neon branches previews from main, deployment
  * by deployment, and if it can't create one the deployment may get main's variables. Then the
- * migrations and the seed run, and a production build records its host for later previews.
+ * migrations, the seed and materialization run, and a production build records its host for
+ * later previews.
  */
 export async function deployDatabase(
   connectionString: string,
   vercelEnv: string | undefined,
-): Promise<SeedCounts> {
+  now: Date = new Date(),
+): Promise<{ seed: SeedCounts; materialized: MaterializeResult[] }> {
   const host = databaseHost(connectionString);
   const production = vercelEnv === 'production';
   const { db, pool } = createDb(connectionString, { max: 1 });
@@ -57,9 +62,11 @@ export async function deployDatabase(
       throw new ProductionDatabaseError(host);
     }
     await runMigrations(connectionString);
-    const counts = await seedCatalog(db);
+    const seed = await seedCatalog(db);
+    const materialized: MaterializeResult[] = [];
+    for (const datasetId of DATASET_IDS) materialized.push(await ensureDays(db, datasetId, now));
     if (production) await recordProductionHost(db, host);
-    return counts;
+    return { seed, materialized };
   } finally {
     await pool.end();
   }

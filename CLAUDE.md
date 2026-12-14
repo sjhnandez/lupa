@@ -75,7 +75,7 @@ ADR 0001.
 | `pnpm storybook`                                                | Storybook on port 6006                                                                         |
 | `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                           |
 | `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |
-| `pnpm db:migrate`, `pnpm db:seed`                               | Apply migrations; write the catalog. Docker database unless `.env.local` sets `DATABASE_URL`   |
+| `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`   |
 
 Later milestones add `pnpm eval`, `pnpm test:contract` and `pnpm examples:record` (that last one
 is Sebastian's, in real mode).
@@ -91,13 +91,14 @@ may lack: if Playwright says so, ask Sebastian to run
 
 ```
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
-src/app/api/           route handlers (M1, M3)
+src/app/api/           route handlers: cron/daily (M1.3); query, merchants, health (M1.8); M3
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, period, validate, compile, engine, facts, describe,
                        format, pricing, numbers, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
 src/db/                Drizzle schema, client, migrations, seed, url (M1)
-src/server/            guards: turnstile, rate limit, budget, cache, examples, log, ai-registry (M3)
+src/server/            cron-auth; guards (M3): turnstile, rate limit, budget, cache, examples, log,
+                       ai-registry
 src/ai-contract/       the AI contract: types, errors, the fake (ours)
 src/ai/                Sebastian's module (index.ts exports createAi) — read only for us
 src/components/        layout/ now; ui/, explorer/, ask/, charts/ later

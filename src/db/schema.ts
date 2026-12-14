@@ -144,6 +144,8 @@ export const materializedDays = pgTable(
       .notNull()
       .references(() => datasets.id),
     day: date('day', { mode: 'string' }).notNull(),
+    /** The GENERATOR_VERSION that wrote the day; 0 marks rows from before versions existed. */
+    generatorVersion: integer('generator_version').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.datasetId, table.day] })],
 );

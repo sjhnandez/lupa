@@ -3,7 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { allMerchants, CATEGORIES, DATASET_IDS } from '@/data/catalog';
 
-import { startPostgres, type TestDatabase } from '../../test/helpers/postgres';
+import {
+  createAppDatabase as createAppDatabaseIn,
+  startPostgres,
+  type TestDatabase,
+} from '../../test/helpers/postgres';
 
 import { createDb, type Db } from './client';
 import { deployDatabase, ProductionDatabaseError, recordedProductionHost } from './deploy';
@@ -27,7 +31,7 @@ const TABLES = [
 ];
 const BOOKKEEPING_TABLES = TABLES.filter((t) => !(DATA_TABLES as readonly string[]).includes(t));
 const MERCHANT_COUNT = DATASET_IDS.reduce((n, id) => n + allMerchants(id).length, 0);
-const MIGRATION_COUNT = 3;
+const MIGRATION_COUNT = 4;
 
 let container: TestDatabase | undefined;
 let app: pg.Pool | undefined;
@@ -41,22 +45,7 @@ function appPool(): pg.Pool {
 /** Like Neon: the app connects as a database owner with CREATEROLE, not as a superuser. */
 async function createAppDatabase(name: string): Promise<string> {
   if (!container) throw new Error('no container');
-  const admin = new pg.Client({ connectionString: container.url });
-  await admin.connect();
-  try {
-    const role = await admin.query("SELECT 1 FROM pg_roles WHERE rolname = 'lupa_app'");
-    if (role.rowCount === 0) {
-      await admin.query("CREATE ROLE lupa_app LOGIN CREATEROLE PASSWORD 'lupa-app-test-only'");
-    }
-    await admin.query(`CREATE DATABASE ${name} OWNER lupa_app`);
-  } finally {
-    await admin.end();
-  }
-  const url = new URL(container.url);
-  url.username = 'lupa_app';
-  url.password = 'lupa-app-test-only';
-  url.pathname = `/${name}`;
-  return url.toString();
+  return createAppDatabaseIn(container, name);
 }
 
 /** Runs `fn` against a Drizzle database on its own pool, ending the pool afterwards. */
@@ -241,8 +230,12 @@ describe('lupa_reader (plan 6.5)', () => {
 describe('deployDatabase (vercel-build)', () => {
   it('on production, migrates, seeds and records the host', async () => {
     const url = await createAppDatabase('lupa_deploy');
-    const counts = await deployDatabase(url, 'production');
-    expect(counts.merchants).toBe(MERCHANT_COUNT);
+    const { seed, materialized } = await deployDatabase(url, 'production');
+    expect(seed.merchants).toBe(MERCHANT_COUNT);
+    expect(materialized.map((m) => [m.datasetId, m.insertedDays])).toEqual([
+      ['us', 548],
+      ['co', 548],
+    ]);
     expect(await count('drizzle.__drizzle_migrations', url)).toBe(MIGRATION_COUNT);
     expect(await withDb(url, recordedProductionHost)).toBe(databaseHost(url));
   });
@@ -267,13 +260,13 @@ describe('deployDatabase (vercel-build)', () => {
     // A branch is a copy of main: same rows, its own host.
     await queryOn(url, "UPDATE deploy_target SET production_host = 'ep-main.example'");
 
-    await expect(deployDatabase(url, 'preview')).resolves.toMatchObject({ datasets: 2 });
+    await expect(deployDatabase(url, 'preview')).resolves.toMatchObject({ seed: { datasets: 2 } });
     expect(await withDb(url, recordedProductionHost)).toBe('ep-main.example');
   });
 
   it('on a preview, proceeds when no production build has recorded a host yet', async () => {
     const url = await createAppDatabase('lupa_deploy_first');
-    await expect(deployDatabase(url, 'preview')).resolves.toMatchObject({ datasets: 2 });
+    await expect(deployDatabase(url, 'preview')).resolves.toMatchObject({ seed: { datasets: 2 } });
     expect(await withDb(url, recordedProductionHost)).toBeUndefined();
   });
 });

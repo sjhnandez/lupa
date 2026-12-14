@@ -1,0 +1,69 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  ensureDays: vi.fn(),
+  applyRetention: vi.fn(),
+  sharedDb: vi.fn(() => ({ fake: 'db' })),
+}));
+
+vi.mock('@/data/materialize', () => ({ ensureDays: mocks.ensureDays }));
+vi.mock('@/db/retention', () => ({ applyRetention: mocks.applyRetention }));
+vi.mock('@/db/client', () => ({ sharedDb: mocks.sharedDb }));
+
+const { GET } = await import('./route');
+
+const SECRET = 'a-cron-secret-of-32-characters!!';
+const request = (authorization?: string) =>
+  new Request('https://lupa.example/api/cron/daily', {
+    headers: authorization === undefined ? {} : { authorization },
+  });
+
+describe('GET /api/cron/daily', () => {
+  beforeEach(() => {
+    vi.stubEnv('CRON_SECRET', SECRET);
+    mocks.ensureDays.mockImplementation((_db: unknown, datasetId: string) =>
+      Promise.resolve({ datasetId, insertedDays: 1 }),
+    );
+    mocks.applyRetention.mockResolvedValue({ aiRequests: 3, aiCache: 2, rateLimits: 1 });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+  });
+
+  it.each([undefined, 'Bearer wrong-secret-of-enough-length', SECRET])(
+    'answers 401 and touches nothing for authorization %j',
+    async (authorization) => {
+      const response = await GET(request(authorization));
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: 'unauthorized' });
+      expect(mocks.sharedDb).not.toHaveBeenCalled();
+      expect(mocks.ensureDays).not.toHaveBeenCalled();
+      expect(mocks.applyRetention).not.toHaveBeenCalled();
+    },
+  );
+
+  it('answers 401 when CRON_SECRET is not set, even to "Bearer undefined"', async () => {
+    vi.stubEnv('CRON_SECRET', undefined);
+    const response = await GET(request('Bearer undefined'));
+    expect(response.status).toBe(401);
+    expect(mocks.ensureDays).not.toHaveBeenCalled();
+  });
+
+  it('materializes both datasets, then applies retention', async () => {
+    const response = await GET(request(`Bearer ${SECRET}`));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      datasets: [
+        { datasetId: 'us', insertedDays: 1 },
+        { datasetId: 'co', insertedDays: 1 },
+      ],
+      retention: { aiRequests: 3, aiCache: 2, rateLimits: 1 },
+    });
+    expect(mocks.ensureDays).toHaveBeenCalledTimes(2);
+    expect(mocks.ensureDays).toHaveBeenNthCalledWith(1, { fake: 'db' }, 'us');
+    expect(mocks.ensureDays).toHaveBeenNthCalledWith(2, { fake: 'db' }, 'co');
+    expect(mocks.applyRetention).toHaveBeenCalledWith({ fake: 'db' });
+  });
+});

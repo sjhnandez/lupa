@@ -1,0 +1,1 @@
+ALTER TABLE "materialized_days" ADD COLUMN "generator_version" integer DEFAULT 0 NOT NULL;

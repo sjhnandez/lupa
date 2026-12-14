@@ -1,4 +1,5 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import pg from 'pg';
 
 /**
  * The same Postgres as docker-compose.yml and the CI service (test/postgres-image.test.ts keeps
@@ -30,4 +31,27 @@ export async function startPostgres(): Promise<TestDatabase> {
       await container.stop();
     },
   };
+}
+
+/**
+ * Creates a database owned by `lupa_app`, a non-superuser role with CREATEROLE, as the app
+ * connects on Neon, and returns its connection string. The role is created on first use.
+ */
+export async function createAppDatabase(db: TestDatabase, name: string): Promise<string> {
+  const admin = new pg.Client({ connectionString: db.url });
+  await admin.connect();
+  try {
+    const role = await admin.query("SELECT 1 FROM pg_roles WHERE rolname = 'lupa_app'");
+    if (role.rowCount === 0) {
+      await admin.query("CREATE ROLE lupa_app LOGIN CREATEROLE PASSWORD 'lupa-app-test-only'");
+    }
+    await admin.query(`CREATE DATABASE ${name} OWNER lupa_app`);
+  } finally {
+    await admin.end();
+  }
+  const url = new URL(db.url);
+  url.username = 'lupa_app';
+  url.password = 'lupa-app-test-only';
+  url.pathname = `/${name}`;
+  return url.toString();
 }
