@@ -104,6 +104,12 @@ describe('canonicalJson', () => {
       '{"a":{"c":[3,1,{"y":2,"z":1}]},"b":1}',
     );
   });
+
+  it('sorts many keys given in reverse, and keeps null values', () => {
+    expect(canonicalJson({ e: 5, d: null, c: 3, b: [null], a: 1 })).toBe(
+      '{"a":1,"b":[null],"c":3,"d":null,"e":5}',
+    );
+  });
 });
 
 describe('hashSpec', () => {
