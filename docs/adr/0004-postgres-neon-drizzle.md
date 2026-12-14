@@ -21,11 +21,56 @@ deployment, and a free tier next to the functions in iad1.
   Every data query runs in a transaction that starts with `SET LOCAL ROLE lupa_reader` and
   `SET LOCAL statement_timeout = '2s'`.
 
+### As built (M1.1)
+
+- **Packages:** drizzle-orm 0.45.4 and drizzle-kit 0.31.11, over pg 8.23.1. ADR 0001 pinned pg for
+  the integration tests; it moves to `dependencies` now, since the app queries through it.
+- **Schema** in `src/db/schema.ts`; `pnpm db:generate` writes SQL migrations to
+  `src/db/migrations/`, committed. `test/migrations.test.ts` regenerates them and fails if the
+  schema has changed without a migration. Two are hand-written: `0000_extensions` creates
+  `pg_trgm` before the schema's trigram index, and `0002_reader_role` creates `lupa_reader` and
+  grants it to `CURRENT_USER`, the owner role in the connection string. Roles belong to the
+  cluster, so the create is idempotent, and granting needs ADMIN on the role, which its creator
+  holds: one owner role per cluster. The migration also revokes PUBLIC's TEMPORARY privilege on
+  the database, so `lupa_reader` can't create temporary tables. Integration tests run the
+  migrations as a non-superuser owner with CREATEROLE, as on Neon, and check `lupa_reader`'s
+  grants against `DATA_TABLES`.
+- **Fixed value sets** (account kind, category flow, transaction kind, request source, week
+  start) are Postgres enums.
+- **`transactions.ref_txn_id` is not a foreign key:** materialization drops days that leave the
+  548-day window, and a refunded purchase can leave before its refund.
+- **Scripts:** `pnpm db:migrate` (unpooled connection) and `pnpm db:seed` (idempotent upsert of the
+  catalog in `src/data/catalog/`). Locally they load `.env.local` if it exists and otherwise use
+  the Docker database. On Vercel, `vercel-build` runs `scripts/db-deploy.ts` before `next build`,
+  so production migrates on merge and each preview migrates its own Neon branch. On Vercel each
+  kind of connection needs its own variable: migrations never fall back to the pooled URL.
+- **Catalog ids are permanent.** The seed only upserts, so a removed or renamed id stays in the
+  database until a migration deletes it; names, aliases and categories can change freely.
+- **Concurrent builds:** migrations hold a session advisory lock and the seed a transaction one,
+  on the same key, so two builds reaching one database take turns.
+- **Preview builds can't migrate production.** Neon's docs (December 2026) say a preview branch is
+  deleted only with its last deployment, that Vercel keeps recent previews (the latest 20, and
+  Hobby keeps them 30 days), and that branch creation fails at the Free plan's 10 branches,
+  counting main. They don't say what a deployment gets then, and the project's Preview variables
+  point at main. So each production build records its database host in `deploy_target`;
+  branches copy that row from main, and a build that isn't production stops before migrating if
+  the recorded host is its own. Until the first production build after M1.1 records a host, the
+  check has nothing to compare with.
+- **The query runner** (M1.6) must send each compiled query as one statement over the extended
+  protocol (node-postgres `queryMode: 'extended'`, or parameters), which rejects a second
+  statement. `SET LOCAL ROLE` holds only until something changes the role: a later statement in
+  the same transaction could `RESET ROLE`. The role guards against compiler mistakes, not against
+  hostile SQL, which could call `set_config('role', …)`; the SQL comes only from the compiler,
+  which emits no role or setting functions.
+
 ## Consequences
 
-- Even a compiler bug can't write data or run long queries.
-- Preview deployments get isolated data; the free plan's 10-branch limit is enough because
-  branches are deleted with their previews (ADR 0001).
+- Even a compiler bug can't write data or run long queries, as long as the runner sends one
+  statement per query (above).
+- Preview deployments get isolated data. Branches are deleted with their last deployment, not
+  with the pull request, so the 10-branch limit can run out; when it does, preview builds fail
+  with a message that says so instead of touching production. Deleting old preview deployments
+  frees branches.
 - The Neon cold start after 5 idle minutes adds up to about a second to the first query.
 
 ## Alternatives considered
