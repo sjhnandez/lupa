@@ -27,6 +27,11 @@ catch what review misses, and a reviewer of the repository has to be able to see
   commit messages as its body (so co-author trailers reach main), release-please for the
   changelog and versions (0.x until launch, then 1.0.0), MIT license.
 
+### As built (M1.2)
+
+- **fast-check 4.11.0** (dev dependency, exact). The generator's invariants (plan 6.4) run as
+  properties over random dates, and M1.6's 500-spec property test will use it too.
+
 ## Consequences
 
 - A change that breaks accessibility, a budget, a visual baseline or the authorship boundary

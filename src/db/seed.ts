@@ -2,7 +2,7 @@ import { getTableColumns, sql, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 
 import { merchantSearchText } from '../core/search-text.ts';
-import { CATALOGS, CATEGORIES, DATASET_IDS } from '../data/catalog/index.ts';
+import { allMerchants, CATALOGS, CATEGORIES, DATASET_IDS } from '../data/catalog/index.ts';
 
 import type { Db } from './client.ts';
 import { DEPLOY_LOCK_KEY } from './migrate.ts';
@@ -25,9 +25,9 @@ export type SeedCounts = {
 };
 
 /**
- * Writes the reference data (plan 6.1–6.3): datasets, accounts, categories and the named
- * merchants, in one transaction. Idempotent: rows that exist are updated to match the catalog.
- * Long-tail merchants and transactions come from the generator and materialization (M1.2, M1.3).
+ * Writes the reference data (plan 6.1–6.3): datasets, accounts, categories, and the named and
+ * long-tail merchants, in one transaction. Idempotent: rows that exist are updated to match the
+ * catalog. Transactions come from materialization (M1.3).
  *
  * Catalog ids are permanent: change names, aliases and categories freely, but never an id. The
  * seed only upserts, so a removed or renamed id stays in the database (transactions refer to it)
@@ -36,14 +36,14 @@ export type SeedCounts = {
 export async function seedCatalog(db: Db): Promise<SeedCounts> {
   const datasetRows = DATASET_IDS.map((id) => CATALOGS[id].dataset);
   const accountRows = DATASET_IDS.flatMap((id) => CATALOGS[id].accounts);
-  const merchantRows = DATASET_IDS.flatMap((id) => CATALOGS[id].merchants).map((m) => ({
+  const merchantRows = DATASET_IDS.flatMap(allMerchants).map((m) => ({
     id: m.id,
     datasetId: m.datasetId,
     name: m.name,
     aliases: m.aliases,
     descriptor: m.descriptor,
     categoryId: m.categoryId,
-    longTail: false,
+    longTail: m.longTail,
     searchText: merchantSearchText(m.name, m.aliases),
   }));
   const parents = CATEGORIES.filter((c) => c.parentId === null);

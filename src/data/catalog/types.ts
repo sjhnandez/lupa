@@ -61,6 +61,9 @@ export type NamedMerchant = {
   typical: number;
 };
 
+/** A generated long-tail merchant (plan 6.3). `trip` ones appear only during the June trip. */
+export type TailMerchant = NamedMerchant & { area: 'home' | 'trip' };
+
 export type DatasetCatalog = {
   dataset: Dataset;
   accounts: Account[];
