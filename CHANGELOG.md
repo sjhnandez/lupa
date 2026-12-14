@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1](https://github.com/sjhnandez/lupa/compare/v0.2.0...v0.2.1) (2026-12-13)
+
+
+### Fixes
+
+* keep the index timestamp when hashing the working tree ([#57](https://github.com/sjhnandez/lupa/issues/57)) ([34f2c76](https://github.com/sjhnandez/lupa/commit/34f2c767a9ac2a883c07ddffbd9e3595507c1cc9))
+
+
+### Documentation
+
+* record the Vercel and Neon setup in ADR 0001 ([#56](https://github.com/sjhnandez/lupa/issues/56)) ([7ba6d4b](https://github.com/sjhnandez/lupa/commit/7ba6d4bc75ce6bec51644df6cd3acff1dceba0d7))
+
 ## [0.2.0](https://github.com/sjhnandez/lupa/compare/v0.1.0...v0.2.0) (2026-12-13)
 
 
