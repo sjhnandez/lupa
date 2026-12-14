@@ -5,6 +5,25 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · M1.1 · Assumed every preview build gets its own database
+
+- **What was wrong:** `vercel-build` ran migrations and the seed on every deployment, and ADR 0004
+  said "each preview migrates its own Neon branch". Nothing checked that. The project's Preview
+  variables point at main; Neon creates a branch per deployment and deletes it only with the
+  deployment's last copy, and branch creation fails at the Free plan's 10. What a deployment gets
+  then isn't documented, so an unmerged pull request's migrations could have run on production.
+  The same draft also left `pg` in devDependencies though the app will import it at runtime, and
+  ran migrations without a lock.
+- **How it was caught:** `/code-review` on the branch, then reading `vercel env ls` (names only)
+  and Neon's integration docs.
+- **Fix:** production builds record their database host in `deploy_target`; a build that isn't
+  production stops before migrating if that host is its own (`src/db/deploy.ts`, with
+  integration tests for both cases). Migrations and the seed take an advisory lock; `pg` moves
+  to dependencies.
+- **Lesson:** a build step that writes to a shared resource needs a check that it has the
+  resource it thinks it has; "the platform isolates previews" is a claim to verify, and to
+  guard where the failure mode is undocumented.
+
 ### 2026-12-13 · After the M0 merge · The Stop hook's tree hash could miss a quick edit
 
 - **What was wrong:** `workingTreeHash` copied git's index to a throwaway file so git could skip
