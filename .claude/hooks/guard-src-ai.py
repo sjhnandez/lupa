@@ -4,7 +4,9 @@ File tools (Edit, Write, MultiEdit, NotebookEdit) are blocked on any path that r
 src/ai/. A shell command is checked strictly when it names src/ai (after normalizing the path),
 a glob that could reach it (src/*, src/a*), or the src directory itself: then every part of the
 command must be a read-only program, git may not rewrite files, and output may only be
-redirected to /dev/null or /tmp. Commands that don't name src/ai run as usual.
+redirected to /dev/null or /tmp. Commands that don't name src/ai run as usual. A command shlex
+can't split (unusual quoting such as $'it\'s') is blocked if its text mentions src in any case,
+and runs otherwise.
 
 This is a seatbelt, not a sandbox: the permission rules in settings.json deny the file tools too,
 and the `authorship` CI job is the backstop for anything a shell command hides.
@@ -90,7 +92,14 @@ def check_segment(words: list[str]) -> None:
 
 
 def check_command(command: str) -> None:
-    tokens = tokens_of(command)
+    try:
+        tokens = tokens_of(command)
+    except ValueError:
+        # Without tokens the parts can't be checked one by one. A command whose text never
+        # mentions src can't name src/ai, so only those run.
+        if re.search("src", command, re.I):
+            raise Blocked("a command the guard can't parse (check its quoting) that mentions src")
+        return
     if not names_ai(tokens):
         return
     segment: list[str] = []

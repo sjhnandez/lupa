@@ -106,4 +106,25 @@ describe('guard-src-ai: shell commands', () => {
   it('fails closed on a command with unbalanced quotes that names src/ai', () => {
     expect(bash("cat 'src/ai/index.ts")).toBe(2);
   });
+
+  // $'it\'s' is valid bash that shlex can't split.
+  it.each(["printf '%s\\n' $'it\\'s fine'", "git commit -m $'fix: it\\'s done' && pnpm test"])(
+    'allows %j: shlex cannot split it, but it never mentions src',
+    (command) => {
+      expect(bash(command)).toBe(0);
+    },
+  );
+
+  it.each([
+    "printf '%s\\n' $'it\\'s' > src/ai/index.ts",
+    "printf '%s\\n' $'it\\'s' > src/core/x.ts",
+    "printf '%s\\n' $'it\\'s' > SRC/ai/index.ts",
+  ])('blocks %j: shlex cannot split it, and it mentions src', (command) => {
+    const result = spawnSync('bash', [GUARD], {
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/can't parse/);
+  });
 });

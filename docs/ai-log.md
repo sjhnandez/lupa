@@ -5,6 +5,18 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-13 · M1.1 · The src/ai/ guard blocked commands it couldn't parse, even without src
+
+- **What was wrong:** when shlex couldn't split a command (valid bash such as `$'it\'s'`
+  quoting), the guard's catch-all treated it as an error and blocked it, even when it never
+  mentioned `src`. Failing closed was right for commands that might name `src/ai`, but it also
+  blocked unrelated work.
+- **How it was caught:** the guard blocked ordinary commands during M0 and M1.1.
+- **Fix:** on a parse failure, the guard blocks the command if its text mentions `src` in any
+  case and lets it run otherwise, with tests for both.
+- **Lesson:** a fail-closed default needs a scope. Narrow it to the inputs that can reach what
+  it protects.
+
 ### 2026-12-13 · After the M0 merge · The Stop hook's tree hash could miss a quick edit
 
 - **What was wrong:** `workingTreeHash` copied git's index to a throwaway file so git could skip
