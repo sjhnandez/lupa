@@ -2,6 +2,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 
 import * as schema from './schema.ts';
+import { databaseUrl } from './url.ts';
 
 export type Db = NodePgDatabase<typeof schema>;
 
@@ -22,4 +23,15 @@ export function createPool(connectionString: string, max: number): pg.Pool {
 export function createDb(connectionString: string, { max = 5 }: { max?: number } = {}) {
   const pool = createPool(connectionString, max);
   return { db: drizzle(pool, { schema }), pool };
+}
+
+let shared: ReturnType<typeof createDb> | undefined;
+
+/**
+ * The app's database, over one pool per instance, created on first use from DATABASE_URL
+ * (Neon's pooled connection on Vercel).
+ */
+export function sharedDb(): Db {
+  shared ??= createDb(databaseUrl('pooled'));
+  return shared.db;
 }

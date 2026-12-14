@@ -63,6 +63,35 @@ The data must also look current to a visitor ("this month" should mean something
   with each day and rebuilds the window when it changes, because derived rows recompute earlier
   days and must agree with what is stored.
 
+### As built (M1.3)
+
+- **`ensureDays(db, datasetId, clock)`** (`src/data/materialize.ts`) runs in one transaction
+  under `pg_advisory_xact_lock(hashtext('lupa:materialize:<dataset>'))`, and reads the clock
+  only once it holds the lock, so a caller that waited can't move the window back. The window
+  is the 548 days ending yesterday in the dataset's time zone, so it moves at local midnight.
+  - If a stored day is later than this caller's window, or was written by a newer
+    `generator_version`, it writes nothing: an older deployment must not roll the data back.
+  - If a stored day carries an older version (migration 0003 adds the column; 0 marks rows from
+    before it existed), every day is deleted and rebuilt.
+  - Otherwise it deletes days before the window with their transactions, deletes any rows left
+    on missing days, and inserts those days. Counts come from `RETURNING`, not from what was
+    generated.
+- **Callers:**
+  - `scripts/db-deploy.ts` in every Vercel build, after the seed.
+  - `GET /api/cron/daily`, behind `Authorization: Bearer $CRON_SECRET`, compared in constant
+    time, with secrets under 16 characters treated as missing. Each dataset and retention run
+    independently; a failure is logged and makes the answer a 500 that names the step.
+  - `ensureDaysThrottled` for /api/query (M1.8): at most every 10 minutes per instance, but at
+    once when the window has moved since the last run. Callers that arrive during a run wait
+    for it, and a failed run isn't remembered.
+- **The cron runs at 06:00 UTC, not plan 11.3's 05:00.** 05:00 UTC is midnight in Bogotá but
+  23:00 in Austin from November to March, and Hobby fires anywhere in the hour, so the 05:00 run
+  never added Austin's new day in winter. 06:00–06:59 UTC is after local midnight in both time
+  zones all year; `test/vercel-cron.test.ts` checks it.
+- **Retention**, in the same cron: `ai_requests` older than 30 days, expired `ai_cache` rows,
+  and `rate_limits` buckets dated before the day before yesterday (UTC).
+- `pnpm db:materialize` runs materialization locally.
+
 ## Consequences
 
 - Tests, evals and examples can fix a `today` and get identical data anywhere, without a

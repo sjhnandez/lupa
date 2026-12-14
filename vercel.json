@@ -3,5 +3,11 @@
   "framework": "nextjs",
   "regions": ["iad1"],
   "installCommand": "npx --yes pnpm@12.29.0 install --frozen-lockfile",
-  "buildCommand": "npx --yes pnpm@12.29.0 run vercel-build"
+  "buildCommand": "npx --yes pnpm@12.29.0 run vercel-build",
+  "crons": [
+    {
+      "path": "/api/cron/daily",
+      "schedule": "0 6 * * *"
+    }
+  ]
 }
