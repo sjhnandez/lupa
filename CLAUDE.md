@@ -73,9 +73,14 @@ ADR 0001.
 | `pnpm security`                                                 | gitleaks over the history and `pnpm audit --prod`                                              |
 | `pnpm storybook`                                                | Storybook on port 6006                                                                         |
 | `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                           |
+| `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |
+| `pnpm db:migrate`, `pnpm db:seed`                               | Apply migrations; write the catalog. Docker database unless `.env.local` sets `DATABASE_URL`   |
 
-Later milestones add `pnpm eval`, `pnpm db:*` migrations and seeding, `pnpm test:contract` and
-`pnpm examples:record` (that last one is Sebastian's, in real mode).
+Later milestones add `pnpm eval`, `pnpm test:contract` and `pnpm examples:record` (that last one
+is Sebastian's, in real mode).
+
+Modules that Node scripts import directly (`src/core`, `src/data`, `src/db`) use relative imports
+with `.ts` extensions and no `@/` alias, because Node runs those scripts without a bundler.
 
 Visual, e2e and Lighthouse need `pnpm build` first. WebKit needs system libraries this machine
 may lack: if Playwright says so, ask Sebastian to run
@@ -89,8 +94,8 @@ src/app/api/           route handlers (M1, M3)
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, period, validate, compile, engine, facts, describe,
                        format, pricing, numbers, contrast
-src/data/              catalogs and the deterministic generator (M1)
-src/db/                Drizzle schema, client, migrations (M1)
+src/data/              catalog/ (datasets, accounts, categories, named merchants); the generator (M1.2)
+src/db/                Drizzle schema, client, migrations, seed, url (M1)
 src/server/            guards: turnstile, rate limit, budget, cache, examples, log, ai-registry (M3)
 src/ai-contract/       the AI contract: types, errors, the fake (ours)
 src/ai/                Sebastian's module (index.ts exports createAi) — read only for us
@@ -100,7 +105,7 @@ src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
 messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)
 e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
 test/                  shared test helpers, setup files and repository-level tests
-scripts/               check, i18n check, bundle budget, visual runner (Node 24 runs .ts directly)
+scripts/               check, i18n check, bundle budget, visual, db migrate/seed (Node 24 runs .ts)
 docs/                  plan, ADRs, AI log; more docs arrive with each milestone
 .claude/               settings (permissions, hooks), agents, commands
 ```

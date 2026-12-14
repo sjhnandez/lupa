@@ -21,6 +21,25 @@ deployment, and a free tier next to the functions in iad1.
   Every data query runs in a transaction that starts with `SET LOCAL ROLE lupa_reader` and
   `SET LOCAL statement_timeout = '2s'`.
 
+### As built (M1.1)
+
+- **Packages:** drizzle-orm 0.45.4 and drizzle-kit 0.31.11, over pg 8.23.1. ADR 0001 pinned pg for
+  the integration tests; it moves to `dependencies` now, since the app queries through it.
+- **Schema** in `src/db/schema.ts`; `pnpm db:generate` writes SQL migrations to
+  `src/db/migrations/`, committed. Two are hand-written: `0000_extensions` creates `pg_trgm`
+  before the schema's trigram index, and `0002_reader_role` creates `lupa_reader` (idempotently,
+  since Neon preview branches start as copies) and grants it to `CURRENT_USER`, the owner role in
+  the connection string. Integration tests run the migrations as a non-superuser owner with
+  CREATEROLE, as on Neon.
+- **Fixed value sets** (account kind, category flow, transaction kind, request source) are
+  Postgres enums.
+- **`transactions.ref_txn_id` is not a foreign key:** materialization drops days that leave the
+  548-day window, and a refunded purchase can leave before its refund.
+- **Scripts:** `pnpm db:migrate` (unpooled connection) and `pnpm db:seed` (idempotent upsert of the
+  catalog in `src/data/catalog/`). Locally they load `.env.local` if it exists and otherwise use
+  the Docker database; on Vercel, `vercel-build` runs both before `next build`, so production
+  migrates on merge and each preview migrates its own Neon branch.
+
 ## Consequences
 
 - Even a compiler bug can't write data or run long queries.
