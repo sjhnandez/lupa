@@ -30,16 +30,22 @@ provably the same query in both.
 - **Relative periods** are whole units: `span` units starting `offset` units before the current
   one. Quarters start in January, April, July and October. With `toDate`, a span that reaches the
   current unit ends today, so "last 3 months" includes this month so far; without it, the current
-  unit runs to its end. `last_n_days` ends today; an open `range` ends today.
+  unit runs to its end. A span running past the current unit throws (validateSpec rejects it
+  first). `last_n_days` ends today; an open `range` ends today, or on its first day if that is in
+  the future.
 - **"In August" and "since August"** are built by `monthPeriod(month, ctx, mode)` as `range`
-  periods over the most recent August that has started. "In" closes at the month's end, or stays
-  open (ending today) while it is the current month; "since" always ends today.
-- **Compare alignment** (`alignComparison`): when the main period is "to date" (a relative
-  period with `toDate` that reaches the current unit), the comparison keeps the same number of
-  elapsed days, counted in days rather than calendar dates. On 30 November, "this month vs last
-  month" compares 1–30 November with 1–30 October; a comparison that is already shorter, such as
-  February on 31 March, stays whole. The result says whether it clipped, so the interface can
-  show both ranges.
+  periods over the most recent August that has started. "In" always closes at the month's end, so
+  a saved or shared spec keeps meaning that month even after it ends; "since" is open, ending
+  today.
+- **Compare alignment** (`alignComparison`) works on days with data, which run through
+  yesterday. A period that contains today is in progress: it is cut back to yesterday, and the
+  other period, if longer, is shortened to the same stretch, on the calendar when both start on a
+  1st (same months, same day of the month, so a leap year doesn't shift it) and by day count
+  otherwise. On 14 December, "this month vs last month" compares 1–13 December with
+  1–13 November; on 1 December neither has data yet, so both are empty. Either side can be the
+  one in progress, a current month written as a range counts too, and `inProgress` tells the
+  interface to show both ranges. Plan 5 states the rule for "to date" periods; this applies it to
+  any period that contains today, which keeps its intent (plan 0.1).
 - The date helpers moved from `src/data/generator/` to `src/core/dates.ts`, since core uses them.
 
 ## Consequences

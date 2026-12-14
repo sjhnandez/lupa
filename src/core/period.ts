@@ -44,6 +44,11 @@ function shiftUnit(start: string, unit: Unit, count: number): string {
   if (unit === 'week') return addDays(start, 7 * count);
   const { year, month } = parseDate(start);
   const months = unit === 'month' ? count : unit === 'quarter' ? 3 * count : 12 * count;
+  return monthStart(year, month, months);
+}
+
+/** The 1st of the month `months` after (year, month). */
+function monthStart(year: number, month: number, months: number): string {
   const index = year * 12 + (month - 1) + months;
   return formatDate({ year: Math.floor(index / 12), month: (index % 12) + 1, day: 1 });
 }
@@ -53,64 +58,118 @@ function shiftUnit(start: string, unit: Unit, count: number): string {
  *
  * - `relative`: `span` whole units starting `offset` units before the current one. With `toDate`,
  *   a span that reaches the current unit ends today ("this month" so far, "last 3 months"
- *   including this month so far).
+ *   including this month so far). A span may not run past the current unit (validateSpec
+ *   rejects it as `period_span`); this throws if one does.
  * - `last_n_days`: the last `n` days, today included.
- * - `range`: as given; an open range ends today.
+ * - `range`: as given; an open range ends today, or on its first day if that is later.
  */
 export function resolvePeriod(period: Period, ctx: PeriodContext): DateRange {
   if (period.type === 'last_n_days') {
     return { from: addDays(ctx.today, -(period.n - 1)), to: ctx.today };
   }
-  if (period.type === 'range') return { from: period.from, to: period.to ?? ctx.today };
+  if (period.type === 'range') {
+    const to = period.to ?? (period.from > ctx.today ? period.from : ctx.today);
+    return { from: period.from, to };
+  }
 
   const span = period.span ?? 1;
+  const lastUnit = period.offset + span - 1;
+  if (lastUnit > 0) throw new Error('A relative period may not run past the current unit.');
   const current = unitStart(ctx.today, period.unit, ctx.weekStart);
   const from = shiftUnit(current, period.unit, period.offset);
   const end = addDays(shiftUnit(current, period.unit, period.offset + span), -1);
-  const reachesToday = period.offset + span - 1 >= 0;
-  return { from, to: period.toDate === true && reachesToday && end > ctx.today ? ctx.today : end };
-}
-
-/** True when the period is the current unit "to date", as plan 5's compare rule means it. */
-export function isToDate(period: Period): boolean {
-  return (
-    period.type === 'relative' &&
-    period.toDate === true &&
-    period.offset + (period.span ?? 1) - 1 === 0
-  );
+  const clip = period.toDate === true && lastUnit === 0 && end > ctx.today;
+  return { from, to: clip ? ctx.today : end };
 }
 
 /**
- * Compare alignment (plan 5, 7.4): when the main period is "to date", the comparison period is
- * clipped to the same number of elapsed days, so "this month vs last month" on the 14th compares
- * the 1st–14th of each. Otherwise both resolve as they are. `clipped` tells the interface to show
- * both ranges.
+ * Two periods compared, aligned on the days that have data (plan 5, 7.4). Data runs through
+ * yesterday, so a period that contains today is still in progress:
+ *
+ * - it is cut back to yesterday (or to nothing, on its first day);
+ * - the other period, if longer, is shortened to the same stretch: the same months and day of the
+ *   month when both start on a 1st (so leap years don't shift it), the same number of days
+ *   otherwise;
+ * - `inProgress` tells the interface to show both ranges.
+ *
+ * Either period may be the one in progress ("last month vs this month" aligns too). A null range
+ * has no days yet. When both are in progress, both are cut back to yesterday and neither is
+ * shortened.
  */
-export function alignComparison(
-  main: Period,
-  comparison: Period,
-  ctx: PeriodContext,
-): { main: DateRange; comparison: DateRange; clipped: boolean } {
-  const mainRange = resolvePeriod(main, ctx);
-  const comparisonRange = resolvePeriod(comparison, ctx);
-  if (!isToDate(main)) return { main: mainRange, comparison: comparisonRange, clipped: false };
-  const elapsed = daysBetween(mainRange.from, mainRange.to);
-  const clippedTo = addDays(comparisonRange.from, elapsed);
-  if (clippedTo >= comparisonRange.to) {
-    return { main: mainRange, comparison: comparisonRange, clipped: false };
+export type Alignment = {
+  main: DateRange | null;
+  comparison: DateRange | null;
+  inProgress: boolean;
+  /** Which period was shortened to match the other's elapsed days. */
+  shortened: 'main' | 'comparison' | null;
+};
+
+const contains = (range: DateRange, day: string) => range.from <= day && day <= range.to;
+
+function throughYesterday(range: DateRange, today: string): DateRange | null {
+  const lastDataDay = addDays(today, -1);
+  if (lastDataDay < range.from) return null;
+  return { from: range.from, to: range.to < lastDataDay ? range.to : lastDataDay };
+}
+
+/** The day in a period starting at `otherStart` at the position `day` has from `start`. */
+function samePosition(start: string, day: string, otherStart: string): string {
+  if (start.endsWith('-01') && otherStart.endsWith('-01')) {
+    const s = parseDate(start);
+    const d = parseDate(day);
+    const o = parseDate(otherStart);
+    const month = parseDate(
+      monthStart(o.year, o.month, (d.year - s.year) * 12 + d.month - s.month),
+    );
+    return formatDate({ ...month, day: Math.min(d.day, daysInMonth(month.year, month.month)) });
   }
-  return {
-    main: mainRange,
-    comparison: { from: comparisonRange.from, to: clippedTo },
-    clipped: true,
-  };
+  return addDays(otherStart, daysBetween(start, day));
+}
+
+export function alignComparison(main: Period, comparison: Period, ctx: PeriodContext): Alignment {
+  const a = resolvePeriod(main, ctx);
+  const b = resolvePeriod(comparison, ctx);
+  const aLive = contains(a, ctx.today);
+  const bLive = contains(b, ctx.today);
+  if (!aLive && !bLive) return { main: a, comparison: b, inProgress: false, shortened: null };
+  if (aLive && bLive) {
+    return {
+      main: throughYesterday(a, ctx.today),
+      comparison: throughYesterday(b, ctx.today),
+      inProgress: true,
+      shortened: null,
+    };
+  }
+  const live = aLive ? a : b;
+  const done = aLive ? b : a;
+  const liveData = throughYesterday(live, ctx.today);
+  let doneData: DateRange | null = done;
+  if (liveData === null) doneData = null;
+  else {
+    const end = samePosition(live.from, liveData.to, done.from);
+    if (end < done.to) doneData = { from: done.from, to: end };
+  }
+  const shortened = doneData !== done;
+  return aLive
+    ? {
+        main: liveData,
+        comparison: doneData,
+        inProgress: true,
+        shortened: shortened ? 'comparison' : null,
+      }
+    : {
+        main: doneData,
+        comparison: liveData,
+        inProgress: true,
+        shortened: shortened ? 'main' : null,
+      };
 }
 
 /**
  * "In August" and "since August" (plan 5) as range periods over the most recent August that has
- * started: this year's once 1 August has come, otherwise last year's. "In" runs to the month's
- * end, or to today while it is still the current month (the range is then left open); "since"
- * runs to today.
+ * started: this year's once 1 August has come, otherwise last year's. "In" always runs to the
+ * month's end, so a saved or shared spec keeps meaning that month; while it is the current month,
+ * the days after today simply have no data yet. "Since" is open, ending today.
  */
 export function monthPeriod(
   month: number,
@@ -123,7 +182,6 @@ export function monthPeriod(
   const today = parseDate(ctx.today);
   const year = month <= today.month ? today.year : today.year - 1;
   const from = formatDate({ year, month, day: 1 });
-  const isCurrent = year === today.year && month === today.month;
-  if (mode === 'since' || isCurrent) return { type: 'range', from };
+  if (mode === 'since') return { type: 'range', from };
   return { type: 'range', from, to: formatDate({ year, month, day: daysInMonth(year, month) }) };
 }

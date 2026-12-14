@@ -4,13 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { periodContext } from '@/data/catalog';
 
 import { addDays, daysBetween, weekday } from './dates';
-import {
-  alignComparison,
-  isToDate,
-  monthPeriod,
-  resolvePeriod,
-  type PeriodContext,
-} from './period';
+import { alignComparison, monthPeriod, resolvePeriod, type PeriodContext } from './period';
 import type { Period } from './spec';
 
 const us = (today: string) => periodContext('us', today);
@@ -93,17 +87,21 @@ describe('resolvePeriod: the plan 5 table, at month and year boundaries, in both
     expect(resolvePeriod(lastWeek, co(MID))).toEqual({ from: '2026-12-07', to: '2026-12-13' });
   });
 
-  it.each<[string, number, string, string, string]>([
-    ['in August, in December', 12, MID, '2026-08-01', '2026-08-31'],
-    ['in August, in February', 2, LEAP, '2027-08-01', '2027-08-31'],
-    ['in August, on 31 July', 7, '2026-07-31', '2025-08-01', '2025-08-31'],
-    ['in August, on 1 August', 8, '2026-08-01', '2026-08-01', '2026-08-01'],
-    ['in August, on 15 August', 8, '2026-08-15', '2026-08-01', '2026-08-15'],
-    ['in August, on New Year’s Day', 1, NEW_YEAR, '2026-08-01', '2026-08-31'],
-  ])('%s picks the most recent August that has started', (_, _month, today, from, to) => {
-    const period = monthPeriod(8, { today }, 'in');
-    for (const ctx of both(today)) expect(resolvePeriod(period, ctx)).toEqual({ from, to });
-  });
+  it.each<[string, string, string, string]>([
+    ['in December', MID, '2026-08-01', '2026-08-31'],
+    ['in February', LEAP, '2027-08-01', '2027-08-31'],
+    ['on 31 July', '2026-07-31', '2025-08-01', '2025-08-31'],
+    ['on 1 August', '2026-08-01', '2026-08-01', '2026-08-31'],
+    ['on 15 August', '2026-08-15', '2026-08-01', '2026-08-31'],
+    ['on New Year’s Day', NEW_YEAR, '2026-08-01', '2026-08-31'],
+  ])(
+    'in August, %s, means the most recent August that has started, whole',
+    (_, today, from, to) => {
+      const period = monthPeriod(8, { today }, 'in');
+      expect(period).toEqual({ type: 'range', from, to });
+      for (const ctx of both(today)) expect(resolvePeriod(period, ctx)).toEqual({ from, to });
+    },
+  );
 
   it.each<[string, string, string]>([
     [MID, '2026-08-01', MID],
@@ -116,26 +114,22 @@ describe('resolvePeriod: the plan 5 table, at month and year boundaries, in both
     for (const ctx of both(today)) expect(resolvePeriod(period, ctx)).toEqual({ from, to });
   });
 
-  it('leaves "in August" open while it is still August, closed afterwards', () => {
-    expect(monthPeriod(8, { today: '2026-08-20' }, 'in')).toEqual({
-      type: 'range',
-      from: '2026-08-01',
-    });
-    expect(monthPeriod(8, { today: '2026-09-01' }, 'in')).toEqual({
-      type: 'range',
-      from: '2026-08-01',
-      to: '2026-08-31',
-    });
+  it('closes "in" at the month end, February and the current month included', () => {
     expect(monthPeriod(2, { today: '2029-03-01' }, 'in')).toEqual({
       type: 'range',
       from: '2029-02-01',
       to: '2029-02-28',
     });
-    expect(monthPeriod(12, { today: '2026-12-31' }, 'in')).toEqual({
+    expect(monthPeriod(2, { today: LEAP }, 'in')).toEqual({
       type: 'range',
-      from: '2026-12-01',
+      from: '2028-02-01',
+      to: '2028-02-29',
     });
-    expect(monthPeriod(1, { today: '2026-12-31' }, 'in')).toMatchObject({
+    expect(monthPeriod(12, { today: NEW_YEARS_EVE }, 'in')).toMatchObject({
+      from: '2026-12-01',
+      to: '2026-12-31',
+    });
+    expect(monthPeriod(1, { today: NEW_YEARS_EVE }, 'in')).toMatchObject({
       from: '2026-01-01',
       to: '2026-01-31',
     });
@@ -214,8 +208,21 @@ describe('resolvePeriod: every form', () => {
       '2026-04-09',
     ],
     ['an open range', { type: 'range', from: '2026-03-02' }, '2026-03-02', MID],
+    ['an open range starting today', { type: 'range', from: MID }, MID, MID],
+    [
+      'an open range starting in the future',
+      { type: 'range', from: '2027-02-01' },
+      '2027-02-01',
+      '2027-02-01',
+    ],
   ])('%s', (_, period, from, to) => {
     expect(resolvePeriod(period, ctx)).toEqual({ from, to });
+  });
+
+  it('refuses a relative period that runs past the current unit', () => {
+    expect(() =>
+      resolvePeriod({ type: 'relative', unit: 'month', offset: 0, span: 2 }, ctx),
+    ).toThrow(/past the current unit/);
   });
 
   it('starts the quarter in January, April, July and October', () => {
@@ -240,62 +247,107 @@ describe('resolvePeriod: every form', () => {
 });
 
 describe('alignComparison (plan 5, 7.4)', () => {
-  it('clips the comparison to the days elapsed in a "to date" period', () => {
+  const twoMonthsAgo: Period = { type: 'relative', unit: 'month', offset: -2 };
+  const lastWeek: Period = { type: 'relative', unit: 'week', offset: -1 };
+
+  it('cuts the period in progress back to yesterday and the other to the same stretch', () => {
     expect(alignComparison(thisMonth, lastMonth, us(MID))).toEqual({
-      main: { from: '2026-12-01', to: '2026-12-14' },
-      comparison: { from: '2026-11-01', to: '2026-11-14' },
-      clipped: true,
+      main: { from: '2026-12-01', to: '2026-12-13' },
+      comparison: { from: '2026-11-01', to: '2026-11-13' },
+      inProgress: true,
+      shortened: 'comparison',
     });
     expect(alignComparison(thisYear, lastYear, co(MID))).toEqual({
-      main: { from: '2026-01-01', to: '2026-12-14' },
-      comparison: { from: '2025-01-01', to: '2025-12-14' },
-      clipped: true,
-    });
-    expect(
-      alignComparison(thisWeek, { type: 'relative', unit: 'week', offset: -1 }, co(MID)),
-    ).toEqual({
-      main: { from: '2026-12-14', to: '2026-12-14' },
-      comparison: { from: '2026-12-07', to: '2026-12-07' },
-      clipped: true,
+      main: { from: '2026-01-01', to: '2026-12-13' },
+      comparison: { from: '2025-01-01', to: '2025-12-13' },
+      inProgress: true,
+      shortened: 'comparison',
     });
   });
 
-  it('clips by elapsed days, not calendar days, across months of different lengths', () => {
-    expect(alignComparison(thisMonth, lastMonth, us(LAST))).toEqual({
-      main: { from: '2026-11-01', to: '2026-11-30' },
-      comparison: { from: '2026-10-01', to: '2026-10-30' },
-      clipped: true,
+  it('aligns on the calendar when both start on a 1st, so months and leap years line up', () => {
+    expect(alignComparison(thisMonth, lastMonth, us(LAST))).toMatchObject({
+      main: { from: '2026-11-01', to: '2026-11-29' },
+      comparison: { from: '2026-10-01', to: '2026-10-29' },
+    });
+    expect(alignComparison(thisYear, lastYear, us('2028-12-14'))).toMatchObject({
+      main: { from: '2028-01-01', to: '2028-12-13' },
+      comparison: { from: '2027-01-01', to: '2027-12-13' },
+    });
+    expect(alignComparison(thisYear, lastYear, us('2029-03-01'))).toMatchObject({
+      main: { from: '2029-01-01', to: '2029-02-28' },
+      comparison: { from: '2028-01-01', to: '2028-02-28' },
     });
   });
 
-  it('leaves a comparison that is already shorter alone', () => {
+  it('counts days when a period does not start on a 1st', () => {
+    const november: Period = { type: 'range', from: '2026-11-01', to: '2026-11-30' };
+    expect(alignComparison(past7Days, november, us(MID))).toEqual({
+      main: { from: '2026-12-08', to: '2026-12-13' },
+      comparison: { from: '2026-11-01', to: '2026-11-06' },
+      inProgress: true,
+      shortened: 'comparison',
+    });
+  });
+
+  it('leaves a comparison that is already shorter whole, but still in progress', () => {
     expect(alignComparison(thisMonth, lastMonth, us('2027-03-31'))).toEqual({
-      main: { from: '2027-03-01', to: '2027-03-31' },
+      main: { from: '2027-03-01', to: '2027-03-30' },
       comparison: { from: '2027-02-01', to: '2027-02-28' },
-      clipped: false,
+      inProgress: true,
+      shortened: null,
     });
   });
 
-  it('does not clip when the main period is not "to date"', () => {
-    const twoMonthsAgo: Period = { type: 'relative', unit: 'month', offset: -2 };
+  it('has nothing to compare on the first day of the period in progress', () => {
+    expect(alignComparison(thisWeek, lastWeek, co(MID))).toEqual({
+      main: null,
+      comparison: null,
+      inProgress: true,
+      shortened: 'comparison',
+    });
+    expect(alignComparison(thisMonth, lastMonth, us(FIRST))).toMatchObject({
+      main: null,
+      comparison: null,
+    });
+  });
+
+  it('aligns when the comparison is the period in progress', () => {
+    expect(alignComparison(lastMonth, thisMonth, us(MID))).toEqual({
+      main: { from: '2026-11-01', to: '2026-11-13' },
+      comparison: { from: '2026-12-01', to: '2026-12-13' },
+      inProgress: true,
+      shortened: 'main',
+    });
+  });
+
+  it('treats the current month as a range the same way ("December vs November")', () => {
+    const december = monthPeriod(12, { today: MID }, 'in');
+    const november = monthPeriod(11, { today: MID }, 'in');
+    expect(alignComparison(december, november, us(MID))).toEqual({
+      main: { from: '2026-12-01', to: '2026-12-13' },
+      comparison: { from: '2026-11-01', to: '2026-11-13' },
+      inProgress: true,
+      shortened: 'comparison',
+    });
+  });
+
+  it('cuts both back to yesterday when both are in progress', () => {
+    expect(alignComparison(thisMonth, thisYear, us(MID))).toEqual({
+      main: { from: '2026-12-01', to: '2026-12-13' },
+      comparison: { from: '2026-01-01', to: '2026-12-13' },
+      inProgress: true,
+      shortened: null,
+    });
+  });
+
+  it('leaves two finished periods as they are', () => {
     expect(alignComparison(lastMonth, twoMonthsAgo, us(MID))).toEqual({
       main: { from: '2026-11-01', to: '2026-11-30' },
       comparison: { from: '2026-10-01', to: '2026-10-31' },
-      clipped: false,
+      inProgress: false,
+      shortened: null,
     });
-    expect(alignComparison(past7Days, { type: 'last_n_days', n: 3 }, us(MID)).clipped).toBe(false);
-    expect(
-      alignComparison({ type: 'relative', unit: 'month', offset: 0 }, lastMonth, us(MID)).clipped,
-    ).toBe(false);
-  });
-
-  it('knows which periods are "to date"', () => {
-    expect(isToDate(thisMonth)).toBe(true);
-    expect(isToDate(last3Months)).toBe(true);
-    expect(isToDate({ ...thisMonth, toDate: false })).toBe(false);
-    expect(isToDate({ type: 'relative', unit: 'month', offset: -1, toDate: true })).toBe(false);
-    expect(isToDate(past7Days)).toBe(false);
-    expect(isToDate({ type: 'range', from: '2026-08-01' })).toBe(false);
   });
 });
 
@@ -328,8 +380,22 @@ describe('resolvePeriod: properties', () => {
         expect(from <= to).toBe(true);
         const unclipped = resolvePeriod({ ...period, toDate: false }, ctx);
         expect(unclipped.from).toBe(from);
-        if (isToDate(period)) expect(to).toBe(ctx.today < unclipped.to ? ctx.today : unclipped.to);
-        else expect(to).toBe(unclipped.to);
+        const reachesToday = period.offset + period.span - 1 === 0;
+        if (period.toDate && reachesToday) {
+          expect(to).toBe(ctx.today < unclipped.to ? ctx.today : unclipped.to);
+        } else expect(to).toBe(unclipped.to);
+        // Whole units: the day after the unclipped end starts the next unit.
+        const next = addDays(unclipped.to, 1);
+        if (period.unit === 'week') expect(weekday(next)).toBe(weekday(from));
+        if (period.unit === 'month') expect(next.endsWith('-01')).toBe(true);
+        if (period.unit === 'quarter') {
+          expect(['01', '04', '07', '10']).toContain(from.slice(5, 7));
+          expect(['01', '04', '07', '10']).toContain(next.slice(5, 7));
+        }
+        if (period.unit === 'year') {
+          expect(from.slice(5)).toBe('01-01');
+          expect(next.slice(5)).toBe('01-01');
+        }
         if (period.unit === 'day')
           expect(daysBetween(unclipped.from, unclipped.to) + 1).toBe(period.span);
         if (period.unit === 'week')
