@@ -3,9 +3,9 @@ description: Read-only review of src/ai/ against the contract, the rules and the
 argument-hint: <PR number>
 ---
 
-Review Sebastian's AI module in pull request #$ARGUMENTS. **Read only:** never create, edit,
+Review the maintainer's AI module in pull request #$ARGUMENTS. **Read only:** never create, edit,
 move or delete anything under `src/ai/` (CLAUDE.md, plan 0.2 rule 1), never call the Claude API,
-and never write prompt text meant to be pasted in. Suggest; don't write his code.
+and never write prompt text meant to be pasted in. Suggest; don't write the maintainer's code.
 
 1. Read the PR's diff for `src/ai/` (`gh pr diff $ARGUMENTS`), then the whole module as it stands.
 2. Read what it must meet: `docs/ai-contract.md`, `src/ai-contract/`, `docs/interpretation-rules.md`,
@@ -21,7 +21,7 @@ and never write prompt text meant to be pasted in. Suggest; don't write his code
    number check. Tie eval failures to the code that causes them where you can.
 5. Post the findings as review comments on the PR: inline where a line is at fault
    (`gh api repos/sjhnandez/lupa/pulls/$ARGUMENTS/comments`), and a summary with
-   `gh pr review $ARGUMENTS --comment`. Never approve or request changes; Sebastian decides.
+   `gh pr review $ARGUMENTS --comment`. Never approve or request changes; the maintainer decides.
 
 Each comment: what you saw, why it matters (contract clause, rule or eval case), and a
 suggestion in words. Say plainly what is good, too.

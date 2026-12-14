@@ -32,7 +32,7 @@ const US_FILLERS: Fillers = {
     'Carmen', 'Ollie', 'June', 'Louie', 'Pearl', 'Manny', 'Rita', 'Abe',
   ],
   surname: [
-    'Garcia', 'Miller', 'Nguyen', 'Patel', 'Johnson', 'Hernandez', 'Schmidt', 'Kowalski',
+    'Garcia', 'Miller', 'Nguyen', 'Patel', 'Johnson', 'Delgado', 'Schmidt', 'Kowalski',
     'Okafor', 'Brooks', 'Ramirez', 'Walker', 'Kim', 'Lopez', 'Fischer', 'Novak', 'Reyes',
     'Sullivan', 'Chen', 'Murphy', 'Baker', 'Castillo', 'Dubois', 'Iverson', 'Moreno',
   ],

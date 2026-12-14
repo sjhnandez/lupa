@@ -33,7 +33,7 @@ release-please can open its pull request at all.
 ## Alternatives considered
 
 - **A personal access token or a GitHub App token for release-please:** a long-lived secret and
-  another account step for Sebastian, for the same result.
+  another account step for the maintainer, for the same result.
 - **Letting administrators bypass branch protection for release pull requests:** weakens the
   protection for every pull request.
 - **Not requiring checks on the release pull request:** the release commit would reach main

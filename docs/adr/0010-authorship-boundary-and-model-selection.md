@@ -1,4 +1,4 @@
-# ADR 0010: Sebastian writes src/ai/; models are chosen by a written rule
+# ADR 0010: The maintainer writes src/ai/; models are chosen by a written rule
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
@@ -15,7 +15,7 @@ measurement rather than taste.
 **Authorship boundary.**
 
 - `src/ai/` (the prompts, Claude API calls, the tool loop, repair, streaming, error mapping and
-  the trace) is written by Sebastian by hand. Claude Code generates everything else, including
+  the trace) is written by the maintainer by hand. Claude Code generates everything else, including
   the contract in `src/ai-contract/`, the fake, the guards that call the module, and the evals
   that measure it.
 - M0 created `src/ai/index.ts` as a one-line stub re-exporting the fake, and only then added the
@@ -28,8 +28,8 @@ measurement rather than taste.
     touches `src/ai/**` with that trailer. Before that tag exists (it is created at the end of
     M3), the job reports that enforcement hasn't started and passes, because the M0 stub itself
     was committed with the trailer.
-- Commits use the name Sebastian Hernandez with GitHub's no-reply address. Claude's commits end
-  with the co-author trailer; Sebastian's `src/ai/` commits don't.
+- Commits use the maintainer's name with GitHub's no-reply address. Claude's commits end
+  with the co-author trailer; the maintainer's `src/ai/` commits don't.
 
 **Model selection (plan 9.6).** The latest eval report recommends a model per route by a fixed
 rule: for parse, among models within 3 points of the best test pass^3 and with p95 latency
@@ -42,7 +42,7 @@ report they are `claude-opus-5-5`.
 
 - `git log -- src/ai` and the authorship job show who wrote the AI module.
 - The build session can review the module (`/review-ai`, comments only) but never fix it
-  directly, so AI-module fixes wait for Sebastian.
+  directly, so AI-module fixes wait for the maintainer.
 - Cost and latency count as much as accuracy in the model choice, and the choice is reproducible
   from the committed report.
 

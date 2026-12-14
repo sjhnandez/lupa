@@ -1,4 +1,4 @@
-"""PreToolUse guard (plan 0.2 rule 1, 11.5, 11.7): src/ai/ is written by Sebastian only.
+"""PreToolUse guard (plan 0.2 rule 1, 11.5, 11.7): src/ai/ is written by the maintainer only.
 
 File tools (Edit, Write, MultiEdit, NotebookEdit) are blocked on any path that resolves under
 src/ai/. A shell command is checked strictly when it names src/ai (after normalizing the path),
@@ -163,7 +163,7 @@ def main() -> int:
     except Exception as error:  # noqa: BLE001 - any failure must block, not let the call through
         message = f"the guard couldn't check this call ({type(error).__name__}: {error})"
     print(
-        f"Blocked: {message}. src/ai/ is Sebastian's code (plan 0.2 rule 1, 11.7). "
+        f"Blocked: {message}. src/ai/ is the maintainer's code (plan 0.2 rule 1, 11.7). "
         "Read and review it, and suggest changes in a review comment instead.",
         file=sys.stderr,
     )

@@ -25,6 +25,6 @@ for (const { sha, reason } of result.violations) {
   console.error(`::error title=Authorship::${sha.slice(0, 12)} ${reason}`);
 }
 console.error(
-  '\nsrc/ai/ is written by Sebastian only (CLAUDE.md, ADR 0010). Move these changes to a pull request with only his commits.',
+  '\nsrc/ai/ is written by the maintainer only (CLAUDE.md, ADR 0010). Move these changes to a pull request with only commits by the maintainer.',
 );
 process.exit(1);

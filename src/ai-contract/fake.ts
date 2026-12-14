@@ -1,6 +1,6 @@
 /**
  * The fake AI module (plan 7.10): used locally, in CI, in Storybook and in end-to-end tests,
- * never in production. src/ai/index.ts re-exports it until Sebastian's module replaces the stub.
+ * never in production. src/ai/index.ts re-exports it until the maintainer's module replaces the stub.
  *
  * M0 placeholder: every question is off topic, and Explain finishes with an empty, verified text.
  * M3 adds the oracle, the magic prefixes, the keyword heuristic and the streamed template.

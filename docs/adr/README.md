@@ -16,7 +16,7 @@ in Claude Code).
 | [0007](0007-url-state-and-i18n.md)                      | State in the URL, TanStack Query for results, next-intl for two languages   |
 | [0008](0008-abuse-and-cost-controls.md)                 | Layered abuse and cost controls for live AI calls                           |
 | [0009](0009-testing-ci-and-supply-chain.md)             | Testing layers, CI gates and supply-chain hygiene                           |
-| [0010](0010-authorship-boundary-and-model-selection.md) | Sebastian writes src/ai/; models are chosen by a written rule               |
+| [0010](0010-authorship-boundary-and-model-selection.md) | The maintainer writes src/ai/; models are chosen by a written rule          |
 | [0011](0011-cache-components-off-for-nonce-csp.md)      | Cache Components stay off so the CSP can use nonces                         |
 | [0012](0012-ci-for-release-pull-requests.md)            | CI for release-please's pull requests runs by dispatch (superseded by 0015) |
 | [0013](0013-stop-hook-for-the-checks.md)                | A Stop hook asks for the checks before a turn that changed files ends       |
