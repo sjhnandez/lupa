@@ -11,6 +11,13 @@ import { z } from 'zod';
 const Id = z.string().regex(/^[a-z0-9_]{1,64}$/);
 /** A local date, YYYY-MM-DD, that exists in the calendar. */
 const LocalDate = z.iso.date();
+/** A non-empty list with no repeats: an empty list or a repeat would mean nothing new. */
+const uniqueList = <T extends z.ZodType>(item: T, max: number) =>
+  z
+    .array(item)
+    .min(1)
+    .max(max)
+    .refine((values) => new Set(values).size === values.length, 'Repeated values');
 
 export const KINDS = ['purchase', 'refund', 'income', 'transfer', 'fee', 'interest'] as const;
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -51,7 +58,7 @@ export const PeriodSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
-const IdList = z.array(Id).max(LIMITS.ids);
+const IdList = uniqueList(Id, LIMITS.ids);
 const IncludeExclude = z.strictObject({ include: IdList.optional(), exclude: IdList.optional() });
 /** An absolute amount in major units (dollars, pesos), inclusive. */
 const Amount = z.number().nonnegative().max(1e12);
@@ -61,18 +68,22 @@ export const FiltersSchema = z.strictObject({
   /** Parent ids include their children. */
   categories: IncludeExclude.optional(),
   merchants: IncludeExclude.optional(),
-  accounts: z.array(Id).max(LIMITS.ids).optional(),
-  kinds: z.array(z.enum(KINDS)).max(KINDS.length).optional(),
+  accounts: IdList.optional(),
+  kinds: uniqueList(z.enum(KINDS), KINDS.length).optional(),
   /** Omitted means both. */
   direction: z.enum(['out', 'in']).optional(),
   amount: z.strictObject({ min: Amount.optional(), max: Amount.optional() }).optional(),
-  weekdays: z.array(z.enum(WEEKDAYS)).max(WEEKDAYS.length).optional(),
-  /** Descriptor contains this, case and accent insensitive; no space at either end. */
+  weekdays: uniqueList(z.enum(WEEKDAYS), WEEKDAYS.length).optional(),
+  /**
+   * Descriptor contains this, case and accent insensitive. No space at either end, and no control
+   * or format characters (Postgres refuses NUL in a parameter).
+   */
   text: z
     .string()
     .min(LIMITS.text.min)
     .max(LIMITS.text.max)
     .regex(/^\S(?:[\s\S]*\S)?$/)
+    .regex(/^[^\p{Cc}\p{Cf}]*$/u)
     .optional(),
   includeTransfers: z.boolean().optional(),
 });

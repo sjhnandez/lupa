@@ -127,6 +127,43 @@ describe('validateSpec (plan 7.3)', () => {
     );
   });
 
+  it('rejects a relative period that runs past the current unit', () => {
+    const ahead = { type: 'relative' as const, unit: 'month' as const, offset: 0, span: 3 };
+    expect(validateSpec(spec({ period: ahead }), catalog)).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: 'period_span',
+          path: 'filters.period',
+          message: 'A span of 3 from offset 0 runs past the current month.',
+        },
+      ],
+    });
+    const compare = spec({}, { kind: 'compare', metric: 'sum', with: { ...ahead, offset: -1 } });
+    expect(validateSpec(compare, catalog)).toMatchObject({
+      ok: false,
+      errors: [{ code: 'period_span', path: 'view.with' }],
+    });
+    expect(validateSpec(spec({ period: { ...ahead, offset: -2 } }), catalog).ok).toBe(true);
+    expect(
+      validateSpec(spec({ period: { type: 'relative', unit: 'week', offset: 0 } }), catalog).ok,
+    ).toBe(true);
+  });
+
+  it('rejects a spec too large to travel in a URL', () => {
+    const many = (prefix: string) =>
+      Array.from({ length: 50 }, (_, i) => `${prefix}${'x'.repeat(50)}${String(i)}`);
+    const big = spec({ merchants: { include: many('a'), exclude: many('b') } });
+    const known = { ...catalog, merchants: new Set([...many('a'), ...many('b')]) };
+    const result = validateSpec(big, known);
+    expect(result).toMatchObject({ ok: false, errors: [{ code: 'too_large', path: '' }] });
+    expect(result.ok ? '' : result.errors[0]?.message).toMatch(
+      /^The spec takes \d+ bytes; the limit is 4096\.$/,
+    );
+    const small = spec({ merchants: { include: many('a').slice(0, 10) } });
+    expect(validateSpec(small, known).ok).toBe(true);
+  });
+
   it('reports every problem at once', () => {
     const result = validateSpec(
       spec(

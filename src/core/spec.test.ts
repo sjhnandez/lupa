@@ -132,6 +132,20 @@ describe('QuerySpecSchema (plan 7.3)', () => {
     ['blank text', { text: 'a b' }, { text: '  ' }],
     ['leading space', { text: 'uber eats' }, { text: ' uber' }],
     ['trailing space', { text: 'x' }, { text: 'uber\n' }],
+    ['control characters', { text: 'uber eats' }, { text: 'a\u0000b' }],
+    ['format characters', { text: 'uber' }, { text: 'u\u200bber' }],
+    ['inner newlines', { text: 'uber eats' }, { text: 'uber\neats' }],
+    ['repeated kinds', { kinds: ['fee', 'refund'] }, { kinds: ['fee', 'fee'] }],
+    ['repeated weekdays', { weekdays: ['sat', 'sun'] }, { weekdays: ['sat', 'sat'] }],
+    [
+      'repeated ids',
+      { merchants: { include: ['us_heb', 'us_cvs'] } },
+      { merchants: { include: ['us_heb', 'us_heb'] } },
+    ],
+    ['empty kinds', { kinds: ['fee'] }, { kinds: [] }],
+    ['empty accounts', { accounts: ['us_credit'] }, { accounts: [] }],
+    ['empty includes', { categories: { include: ['food'] } }, { categories: { include: [] } }],
+    ['empty weekdays', { weekdays: ['mon'] }, { weekdays: [] }],
     ['negative amounts', { amount: { min: 0 } }, { amount: { min: -1 } }],
     ['amount numbers', { amount: { max: 10 } }, { amount: { max: '10' } }],
     ['kinds', { kinds: ['interest'] }, { kinds: ['loan'] }],
@@ -141,8 +155,8 @@ describe('QuerySpecSchema (plan 7.3)', () => {
     ['id length', { accounts: ['a'.repeat(64)] }, { accounts: ['a'.repeat(65)] }],
     [
       'id lists',
-      { categories: { include: Array.from({ length: 50 }, () => 'food') } },
-      { categories: { include: Array.from({ length: 51 }, () => 'food') } },
+      { categories: { include: Array.from({ length: 50 }, (_, i) => `c${String(i)}`) } },
+      { categories: { include: Array.from({ length: 51 }, (_, i) => `c${String(i)}`) } },
     ],
   ])('limits the filters: %s', (_, valid, invalid) => {
     expect(accepts(withFilters(valid))).toBe(true);

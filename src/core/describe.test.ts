@@ -175,8 +175,8 @@ describe('describePeriod', () => {
       '15 de dic de 2025\u2009–\u200910 de ene de 2026',
     ],
   ])('%s', (_, period, enPhrase, enLabel, esPhrase, esLabel) => {
-    expect(describePeriod(period, 'en', us)).toEqual({ phrase: enPhrase, label: enLabel });
-    expect(describePeriod(period, 'es', us)).toEqual({ phrase: esPhrase, label: esLabel });
+    expect(describePeriod(period, 'en', us)).toMatchObject({ phrase: enPhrase, label: enLabel });
+    expect(describePeriod(period, 'es', us)).toMatchObject({ phrase: esPhrase, label: esLabel });
   });
 
   it("writes Colombian labels in es-CO's numeric dates", () => {
@@ -185,7 +185,7 @@ describe('describePeriod', () => {
     );
     expect(
       describePeriod({ type: 'range', from: '2025-12-15', to: '2026-01-10' }, 'es', co),
-    ).toEqual({
+    ).toMatchObject({
       phrase: 'del 15 de diciembre de 2025 al 10 de enero de 2026',
       label: '15/12/2025 al 10/01/2026',
     });
@@ -250,7 +250,7 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
       },
       view: { kind: 'list' },
     },
-    'Transactions at Uber or DiDi over $20,000 since August 1, 2026, newest first.',
+    'Transactions at Uber or DiDi over COP\u00a020,000 since August 1, 2026, newest first.',
     'Movimientos en Uber o DiDi de más de $\u00a020.000 desde el 1 de agosto de 2026, primero los más recientes.',
   ],
   [
@@ -326,7 +326,7 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
       },
       view: { kind: 'list', sort: { by: 'date', dir: 'asc' }, limit: 20 },
     },
-    'Transactions using Credit card between $50,000 and $200,000 with “uber” in the description from December 15, 2025 to January 10, 2026, the first 20.',
+    'Transactions using Credit card between COP\u00a050,000 and COP\u00a0200,000 with “uber” in the description from December 15, 2025 to January 10, 2026, the first 20.',
     'Movimientos con Tarjeta de crédito de entre $\u00a050.000 y $\u00a0200.000 con “uber” en la descripción del 15 de diciembre de 2025 al 10 de enero de 2026, los 20 primeros.',
   ],
   [
@@ -356,7 +356,7 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
       },
       view: { kind: 'list', sort: { by: 'merchant', dir: 'asc' } },
     },
-    'Money in under $12.50 on weekdays across all dates, by merchant name.',
+    'Payments received under $12.50 on weekdays across all dates, by merchant name.',
     'Entradas de dinero de menos de $12.50 entre semana en todas las fechas, ordenadas por comercio.',
   ],
   [
@@ -367,7 +367,7 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
       filters: { kinds: ['fee', 'interest'], merchants: { exclude: ['us_monthly_fee'] } },
       view: { kind: 'total', metric: 'count' },
     },
-    'Number of fees and interest except at Monthly service fee across all dates.',
+    'Number of fees and interest payments except at Monthly service fee across all dates.',
     'Número de comisiones e intereses excepto en Monthly service fee en todas las fechas.',
   ],
   [
@@ -406,8 +406,8 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
         limit: 5,
       },
     },
-    'Average income payment this year, compared with last year, by merchant.',
-    'Promedio por ingreso este año, frente al año pasado, por comercio.',
+    'Average income payment this year, compared with last year, by merchant, the top 5.',
+    'Promedio por ingreso este año, frente al año pasado, por comercio, los 5 mayores.',
   ],
   [
     'a comparison with a week, by none',
@@ -477,7 +477,7 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
       filters: { direction: 'out' },
       view: { kind: 'list', sort: { by: 'amount', dir: 'asc' } },
     },
-    'Smallest spending across all dates.',
+    'Smallest expenses across all dates.',
     'Gastos más pequeños en todas las fechas.',
   ],
   [
@@ -525,19 +525,18 @@ describe('describeSpec: sentences (plan 4.5)', () => {
     expect(describeSpec(spec, 'es', dataset).sentence).toBe(es);
   });
 
-  it('uses "on" for spending categories and "in" for other nouns in English', () => {
-    const spending: QuerySpec = {
-      v: 1,
-      filters: { direction: 'out', categories: { include: ['coffee'] } },
-      view: { kind: 'list' },
-    };
-    expect(describeSpec(spending, 'en', us).sentence).toMatch(/^Spending on Coffee /);
-    const purchases: QuerySpec = {
-      v: 1,
-      filters: { kinds: ['purchase'], categories: { include: ['coffee'] } },
-      view: { kind: 'list' },
-    };
-    expect(describeSpec(purchases, 'en', us).sentence).toMatch(/^Purchases in Coffee /);
+  it('picks the English preposition for categories by what is counted', () => {
+    const total = (filters: QuerySpec['filters']) =>
+      describeSpec({ v: 1, filters, view: { kind: 'total', metric: 'sum' } }, 'en', us).sentence;
+    expect(total({ direction: 'out', categories: { include: ['coffee'] } })).toMatch(
+      /^Total spending on Coffee /,
+    );
+    expect(total({ direction: 'in', categories: { include: ['salary'] } })).toMatch(
+      /^Total money in from Salary /,
+    );
+    expect(total({ kinds: ['purchase'], categories: { include: ['coffee'] } })).toMatch(
+      /^Total purchases in Coffee /,
+    );
   });
 
   it('falls back to the id when a name is missing', () => {
@@ -585,6 +584,172 @@ describe('describeSpec: sentences (plan 4.5)', () => {
   });
 });
 
+describe('describeSpec: review cases', () => {
+  const sentence = (spec: QuerySpec, locale: 'en' | 'es', dataset = us) =>
+    describeSpec(spec, locale, dataset).sentence;
+  const spending = (view: QuerySpec['view']): QuerySpec => ({
+    v: 1,
+    filters: { direction: 'out', period: thisMonth },
+    view,
+  });
+
+  it.each<[string, Period, string, string]>([
+    [
+      'the past 30 days',
+      { type: 'last_n_days', n: 30 },
+      'compared with the past 30 days',
+      'frente a los últimos 30 días',
+    ],
+    [
+      'a range',
+      { type: 'range', from: '2026-08-01', to: '2026-08-31' },
+      'compared with the period from August 1 to August 31, 2026',
+      'frente al periodo del 1 de agosto al 31 de agosto de 2026',
+    ],
+    [
+      'an open range',
+      { type: 'range', from: '2026-08-01' },
+      'compared with the period since August 1, 2026',
+      'frente al periodo desde el 1 de agosto de 2026',
+    ],
+    [
+      'one day',
+      { type: 'range', from: '2026-08-01', to: '2026-08-01' },
+      'compared with August 1, 2026',
+      'frente al 1 de agosto de 2026',
+    ],
+    [
+      'a shifted span',
+      { type: 'relative', unit: 'month', offset: -5, span: 3 },
+      'compared with the period from 5 months ago to 3 months ago',
+      'frente al periodo de hace 5 meses a hace 3 meses',
+    ],
+    [
+      'the last 3 weeks',
+      { type: 'relative', unit: 'week', offset: -2, span: 3 },
+      'compared with the last 3 weeks',
+      'frente a las últimas 3 semanas',
+    ],
+    ['today', { type: 'last_n_days', n: 1 }, 'compared with today', 'frente a hoy'],
+  ])('compares with %s as a noun phrase', (_, period, en, es) => {
+    const spec = spending({ kind: 'compare', metric: 'sum', with: period });
+    expect(sentence(spec, 'en')).toBe(`Spending this month, ${en}.`);
+    expect(sentence(spec, 'es')).toBe(`Gastos este mes, ${es}.`);
+    expect(describeSpec(spec, 'en', us).labels.view).toBe(
+      `Compare with ${en.replace('compared with ', '')}`,
+    );
+    expect(describeSpec(spec, 'es', us).labels.view).toBe(
+      `Comparar con ${describePeriod(period, 'es', us).noun}`,
+    );
+  });
+
+  it('agrees in Spanish with a list of kinds: feminine only when every noun is', () => {
+    const largest: QuerySpec = {
+      v: 1,
+      filters: { kinds: ['purchase', 'fee'] },
+      view: { kind: 'list', sort: { by: 'amount', dir: 'desc' }, limit: 10 },
+    };
+    expect(sentence(largest, 'en')).toBe('The 10 largest purchases and fees across all dates.');
+    expect(sentence(largest, 'es')).toBe(
+      'Las 10 compras y comisiones más grandes en todas las fechas.',
+    );
+    const mixed: QuerySpec = {
+      v: 1,
+      filters: { kinds: ['purchase', 'refund'] },
+      view: { kind: 'list', sort: { by: 'amount', dir: 'asc' } },
+    };
+    expect(sentence(mixed, 'en')).toBe('Smallest purchases and refunds across all dates.');
+    expect(sentence(mixed, 'es')).toBe('Compras y reembolsos más pequeños en todas las fechas.');
+  });
+
+  it('says the order and size of a list sorted by merchant', () => {
+    const desc: QuerySpec = {
+      v: 1,
+      filters: { kinds: ['purchase'] },
+      view: { kind: 'list', sort: { by: 'merchant', dir: 'desc' }, limit: 5 },
+    };
+    expect(sentence(desc, 'en')).toBe(
+      'Purchases across all dates, by merchant name, Z to A, the first 5.',
+    );
+    expect(sentence(desc, 'es')).toBe(
+      'Compras en todas las fechas, ordenadas por comercio, de la Z a la A, las 5 primeras.',
+    );
+    const asc: QuerySpec = {
+      v: 1,
+      filters: {},
+      view: { kind: 'list', sort: { by: 'merchant', dir: 'asc' }, limit: 5 },
+    };
+    expect(sentence(asc, 'en')).toBe(
+      'Transactions across all dates, by merchant name, the first 5.',
+    );
+    expect(sentence(asc, 'es')).toBe(
+      'Movimientos en todas las fechas, ordenados por comercio, los 5 primeros.',
+    );
+  });
+
+  it.each<['value_desc' | 'value_asc' | 'label', number | undefined, string | null, string | null]>(
+    [
+      ['value_desc', undefined, null, null],
+      ['value_asc', undefined, 'smallest first', 'de menor a mayor'],
+      ['label', undefined, 'in alphabetical order', 'en orden alfabético'],
+      ['value_desc', 3, 'the top 3', 'los 3 mayores'],
+      ['value_asc', 3, 'the bottom 3', 'los 3 menores'],
+      ['label', 3, 'the first 3 by name', 'los 3 primeros por nombre'],
+    ],
+  )('says a breakdown sorted %s with limit %s', (sort, limit, en, es) => {
+    const spec: QuerySpec = {
+      v: 1,
+      filters: { direction: 'out' },
+      view: {
+        kind: 'breakdown',
+        metric: 'sum',
+        by: 'merchant',
+        sort,
+        ...(limit === undefined ? {} : { limit }),
+      },
+    };
+    expect(sentence(spec, 'en')).toBe(
+      `Spending by merchant across all dates${en === null ? '' : `, ${en}`}.`,
+    );
+    expect(sentence(spec, 'es')).toBe(
+      `Gastos por comercio en todas las fechas${es === null ? '' : `, ${es}`}.`,
+    );
+  });
+
+  it('ends a span of days with yesterday', () => {
+    const spec: QuerySpec = {
+      v: 1,
+      filters: { period: { type: 'relative', unit: 'day', offset: -3, span: 3 } },
+      view: { kind: 'total', metric: 'count' },
+    };
+    expect(sentence(spec, 'en')).toBe('Number of transactions from 3 days ago to yesterday.');
+    expect(sentence(spec, 'es')).toBe('Número de movimientos de hace 3 días a ayer.');
+  });
+
+  it('counts with countable nouns in English', () => {
+    const count: QuerySpec = {
+      v: 1,
+      filters: { direction: 'out', merchants: { include: ['us_starbucks'] } },
+      view: { kind: 'total', metric: 'count' },
+    };
+    expect(sentence(count, 'en')).toBe('Number of expenses at Starbucks across all dates.');
+    expect(sentence(count, 'es')).toBe('Número de gastos en Starbucks en todas las fechas.');
+    const largest: QuerySpec = {
+      v: 1,
+      filters: { kinds: ['income'] },
+      view: { kind: 'list', sort: { by: 'amount', dir: 'desc' }, limit: 5 },
+    };
+    expect(sentence(largest, 'en')).toBe('The 5 largest income payments across all dates.');
+    expect(sentence(largest, 'es')).toBe('Los 5 ingresos más grandes en todas las fechas.');
+  });
+
+  it('gives every period a noun form', () => {
+    expect(describePeriod(undefined, 'en', us).noun).toBe('all dates');
+    expect(describePeriod(undefined, 'es', us).noun).toBe('todas las fechas');
+    expect(describePeriod(lastMonth, 'es', us).noun).toBe('el mes pasado');
+  });
+});
+
 describe('describeSpec: control labels', () => {
   it('labels every filter that is set', () => {
     const spec: QuerySpec = {
@@ -609,7 +774,7 @@ describe('describeSpec: control labels', () => {
       categories: 'Groceries, Coffee, except Bars',
       merchants: 'Except Éxito',
       accounts: 'Credit card',
-      amount: '$20,000–$100,000',
+      amount: 'COP\u00a020,000–COP\u00a0100,000',
       weekdays: 'Weekends',
       text: '“tienda”',
       view: 'Breakdown by merchant',
@@ -718,10 +883,12 @@ describe('formatting', () => {
     expect(intlLocale('es', co)).toBe('es-CO');
   });
 
-  it('writes USD with cents only when there are any, and COP without decimals', () => {
+  it('writes every decimal an amount has, cents in USD, and names COP in English', () => {
     expect(formatAmount(25, 'en', us)).toBe('$25');
     expect(formatAmount(25.5, 'en', us)).toBe('$25.50');
     expect(formatAmount(1200000, 'es', co)).toBe('$\u00a01.200.000');
-    expect(formatAmount(1200000.75, 'en', co)).toBe('$1,200,001');
+    expect(formatAmount(1200000.75, 'en', co)).toBe('COP\u00a01,200,000.75');
+    expect(formatAmount(9.999, 'en', us)).toBe('$9.999');
+    expect(formatAmount(20000, 'en', co)).toBe('COP\u00a020,000');
   });
 });

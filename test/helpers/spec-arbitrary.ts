@@ -12,17 +12,22 @@ const date = fc
   .integer({ min: 0, max: 3650 })
   .map((n) => new Date(Date.UTC(2022, 0, 1) + n * 86_400_000).toISOString().slice(0, 10));
 
-export const periodArb = fc.oneof(
+/** A relative period never runs past the current unit: offset + span − 1 ≤ 0. */
+const relativeArb = fc.integer({ min: LIMITS.offset.min, max: LIMITS.offset.max }).chain((offset) =>
   fc.record(
     {
       type: fc.constant('relative' as const),
       unit: fc.constantFrom(...PERIOD_UNITS),
-      offset: fc.integer({ min: LIMITS.offset.min, max: LIMITS.offset.max }),
-      span: fc.integer({ min: LIMITS.span.min, max: LIMITS.span.max }),
+      offset: fc.constant(offset),
+      span: fc.integer({ min: LIMITS.span.min, max: Math.min(LIMITS.span.max, 1 - offset) }),
       toDate: fc.boolean(),
     },
     { requiredKeys: ['type', 'unit', 'offset'] },
   ),
+);
+
+export const periodArb = fc.oneof(
+  relativeArb,
   fc.record({
     type: fc.constant('last_n_days' as const),
     n: fc.integer({ min: LIMITS.lastNDays.min, max: LIMITS.lastNDays.max }),
@@ -74,7 +79,7 @@ export function querySpecArb(pools: {
       weekdays: fc.uniqueArray(fc.constantFrom(...WEEKDAYS), { minLength: 1 }),
       text: fc
         .string({ minLength: LIMITS.text.min, maxLength: LIMITS.text.max })
-        .filter((t) => t.trim() === t && t !== ''),
+        .filter((t) => t.trim() === t && t !== '' && !/[\p{Cc}\p{Cf}]/u.test(t)),
       includeTransfers: fc.boolean(),
     },
     { requiredKeys: [] },

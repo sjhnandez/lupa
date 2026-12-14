@@ -1,3 +1,4 @@
+import { canonicalJson, MAX_SPEC_BYTES } from './encode.ts';
 import { QuerySpecSchema, type Period, type QuerySpec } from './spec.ts';
 
 /**
@@ -19,7 +20,9 @@ export type SpecErrorCode =
   | 'unknown_merchant'
   | 'unknown_account'
   | 'amount_range'
-  | 'date_order';
+  | 'date_order'
+  | 'period_span'
+  | 'too_large';
 
 export type SpecError = {
   code: SpecErrorCode;
@@ -46,6 +49,13 @@ function checkIds(
 }
 
 function checkPeriod(errors: SpecError[], period: Period | undefined, path: string): void {
+  if (period?.type === 'relative' && period.offset + (period.span ?? 1) - 1 > 0) {
+    errors.push({
+      code: 'period_span',
+      path,
+      message: `A span of ${String(period.span)} from offset ${String(period.offset)} runs past the current ${period.unit}.`,
+    });
+  }
   if (period?.type === 'range' && period.to !== undefined && period.from > period.to) {
     errors.push({
       code: 'date_order',
@@ -122,6 +132,15 @@ export function validateSpec(input: unknown, catalog: SpecCatalog): ValidationRe
 
   checkPeriod(errors, filters.period, 'filters.period');
   if (view.kind === 'compare') checkPeriod(errors, view.with, 'view.with');
+
+  const bytes = new TextEncoder().encode(canonicalJson(spec)).length;
+  if (bytes > MAX_SPEC_BYTES) {
+    errors.push({
+      code: 'too_large',
+      path: '',
+      message: `The spec takes ${String(bytes)} bytes; the limit is ${String(MAX_SPEC_BYTES)}.`,
+    });
+  }
 
   return errors.length === 0 ? { ok: true, spec } : { ok: false, errors };
 }

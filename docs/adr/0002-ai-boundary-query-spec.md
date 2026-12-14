@@ -30,19 +30,30 @@ localized messages, apart from that checked Explain text.
   the types are inferred from it, and `src/ai-contract/types.ts` now re-exports the real
   `QuerySpec`.
 - **Strict objects:** an unknown key anywhere makes a spec invalid, so nothing outside the
-  schema reaches the compiler. Ids must look like catalog ids (`[a-z0-9_]{1,64}`), id lists hold
-  at most 50, amounts are non-negative numbers, dates must exist in the calendar, and the text
-  filter has no space at either end (so it can't be blank).
+  schema reaches the compiler. Ids must look like catalog ids (`[a-z0-9_]{1,64}`); lists hold
+  1–50 values with no repeats (an empty list or a repeat would mean nothing new); amounts are
+  non-negative numbers; dates must exist in the calendar; and the text filter has no space at
+  either end and no control or format characters (Postgres refuses NUL in a parameter).
 - **`validateSpec(spec, catalog)`** parses first, then reports every problem at once as
   `{ code, path, message }`: `invalid_spec` (schema), `unknown_category`, `unknown_merchant`,
-  `unknown_account`, `amount_range` and `date_order`, in the filters and in a comparison period.
+  `unknown_account`, `amount_range`, `date_order`, `period_span` (a relative period that runs
+  past the current unit, offset + span − 1 > 0) and `too_large` (over the 4 KB a URL carries).
   `specCatalog(datasetId)` gives each dataset's ids, long tail included.
 - **`describeSpec(spec, locale, dataset)`** writes the interpretation sentence and the control
-  labels in code. The Spanish phrase table defines a type the English one must satisfy, so a
-  phrase can't exist in one language only; Spanish phrases take a noun's grammatical gender.
-  Dates and amounts go through `Intl` with the dataset's locale (`en-US`, `es-US`, `es-CO`),
-  keeping its non-breaking and thin spaces. Tests pin the sentences for the plan's example
-  questions and more, in both languages.
+  labels. Each period has a sentence form ("in the past 30 days") and a noun form ("the past 30
+  days") for comparisons. English counts with countable nouns ("number of expenses"); Spanish
+  phrases agree with a noun's gender, feminine only when every noun is.
+- **Phrases live in code, not in messages/:** plan 4.6 says these messages are "written in code",
+  while plan 7.13 and CLAUDE.md rule 7 put strings in `messages/`. The sentence is assembled from
+  grammatical pieces (gender agreement, contractions such as "al", optional parts), which the
+  JSON catalogs can't express without large ICU selects. The Spanish table defines a type the
+  English one must satisfy, so a phrase can't exist in one language only; the tests pin the
+  sentences in both. Interface strings that aren't assembled stay in `messages/`.
+- **Formatting:** dates and amounts go through `Intl` with the dataset's locale (`en-US`,
+  `es-US`, `es-CO`), keeping its non-breaking and thin spaces, and amounts keep every decimal
+  they hold. Plan 7.13 asks for `currencyDisplay: 'narrowSymbol'`, but in English a Colombian
+  amount would read "$20,000", against plan 4.8 ("amounts always show the currency"). So COP in
+  English uses the symbol, "COP 20,000"; each locale's own currency keeps the narrow symbol.
 - **Encodings:** `encodeSpec`/`decodeSpec` are base64url over canonical JSON (keys sorted,
   undefined dropped), so key order never changes the URL; decoding refuses anything over 4 KB
   or not matching the schema. `hashSpec` is the SHA-256 of the canonical JSON through Web
