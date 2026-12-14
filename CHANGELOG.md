@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/sjhnandez/lupa/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+
+### Features
+
+* **data:** long-tail merchants and the deterministic transaction generator (M1.2) ([#63](https://github.com/sjhnandez/lupa/issues/63)) ([c234035](https://github.com/sjhnandez/lupa/commit/c234035e6c79a6efe2278d19588a884f90d3c512))
+* **data:** materialization and the daily cron (M1.3) ([#65](https://github.com/sjhnandez/lupa/issues/65)) ([f7ac5d6](https://github.com/sjhnandez/lupa/commit/f7ac5d678d8471aa0400ff29d45031b3a42a9595))
+
 ## [0.3.0](https://github.com/sjhnandez/lupa/compare/v0.2.1...v0.3.0) (2026-12-14)
 
 
