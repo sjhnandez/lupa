@@ -12,13 +12,14 @@ describe('hashString', () => {
 });
 
 describe('Stream', () => {
-  it('is counter-based: the n-th draw depends only on the seed and n', () => {
+  it('is counter-based: the k-th value is built from draws 2k and 2k+1 of the seed alone', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), fc.nat(1000), (seed, n) => {
-        expect(draw32(seed, n)).toBe(draw32(seed, n));
-        const a = new Stream(seed);
-        const b = new Stream(seed);
-        for (let i = 0; i < 5; i += 1) expect(a.next()).toBe(b.next());
+      fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), fc.nat(200), (seed, k) => {
+        const stream = new Stream(seed);
+        for (let i = 0; i < k; i += 1) stream.next();
+        const high = draw32(seed, 2 * k) >>> 5;
+        const low = draw32(seed, 2 * k + 1) >>> 6;
+        expect(stream.next()).toBe((high * 2 ** 26 + low) / 2 ** 53);
       }),
     );
   });

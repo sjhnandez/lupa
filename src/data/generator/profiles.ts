@@ -25,7 +25,10 @@ export type Profile = {
   /** Monthly, fixed day, the catalog's typical amount. */
   bills: Bill[];
   streaming: { merchant: string; day: number }[];
-  /** Every 1 February this service's price rises by `step` (major units); `base` is 2026's. */
+  /**
+   * Every 1 February this service's price rises by `step` (major units). The catalog's typical
+   * amount is its price from 1 February 2026.
+   */
   priceRise: { merchant: string; step: number };
   savings: { merchant: string; amount: number; day: 16 };
   cardPayment: { merchant: string; day: 20 };

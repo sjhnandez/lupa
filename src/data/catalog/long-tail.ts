@@ -8,6 +8,8 @@ import type { DatasetId, TailMerchant } from './types.ts';
  * "Panadería {name}" or "{surname}'s Hardware", deterministically. The generator picks them for
  * part of everyday spending, so most appear a few times; they make merchant lookup a retrieval
  * problem. Sixteen per dataset are in the June trip's city and appear only during the trip.
+ * Template counts follow how often the generator picks each category, so most merchants appear
+ * in any 548-day window.
  */
 
 type Template = {
@@ -54,37 +56,41 @@ const US_FILLERS: Fillers = {
 
 // prettier-ignore
 const US_TEMPLATES: Template[] = [
-  { pattern: "{name}'s Diner", categoryId: 'restaurants', typical: 24, count: 20 },
-  { pattern: '{street} Taqueria', categoryId: 'restaurants', typical: 15, count: 25 },
-  { pattern: "{name}'s BBQ", categoryId: 'restaurants', typical: 26, count: 15 },
-  { pattern: '{street} Thai Kitchen', categoryId: 'restaurants', typical: 22, count: 15 },
-  { pattern: '{street} Pho', categoryId: 'restaurants', typical: 18, count: 12 },
-  { pattern: "{name}'s Pizza", categoryId: 'restaurants', typical: 21, count: 18 },
-  { pattern: '{street} Burger Co.', categoryId: 'restaurants', typical: 17, count: 12 },
+  { pattern: "{name}'s Diner", categoryId: 'restaurants', typical: 24, count: 15 },
+  { pattern: '{street} Taqueria', categoryId: 'restaurants', typical: 15, count: 21 },
+  { pattern: "{name}'s BBQ", categoryId: 'restaurants', typical: 26, count: 12 },
+  { pattern: '{street} Thai Kitchen', categoryId: 'restaurants', typical: 22, count: 12 },
+  { pattern: '{street} Pho', categoryId: 'restaurants', typical: 18, count: 10 },
+  { pattern: "{name}'s Pizza", categoryId: 'restaurants', typical: 21, count: 14 },
+  { pattern: '{street} Burger Co.', categoryId: 'restaurants', typical: 17, count: 10 },
   { pattern: '{street} Deli', categoryId: 'restaurants', typical: 14, count: 12 },
-  { pattern: '{street} Coffee', categoryId: 'coffee', typical: 6, count: 25 },
-  { pattern: '{adjective} Bean Coffee', categoryId: 'coffee', typical: 6, count: 15 },
-  { pattern: '{street} Bakery', categoryId: 'coffee', typical: 9, count: 15 },
-  { pattern: "{name}'s Donuts", categoryId: 'coffee', typical: 7, count: 10 },
-  { pattern: '{street} Market', categoryId: 'groceries', typical: 28, count: 25 },
-  { pattern: "{name}'s Corner Store", categoryId: 'groceries', typical: 14, count: 20 },
-  { pattern: "{name}'s Pub", categoryId: 'bars', typical: 32, count: 15 },
-  { pattern: 'The {adjective} {animal}', categoryId: 'bars', typical: 36, count: 25 },
-  { pattern: "{surname}'s Hardware", categoryId: 'home_maintenance', typical: 38, count: 20 },
-  { pattern: '{surname} & Sons Plumbing', categoryId: 'home_maintenance', typical: 175, count: 12 },
-  { pattern: '{street} Laundromat', categoryId: 'home_maintenance', typical: 12, count: 15 },
-  { pattern: "{name}'s Barbershop", categoryId: 'hair_beauty', typical: 30, count: 20 },
-  { pattern: '{street} Nail Spa', categoryId: 'hair_beauty', typical: 45, count: 12 },
-  { pattern: '{surname} Family Pharmacy', categoryId: 'pharmacy', typical: 22, count: 12 },
-  { pattern: '{surname} Dental', categoryId: 'doctor', typical: 140, count: 12 },
-  { pattern: '{street} Urgent Care', categoryId: 'doctor', typical: 95, count: 8 },
-  { pattern: '{street} Boutique', categoryId: 'clothing', typical: 65, count: 15 },
-  { pattern: "{name}'s Vintage", categoryId: 'clothing', typical: 40, count: 10 },
-  { pattern: "{name}'s Florist", categoryId: 'gifts_donations', typical: 55, count: 10 },
-  { pattern: '{surname} Books', categoryId: 'books', typical: 22, count: 10 },
-  { pattern: '{street} Home & Garden', categoryId: 'home_goods', typical: 45, count: 12 },
-  { pattern: '{street} Parking', categoryId: 'parking_tolls', typical: 10, count: 15 },
-  { pattern: '{street} Gas & Go', categoryId: 'fuel', typical: 38, count: 12 },
+  { pattern: '{street} Coffee', categoryId: 'coffee', typical: 6, count: 32 },
+  { pattern: '{adjective} Bean Coffee', categoryId: 'coffee', typical: 6, count: 16 },
+  { pattern: '{street} Bakery', categoryId: 'coffee', typical: 9, count: 30 },
+  { pattern: "{name}'s Donuts", categoryId: 'coffee', typical: 7, count: 26 },
+  { pattern: '{street} Espresso', categoryId: 'coffee', typical: 6, count: 30 },
+  { pattern: "{name}'s Kolaches", categoryId: 'coffee', typical: 8, count: 25 },
+  { pattern: '{adjective} Cup Cafe', categoryId: 'coffee', typical: 7, count: 16 },
+  { pattern: '{street} Market', categoryId: 'groceries', typical: 28, count: 30 },
+  { pattern: "{name}'s Corner Store", categoryId: 'groceries', typical: 14, count: 26 },
+  { pattern: '{street} Food Mart', categoryId: 'groceries', typical: 18, count: 6 },
+  { pattern: "{name}'s Pub", categoryId: 'bars', typical: 32, count: 10 },
+  { pattern: 'The {adjective} {animal}', categoryId: 'bars', typical: 36, count: 16 },
+  { pattern: "{surname}'s Hardware", categoryId: 'home_maintenance', typical: 38, count: 3 },
+  { pattern: '{surname} & Sons Plumbing', categoryId: 'home_maintenance', typical: 175, count: 2 },
+  { pattern: '{street} Laundromat', categoryId: 'home_maintenance', typical: 12, count: 2 },
+  { pattern: "{name}'s Barbershop", categoryId: 'hair_beauty', typical: 30, count: 5 },
+  { pattern: '{street} Nail Spa', categoryId: 'hair_beauty', typical: 45, count: 2 },
+  { pattern: '{surname} Family Pharmacy', categoryId: 'pharmacy', typical: 22, count: 13 },
+  { pattern: '{surname} Dental', categoryId: 'doctor', typical: 140, count: 2 },
+  { pattern: '{street} Urgent Care', categoryId: 'doctor', typical: 95, count: 1 },
+  { pattern: '{street} Boutique', categoryId: 'clothing', typical: 65, count: 5 },
+  { pattern: "{name}'s Vintage", categoryId: 'clothing', typical: 40, count: 3 },
+  { pattern: "{name}'s Florist", categoryId: 'gifts_donations', typical: 55, count: 6 },
+  { pattern: '{surname} Books', categoryId: 'books', typical: 22, count: 5 },
+  { pattern: '{street} Home & Garden', categoryId: 'home_goods', typical: 45, count: 8 },
+  { pattern: '{street} Parking', categoryId: 'parking_tolls', typical: 10, count: 30 },
+  { pattern: '{street} Gas & Go', categoryId: 'fuel', typical: 38, count: 18 },
   { pattern: '{street} Live', categoryId: 'movies_events', typical: 35, count: 10 },
   // The June trip: San Diego.
   { pattern: "{name}'s Fish Tacos", categoryId: 'restaurants', typical: 19, count: 4, area: 'trip' },
@@ -128,33 +134,35 @@ const CO_TEMPLATES: Template[] = [
   { pattern: 'Comidas Rápidas {name}', categoryId: 'restaurants', typical: 18000, count: 15 },
   { pattern: 'Fritos {name}', categoryId: 'restaurants', typical: 9000, count: 15 },
   { pattern: 'Restaurante Típico {name}', categoryId: 'restaurants', typical: 30000, count: 10 },
-  { pattern: 'Pizzería {name}', categoryId: 'restaurants', typical: 35000, count: 12 },
-  { pattern: 'Sancochos {name}', categoryId: 'restaurants', typical: 22000, count: 10 },
-  { pattern: 'Cafetería {name}', categoryId: 'coffee', typical: 7000, count: 25 },
-  { pattern: 'Panadería {name}', categoryId: 'coffee', typical: 9000, count: 30 },
+  { pattern: 'Pizzería {name}', categoryId: 'restaurants', typical: 35000, count: 13 },
+  { pattern: 'Sancochos {name}', categoryId: 'restaurants', typical: 22000, count: 12 },
+  { pattern: 'Cafetería {name}', categoryId: 'coffee', typical: 7000, count: 45 },
+  { pattern: 'Panadería {name}', categoryId: 'coffee', typical: 9000, count: 45 },
+  { pattern: 'Tintos {name}', categoryId: 'coffee', typical: 3000, count: 30 },
+  { pattern: 'Repostería {name}', categoryId: 'coffee', typical: 12000, count: 24 },
   { pattern: 'Tienda {name}', categoryId: 'groceries', typical: 15000, count: 30 },
-  { pattern: 'Frutería {name}', categoryId: 'groceries', typical: 18000, count: 15 },
-  { pattern: 'Carnicería {name}', categoryId: 'groceries', typical: 35000, count: 12 },
-  { pattern: 'Minimercado {name}', categoryId: 'groceries', typical: 25000, count: 18 },
-  { pattern: 'Droguería {saint}', categoryId: 'pharmacy', typical: 24000, count: 30 },
+  { pattern: 'Frutería {name}', categoryId: 'groceries', typical: 18000, count: 14 },
+  { pattern: 'Carnicería {name}', categoryId: 'groceries', typical: 35000, count: 10 },
+  { pattern: 'Minimercado {name}', categoryId: 'groceries', typical: 25000, count: 15 },
+  { pattern: 'Droguería {saint}', categoryId: 'pharmacy', typical: 24000, count: 21 },
   { pattern: 'Licorera {name}', categoryId: 'bars', typical: 45000, count: 12 },
-  { pattern: 'Estanco {name}', categoryId: 'bars', typical: 30000, count: 12 },
-  { pattern: 'Billares {name}', categoryId: 'bars', typical: 25000, count: 8 },
-  { pattern: 'Ferretería {surname}', categoryId: 'home_maintenance', typical: 45000, count: 20 },
-  { pattern: 'Lavandería {name}', categoryId: 'home_maintenance', typical: 25000, count: 10 },
-  { pattern: 'Cerrajería {surname}', categoryId: 'home_maintenance', typical: 60000, count: 8 },
-  { pattern: 'Peluquería {name}', categoryId: 'hair_beauty', typical: 25000, count: 20 },
-  { pattern: 'Barbería {name}', categoryId: 'hair_beauty', typical: 20000, count: 18 },
-  { pattern: 'Spa de Uñas {name}', categoryId: 'hair_beauty', typical: 35000, count: 8 },
-  { pattern: 'Miscelánea {name}', categoryId: 'home_goods', typical: 20000, count: 15 },
-  { pattern: 'Papelería {name}', categoryId: 'home_goods', typical: 12000, count: 12 },
-  { pattern: 'Almacén {surname}', categoryId: 'clothing', typical: 90000, count: 12 },
-  { pattern: 'Zapatería {name}', categoryId: 'clothing', typical: 120000, count: 10 },
-  { pattern: 'Óptica {name}', categoryId: 'doctor', typical: 150000, count: 6 },
-  { pattern: 'Consultorio Odontológico {surname}', categoryId: 'doctor', typical: 120000, count: 8 },
-  { pattern: 'Floristería {name}', categoryId: 'gifts_donations', typical: 60000, count: 8 },
-  { pattern: 'Parqueadero {name}', categoryId: 'parking_tolls', typical: 5000, count: 15 },
-  { pattern: 'Estación de Servicio {name}', categoryId: 'fuel', typical: 90000, count: 10 },
+  { pattern: 'Estanco {name}', categoryId: 'bars', typical: 30000, count: 10 },
+  { pattern: 'Billares {name}', categoryId: 'bars', typical: 25000, count: 6 },
+  { pattern: 'Ferretería {surname}', categoryId: 'home_maintenance', typical: 45000, count: 4 },
+  { pattern: 'Lavandería {name}', categoryId: 'home_maintenance', typical: 25000, count: 2 },
+  { pattern: 'Cerrajería {surname}', categoryId: 'home_maintenance', typical: 60000, count: 2 },
+  { pattern: 'Peluquería {name}', categoryId: 'hair_beauty', typical: 25000, count: 6 },
+  { pattern: 'Barbería {name}', categoryId: 'hair_beauty', typical: 20000, count: 5 },
+  { pattern: 'Spa de Uñas {name}', categoryId: 'hair_beauty', typical: 35000, count: 2 },
+  { pattern: 'Miscelánea {name}', categoryId: 'home_goods', typical: 20000, count: 8 },
+  { pattern: 'Papelería {name}', categoryId: 'home_goods', typical: 12000, count: 5 },
+  { pattern: 'Almacén {surname}', categoryId: 'clothing', typical: 90000, count: 6 },
+  { pattern: 'Zapatería {name}', categoryId: 'clothing', typical: 120000, count: 6 },
+  { pattern: 'Óptica {name}', categoryId: 'doctor', typical: 150000, count: 1 },
+  { pattern: 'Consultorio Odontológico {surname}', categoryId: 'doctor', typical: 120000, count: 2 },
+  { pattern: 'Floristería {name}', categoryId: 'gifts_donations', typical: 60000, count: 7 },
+  { pattern: 'Parqueadero {name}', categoryId: 'parking_tolls', typical: 5000, count: 32 },
+  { pattern: 'Estación de Servicio {name}', categoryId: 'fuel', typical: 90000, count: 19 },
   // The June trip: San Andrés.
   { pattern: 'Restaurante {place}', categoryId: 'restaurants', typical: 60000, count: 5, area: 'trip' },
   { pattern: 'Pescadería {place}', categoryId: 'restaurants', typical: 55000, count: 4, area: 'trip' },
@@ -187,18 +195,52 @@ function fillings(pattern: string, fillers: Fillers): string[] {
   return results.map((name) => name.replace(/s's\b/g, "s'"));
 }
 
-/** Upper-case ASCII, as bank descriptors print it, cut to 22 characters before the place. */
-function descriptorName(name: string): string {
-  return foldForSearch(name).toUpperCase().slice(0, 22).trim();
+/** Long words shortened as bank descriptors print them, so the name part survives the cut. */
+const ABBREVIATIONS: Record<DatasetId, [RegExp, string][]> = {
+  us: [
+    [/^(\w+) FAMILY PHARMACY$/, '$1 FAM PHARM'],
+    [/ & SONS PLUMBING$/, ' SONS PLUMB'],
+    [/ HOME & GARDEN$/, ' HOME GARDEN'],
+    [/ THAI KITCHEN$/, ' THAI'],
+    [/ CORNER STORE$/, ' CORNER ST'],
+    [/ URGENT CARE$/, ' URG CARE'],
+  ],
+  co: [
+    [/^CONSULTORIO ODONTOLOGICO /, 'CONS ODONT '],
+    [/^ESTACION DE SERVICIO /, 'EDS '],
+    [/^RESTAURANTE TIPICO /, 'REST TIPICO '],
+    [/^COMIDAS RAPIDAS /, 'COM RAPIDAS '],
+    [/^RESTAURANTE /, 'REST '],
+    [/^SPA DE UNAS /, 'SPA UNAS '],
+    [/^MINIMERCADO /, 'MINIMERC '],
+    [/^PARQUEADERO /, 'PARQ '],
+    [/^FLORISTERIA /, 'FLORIST '],
+    [/^REPOSTERIA /, 'REPOST '],
+    [/^CAFETERIA /, 'CAFET '],
+    [/^PANADERIA /, 'PANAD '],
+    [/^DROGUERIA /, 'DROG '],
+  ],
+};
+
+/** Upper-case ASCII, as bank descriptors print it, abbreviated and cut to 22 characters. */
+function descriptorName(datasetId: DatasetId, name: string): string {
+  let text = foldForSearch(name).toUpperCase();
+  for (const [pattern, replacement] of ABBREVIATIONS[datasetId])
+    text = text.replace(pattern, replacement);
+  return text.slice(0, 22).trim();
 }
 
+/**
+ * Each template shuffles its names with its own stream, and each merchant's descriptor prefix
+ * comes from a stream named by its id, so editing one template leaves the others' ids alone.
+ */
 export function longTailMerchants(datasetId: DatasetId): TailMerchant[] {
   const { fillers, templates, home, trip } = SETUP[datasetId];
-  const stream = Stream.of(datasetId, 'long-tail');
   const ids = new Set<string>();
   const result: TailMerchant[] = [];
   for (const template of templates) {
     const area = template.area ?? 'home';
+    const stream = Stream.of(datasetId, 'long-tail', template.pattern);
     let added = 0;
     for (const name of stream.shuffle(fillings(template.pattern, fillers))) {
       if (added === template.count) break;
@@ -206,13 +248,13 @@ export function longTailMerchants(datasetId: DatasetId): TailMerchant[] {
       if (ids.has(id)) continue;
       ids.add(id);
       added += 1;
-      const prefix = datasetId === 'us' && area === 'home' && stream.chance(0.5) ? 'SQ *' : '';
+      const square = datasetId === 'us' && area === 'home' && Stream.of(id, 'square').chance(0.5);
       result.push({
         id,
         datasetId,
         name,
         aliases: [],
-        descriptor: `${prefix}${descriptorName(name)} ${area === 'trip' ? trip : home}`,
+        descriptor: `${square ? 'SQ *' : ''}${descriptorName(datasetId, name)} ${area === 'trip' ? trip : home}`,
         categoryId: template.categoryId,
         typical: template.typical,
         area,

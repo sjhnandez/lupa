@@ -41,6 +41,11 @@ describe.each(DATASET_IDS)('the long tail of %s (plan 6.3)', (datasetId) => {
     }
   });
 
+  it('gives every merchant its own descriptor, the name surviving the cut', () => {
+    const names = tail.map((m) => m.descriptor.replace(/^SQ \*/, ''));
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it('marks the long tail in allMerchants, after the named merchants', () => {
     const all = allMerchants(datasetId);
     const named = CATALOGS[datasetId].merchants.length;

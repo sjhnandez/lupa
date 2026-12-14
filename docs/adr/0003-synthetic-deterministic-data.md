@@ -43,18 +43,25 @@ The data must also look current to a visitor ("this month" should mean something
   "DEVOLUCION"), and use category `refunds` with kind `refund`. Shopping refunds are full 70% of
   the time, otherwise 40–90% of the amount.
 - **Events:** the June trip's flights are booked 21–56 days before departure, often in April or
-  May; lodging is charged on departure; meals, coffee and drinks during the trip come from 16
-  long-tail merchants in the trip city (San Diego, San Andrés) while local spending drops. In
+  May; lodging is charged on departure; meals, coffee, drinks (and, in `us`, a surf shop) during
+  the trip come from 16 long-tail merchants in the trip city (San Diego, San Andrés) while local
+  spending drops. In
   December, shopping categories rise and gifts are bought from the 1st to the 23rd. Each March
   has one electronics purchase between the profile's minimum and maximum.
 - **Other recurring rows:** interest on savings at each month's end; in `us`, a checking fee
   some months; in `co`, the card's monthly fee (cuota de manejo) and the 4x1000 tax with the rent.
   Netflix's price rises every 1 February; the catalog's amount is 2026's price.
-- **Calibration:** a 548-day window holds about 2,830–2,980 transactions per dataset, and spending
-  stays within 0.85–1.05 of income (both tested). Profiles scale everyday amounts down from the
-  catalog's typical amounts to get there.
-- **Long tail:** 500 merchants per dataset from templates, about 40% of picks in the categories
-  that have them; the seed writes them with `long_tail = true`.
+- **Calibration:** a 548-day window holds about 2,750–3,000 transactions per dataset (the tests
+  require 2,500–3,200), and spending stays within 0.85–1.05 of income. Profiles scale everyday
+  amounts down from the catalog's typical amounts to get there.
+- **Long tail:** 500 merchants per dataset from templates; half the picks in the categories that
+  have them. Template counts follow how often each category is picked, so 80–88% of them appear
+  in a window (tested: over 75%). Each template shuffles names with its own stream, so editing
+  one leaves the others' ids alone. The seed writes them with `long_tail = true`.
+- **Versioned output:** `GENERATOR_VERSION` names the generator's output; a test pins a
+  fingerprint of three months of both datasets to it. Materialization (M1.3) stores the version
+  with each day and rebuilds the window when it changes, because derived rows recompute earlier
+  days and must agree with what is stored.
 
 ## Consequences
 

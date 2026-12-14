@@ -1,4 +1,6 @@
 import fc from 'fast-check';
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 import { allMerchants, CATALOGS, CHILD_IDS, DATASET_IDS, LONG_TAIL } from '@/data/catalog';
@@ -8,6 +10,7 @@ import { addDays, daysBetween, parseDate, weekday } from './dates';
 import {
   clearGeneratorCaches,
   electronicsDayFor,
+  GENERATOR_VERSION,
   generateDay,
   generateRange,
   isPayday,
@@ -158,8 +161,8 @@ describe.each(DATASET_IDS)('a 548-day window of %s', (datasetId) => {
     for (const r of rows)
       if (uses.has(r.merchantId)) uses.set(r.merchantId, (uses.get(r.merchantId) ?? 0) + 1);
     const counts = [...uses.values()];
-    expect(counts.filter((n) => n > 0).length / home.length).toBeGreaterThan(0.6);
-    expect(Math.max(...counts)).toBeLessThan(25);
+    expect(counts.filter((n) => n > 0).length / home.length).toBeGreaterThan(0.75);
+    expect(Math.max(...counts)).toBeLessThan(15);
   });
 });
 
@@ -354,6 +357,32 @@ describe.each(DATASET_IDS)('yearly events of %s', (datasetId) => {
       const average = ordinary.reduce((a, b) => a + b, 0) / ordinary.length;
       expect(shopping(`${year}-12`)).toBeGreaterThan(1.3 * average);
     }
+  });
+});
+
+describe.each(DATASET_IDS)('the trip city of %s', (datasetId) => {
+  it('sees every one of its merchants over six years', () => {
+    const rows = generateRange(datasetId, '2024-01-01', '2029-12-31');
+    const used = new Set(rows.map((r) => r.merchantId));
+    for (const m of LONG_TAIL[datasetId].filter((t) => t.area === 'trip')) {
+      expect(used.has(m.id), m.name).toBe(true);
+    }
+  });
+});
+
+describe('GENERATOR_VERSION', () => {
+  // Stored days carry the version that generated them (M1.3). If this fingerprint changes,
+  // the output changed: bump GENERATOR_VERSION and update both values here.
+  it('matches a fingerprint of the output', () => {
+    const output = DATASET_IDS.map((id) => generateRange(id, '2026-01-01', '2026-03-31'));
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify(output))
+      .digest('hex')
+      .slice(0, 16);
+    expect({ version: GENERATOR_VERSION, fingerprint }).toEqual({
+      version: 1,
+      fingerprint: '27cf10d2a3c23733',
+    });
   });
 });
 

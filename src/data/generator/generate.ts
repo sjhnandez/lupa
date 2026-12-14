@@ -31,6 +31,14 @@ import { hashString, Stream } from './random.ts';
  * Results are memoized; the cache holds values the function would compute anyway.
  */
 
+/**
+ * Bump this whenever any day's output changes: profiles, catalog amounts or order, the long tail,
+ * or this file. Stored days were materialized by one version, and derived rows (refunds, card
+ * payments) recompute earlier days, so materialization (M1.3) rebuilds the window when it
+ * changes. A test pins a fingerprint of the output to this number.
+ */
+export const GENERATOR_VERSION = 1;
+
 export type Kind = 'purchase' | 'refund' | 'income' | 'transfer' | 'fee' | 'interest';
 
 export type Transaction = {
@@ -71,7 +79,15 @@ const LOCAL = new Set([
   'hair_beauty',
   'home_maintenance',
 ]);
-const TAIL_SHARE = 0.4;
+const TAIL_SHARE = 0.5;
+/** Purchases per trip day. Ride-hailing uses named merchants; the rest, the trip city's tail. */
+const TRIP_RATES: [string, number][] = [
+  ['restaurants', 1.6],
+  ['coffee', 0.8],
+  ['bars', 0.5],
+  ['clothing', 0.2],
+  ['ride_hailing', 0.7],
+];
 const HOLIDAY_GIFTS_PER_DAY = 0.45;
 const HOLIDAY_CATEGORIES = [
   'online_marketplaces',
@@ -397,12 +413,8 @@ function baseDay(datasetId: DatasetId, date: string): BaseDay {
   }
   if (onTrip) {
     const away = Stream.of(datasetId, date, 'trip-days');
-    for (const [categoryId, lambda] of [
-      ['restaurants', 1.6],
-      ['coffee', 0.8],
-      ['bars', 0.5],
-      ['ride_hailing', 0.7],
-    ] as const) {
+    for (const [categoryId, lambda] of TRIP_RATES) {
+      if (categoryId !== 'ride_hailing' && !s.tripByCategory.has(categoryId)) continue;
       const count = Math.min(away.poisson(lambda), PER_CATEGORY_CAP);
       for (let i = 0; i < count; i += 1) {
         const m = chooseMerchant(s, away, categoryId, true);
