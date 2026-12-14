@@ -45,7 +45,11 @@ describe('the M0 fake AI module', () => {
   it('streams exactly one done event from Explain', async () => {
     const events: ExplainEvent[] = [];
     for await (const event of ai.explain(
-      { locale: 'en', spec: { v: 1, filters: {}, view: {} }, facts: {} },
+      {
+        locale: 'en',
+        spec: { v: 1, filters: {}, view: { kind: 'total', metric: 'sum' } },
+        facts: {},
+      },
       options(),
     )) {
       events.push(event);
@@ -55,7 +59,11 @@ describe('the M0 fake AI module', () => {
 
   it('stops Explain with an aborted AiError when the signal has fired', async () => {
     const stream = ai.explain(
-      { locale: 'es', spec: { v: 1, filters: {}, view: {} }, facts: {} },
+      {
+        locale: 'es',
+        spec: { v: 1, filters: {}, view: { kind: 'total', metric: 'sum' } },
+        facts: {},
+      },
       options(abortedSignal()),
     );
     await expect(stream[Symbol.asyncIterator]().next()).rejects.toMatchObject({ code: 'aborted' });

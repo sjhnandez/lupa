@@ -1,3 +1,6 @@
+import type { DescribeDataset } from '../../core/describe.ts';
+import type { SpecCatalog } from '../../core/validate.ts';
+
 import { CATEGORIES } from './categories.ts';
 import { CO } from './co.ts';
 import { longTailMerchants } from './long-tail.ts';
@@ -36,4 +39,33 @@ export function allMerchants(datasetId: DatasetId): (NamedMerchant & { longTail:
 
 export function categoryById(id: string) {
   return CATEGORIES.find((category) => category.id === id);
+}
+
+/** The ids a spec may name in this dataset, for validateSpec. */
+export function specCatalog(datasetId: DatasetId): SpecCatalog {
+  return {
+    categories: new Set(CATEGORIES.map((c) => c.id)),
+    merchants: new Set(allMerchants(datasetId).map((m) => m.id)),
+    accounts: new Set(CATALOGS[datasetId].accounts.map((a) => a.id)),
+  };
+}
+
+/** The names and currency describeSpec needs for this dataset. */
+export function describeDataset(datasetId: DatasetId): DescribeDataset {
+  const categories = new Map(CATEGORIES.map((c) => [c.id, c]));
+  const merchants = new Map(allMerchants(datasetId).map((m) => [m.id, m.name]));
+  const accounts = new Map(CATALOGS[datasetId].accounts.map((a) => [a.id, a]));
+  return {
+    id: datasetId,
+    currency: CATALOGS[datasetId].dataset.currency,
+    categoryName: (id, locale) => {
+      const c = categories.get(id);
+      return c && (locale === 'es' ? c.nameEs : c.nameEn);
+    },
+    merchantName: (id) => merchants.get(id),
+    accountName: (id, locale) => {
+      const a = accounts.get(id);
+      return a && (locale === 'es' ? a.nameEs : a.nameEn);
+    },
+  };
 }

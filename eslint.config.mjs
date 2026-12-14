@@ -14,6 +14,8 @@ export default defineConfig([
     'build/**',
     'coverage/**',
     'storybook-static/**',
+    // StrykerJS's sandbox, present only while mutation tests run.
+    '.stryker-tmp/**',
     'playwright-report/**',
     'test-results/**',
     '.lighthouseci/**',
