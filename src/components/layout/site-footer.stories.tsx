@@ -18,6 +18,10 @@ export const English: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/kept for 30 days/)).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Version 0.1.0' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Accessibility' })).toHaveAttribute(
+      'href',
+      '/en/accessibility',
+    );
   },
 };
 

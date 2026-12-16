@@ -21,6 +21,9 @@
     "en": "inglés",
     "es": "español"
   },
+  "DatasetSwitch": {
+    "label": "Datos"
+  },
   "Theme": {
     "toLight": "Cambiar al tema claro",
     "toDark": "Cambiar al tema oscuro"
@@ -29,7 +32,8 @@
     "privacy": "Las preguntas que escribes se guardan 30 días para depurar y mejorar la IA. Por favor, no escribas información personal.",
     "merchants": "Los nombres de los comercios solo están para que los datos parezcan reales; no hay ninguna afiliación.",
     "version": "Versión {version}",
-    "repository": "Código fuente"
+    "repository": "Código fuente",
+    "accessibility": "Accesibilidad"
   },
   "Explorer": {
     "title": "Explora tus gastos",
@@ -45,11 +49,72 @@
   },
   "About": {
     "title": "Cómo funciona",
-    "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento."
+    "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento.",
+    "status": "Lupa todavía está en construcción. Los filtros, la casilla para preguntar y los resúmenes aún no están.",
+    "steps": {
+      "title": "De la pregunta a la respuesta",
+      "ask": "Preguntas en español o en inglés, o usas los filtros.",
+      "understand": "La IA elige los filtros y la vista que corresponden a tu pregunta. Si puede significar dos cosas, tú eliges.",
+      "run": "El código revisa esa elección y la ejecuta sobre los datos. Los filtros muestran lo que se entendió, y puedes cambiarlos.",
+      "explain": "Si pides una explicación, la IA escribe una corta. El código revisa cada número y oculta el texto si alguno está mal.",
+      "without": "Nunca necesitas la IA. Con los filtros puedes llegar a todas las respuestas."
+    },
+    "data": {
+      "title": "Los datos",
+      "body": "Todos los movimientos son inventados. Son de dos personas que no existen: una en Austin, que paga en dólares, y otra en Barranquilla, que paga en pesos colombianos. Los datos cubren el último año y medio, hasta ayer.",
+      "link": "Cómo se hacen los datos (en inglés)"
+    },
+    "authors": {
+      "title": "Quién escribió qué",
+      "claude": "Claude Code escribió la aplicación, los datos, las pruebas y la documentación. La persona a cargo del proyecto revisó cada cambio antes de incluirlo.",
+      "maintainer": "La parte que habla con la IA es distinta. La persona a cargo la escribe a mano, y unos controles automáticos impiden que Claude Code la toque.",
+      "link": "Los errores de la IA y cómo se descubrieron (en inglés)"
+    },
+    "privacy": {
+      "title": "Privacidad",
+      "accounts": "No hay cuentas de usuario.",
+      "cookies": "No hay cookies, salvo las del control contra bots que se activa cuando le preguntas a la IA.",
+      "questions": "Las preguntas que escribes se guardan 30 días para depurar y mejorar la IA. Por favor, no escribas información personal.",
+      "ip": "Tu dirección IP nunca se guarda. Lupa guarda un código hecho a partir de ella, que cambia cada día, para limitar cuántas preguntas puede hacer cada visitante.",
+      "theme": "El tema claro o oscuro que elijas se queda en tu navegador."
+    },
+    "keyboard": {
+      "title": "Teclado",
+      "intro": "Todo funciona sin mouse. No hay atajos de una sola letra, porque pueden chocar con los de un lector de pantalla.",
+      "tab": "Ir al siguiente enlace o botón",
+      "shiftTab": "Volver atrás",
+      "enter": "Abrir un enlace o presionar un botón",
+      "skip": "El primer Tab de cada página lleva a un enlace que salta el encabezado.",
+      "safari": "En un Mac, Safari se salta los enlaces a menos que presiones Opción + Tab, o que actives el resaltado con el teclado en sus ajustes avanzados."
+    }
   },
   "Accessibility": {
     "title": "Accesibilidad",
-    "intro": "Lupa busca cumplir las WCAG 2.2 en el nivel AA. Aquí aparecerán la declaración completa y sus limitaciones conocidas."
+    "intro": "Lupa busca cumplir las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.2 en el nivel AA.",
+    "features": {
+      "title": "Qué puedes esperar",
+      "keyboard": "Todas las páginas funcionan solo con el teclado, y siempre puedes ver dónde está el foco.",
+      "contrast": "El texto tiene un contraste de al menos 4,5 a 1, en el tema claro y en el oscuro.",
+      "zoom": "Las páginas caben en una ventana de 320 píxeles de ancho, lo mismo que un zoom del 400 % en una pantalla de 1280. Nunca tienes que desplazarte de lado.",
+      "motion": "Nada se mueve más allá de fundidos breves, que se detienen si tu dispositivo pide menos movimiento.",
+      "language": "Todas las páginas están en español y en inglés, e indican su idioma a los lectores de pantalla."
+    },
+    "testing": {
+      "title": "Cómo se prueba",
+      "automatic": "Cada cambio se revisa automáticamente en todas las páginas, en los dos idiomas y en Chromium, Firefox y WebKit, el motor de Safari. Algunas pruebas usan el tamaño de un teléfono.",
+      "limits": "Las pruebas automáticas solo encuentran una parte de los problemas."
+    },
+    "limitations": {
+      "title": "Limitaciones conocidas",
+      "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
+      "audit": "Ninguna persona experta e independiente la ha revisado.",
+      "unfinished": "Los filtros, la tabla y los gráficos aún no están hechos. Esta página hablará de ellos cuando lo estén."
+    },
+    "contact": {
+      "title": "¿Encontraste un problema?",
+      "body": "Si algo no te funciona, por favor <link>cuéntanoslo en GitHub</link>."
+    },
+    "reviewed": "Última revisión: {date}."
   },
   "NotFound": {
     "title": "Página no encontrada",

@@ -1,3 +1,4 @@
+import { DATASETS } from './datasets.ts';
 import { merchants } from './merchants.ts';
 import type { DatasetCatalog } from './types.ts';
 
@@ -6,15 +7,7 @@ import type { DatasetCatalog } from './types.ts';
  * no affiliation with them. The employer and the freelance client are fictional.
  */
 export const US: DatasetCatalog = {
-  dataset: {
-    id: 'us',
-    labelEn: 'Austin · USD',
-    labelEs: 'Austin · USD',
-    currency: 'USD',
-    region: 'US',
-    timeZone: 'America/Chicago',
-    weekStart: 'sun',
-  },
+  dataset: DATASETS.us,
   accounts: [
     {
       id: 'us_checking',

@@ -51,6 +51,26 @@ languages must always be in sync, with amounts and dates formatted for the datas
 - **The date** comes from `appClock` (`src/server/clock.ts`), which `LUPA_TODAY` fixes for
   end-to-end tests. It is ignored on Vercel.
 
+### As built (M2.1): the header's links
+
+- **The dataset lives only in the URL,** as `ds`. With no `ds`, or one that doesn't exist, it is the
+  language's default: Austin in English, Barranquilla in Spanish. The header's and footer's links to
+  other pages carry a chosen `ds` along.
+- **Language links always spell out `ds`.** The default depends on the language, so a plain link from
+  `/en` to `/es` would also change the data. They keep the query and the question too.
+- **Dataset links open the explorer,** whatever page they are on, since the other pages don't depend on
+  the dataset. The other dataset starts from its default view. A query's merchants, accounts and amounts
+  belong to one: "over $25" would become over 25 pesos.
+- **Pages render per request** from now on ([ADR 0011](0011-cache-components-off-for-nonce-csp.md)), so the
+  links are right in the HTML. On a prerendered page the browser replaced them once it knew the query,
+  and a keyboard user already on one lost their place.
+- **The header has one order at every width:** logo, language, theme, dataset, links. The plan lists the
+  dataset before the language, but then the groups can't each take a row on a phone without moving them
+  out of the tab order. An end-to-end test compares what is seen with the tab order at four widths.
+- **The footer links to the accessibility statement,** which plan 4.5 leaves out. Nothing else led there.
+- **`src/data/catalog/datasets.ts`** holds what the browser needs about the datasets, so the header
+  doesn't load the catalog of merchants.
+
 ## Consequences
 
 - Opening a shared link reproduces the view exactly and calls no AI.

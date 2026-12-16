@@ -1,8 +1,12 @@
 import { useTranslations } from 'next-intl';
 
 import { REPOSITORY_URL } from './site-header';
+import { SiteLink } from './site-link';
 
-/** Footer (plan 4.5): the privacy note (10.4), the merchant disclaimer, version and repository. */
+/**
+ * Footer (plan 4.5): the privacy note (10.4), the merchant disclaimer, version, repository, and the
+ * accessibility statement, which nothing else links to.
+ */
 export function SiteFooter({ version }: { version: string }) {
   const t = useTranslations('Footer');
 
@@ -18,6 +22,9 @@ export function SiteFooter({ version }: { version: string }) {
           <a href={REPOSITORY_URL} className="text-ink-secondary">
             {t('repository')}
           </a>
+          <SiteLink href="/accessibility" className="text-ink-secondary">
+            {t('accessibility')}
+          </SiteLink>
         </p>
       </div>
     </footer>

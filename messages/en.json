@@ -21,6 +21,9 @@
     "en": "English",
     "es": "Spanish"
   },
+  "DatasetSwitch": {
+    "label": "Data"
+  },
   "Theme": {
     "toLight": "Switch to light theme",
     "toDark": "Switch to dark theme"
@@ -29,7 +32,8 @@
     "privacy": "Questions you type are kept for 30 days to debug and improve the AI. Please don't type personal information.",
     "merchants": "Merchant names appear only to make the data realistic; no affiliation.",
     "version": "Version {version}",
-    "repository": "Source code"
+    "repository": "Source code",
+    "accessibility": "Accessibility"
   },
   "Explorer": {
     "title": "Explore your spending",
@@ -45,11 +49,72 @@
   },
   "About": {
     "title": "How it works",
-    "intro": "Lupa turns a question about your spending into a typed query. Ordinary code checks it, turns it into SQL and runs it. The AI never writes SQL and never sees a transaction."
+    "intro": "Lupa turns a question about your spending into a typed query. Ordinary code checks it, turns it into SQL and runs it. The AI never writes SQL and never sees a transaction.",
+    "status": "Lupa is still being built. The filters, the question box and the summaries aren't here yet.",
+    "steps": {
+      "title": "From a question to an answer",
+      "ask": "You ask in English or Spanish, or you use the filters.",
+      "understand": "The AI chooses the filters and the view that fit your question. If it could mean two things, you get to pick.",
+      "run": "Code checks that choice and runs it on the data. The filters show what was understood, and you can change them.",
+      "explain": "If you ask for an explanation, the AI writes a short one. Code checks every number in it and hides the text if one is wrong.",
+      "without": "You never need the AI. The filters can reach every answer."
+    },
+    "data": {
+      "title": "The data",
+      "body": "Every transaction is made up. They belong to two people who don't exist: one in Austin who pays in US dollars, and one in Barranquilla who pays in Colombian pesos. The data covers the last year and a half, up to yesterday.",
+      "link": "How the data is made"
+    },
+    "authors": {
+      "title": "Who wrote what",
+      "claude": "Claude Code wrote the app, the data, the tests and the documentation. The maintainer reviewed every change before it went in.",
+      "maintainer": "The part that talks to the AI is different. The maintainer writes it by hand, and automatic checks keep Claude Code out of it.",
+      "link": "Mistakes the AI made, and how they were caught"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "accounts": "There are no accounts.",
+      "cookies": "There are no cookies, except those of the bot check that runs when you ask the AI.",
+      "questions": "Questions you type are kept for 30 days to debug and improve the AI. Please don't type personal information.",
+      "ip": "Your IP address is never stored. Lupa keeps a code made from it, which changes every day, to limit how many questions each visitor can ask.",
+      "theme": "Your choice of light or dark theme stays in your browser."
+    },
+    "keyboard": {
+      "title": "Keyboard",
+      "intro": "Everything works without a mouse. There are no single-letter shortcuts, since those can clash with a screen reader.",
+      "tab": "Move to the next link or button",
+      "shiftTab": "Move back",
+      "enter": "Follow a link or press a button",
+      "skip": "The first Tab on any page reaches a link that skips the header.",
+      "safari": "Safari on a Mac skips links unless you press Option + Tab, or turn on keyboard highlighting in its advanced settings."
+    }
   },
   "Accessibility": {
     "title": "Accessibility",
-    "intro": "Lupa aims to meet WCAG 2.2 at level AA. The full statement and its known limitations will appear here."
+    "intro": "Lupa aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.",
+    "features": {
+      "title": "What to expect",
+      "keyboard": "Every page works with the keyboard alone, and you can always see where the focus is.",
+      "contrast": "Text has a contrast of at least 4.5 to 1, in the light theme and the dark one.",
+      "zoom": "Pages fit a window 320 pixels wide, the same as 400% zoom on a screen of 1,280. You never scroll sideways.",
+      "motion": "Nothing moves beyond short fades, and those stop if your device asks for less motion.",
+      "language": "Every page comes in English and Spanish, and tells screen readers which one it is in."
+    },
+    "testing": {
+      "title": "How it is tested",
+      "automatic": "Every change is checked automatically on every page, in both languages and in Chromium, Firefox and WebKit, the engine of Safari. Some checks run at phone size.",
+      "limits": "Automatic checks find only some of the problems."
+    },
+    "limitations": {
+      "title": "Known limitations",
+      "screenReader": "Nobody has tested Lupa with a screen reader yet. That will happen before the launch.",
+      "audit": "No independent expert has reviewed it.",
+      "unfinished": "The filters, the table and the charts aren't built yet. This page will cover them when they are."
+    },
+    "contact": {
+      "title": "Found a problem?",
+      "body": "If something doesn't work for you, please <link>tell us on GitHub</link>."
+    },
+    "reviewed": "Last reviewed on {date}."
   },
   "NotFound": {
     "title": "Page not found",

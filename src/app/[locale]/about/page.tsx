@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
-import { PageIntro } from '@/components/layout/page-intro';
+import { AboutContent } from '@/components/content/about-content';
 import { resolveLocale } from '@/i18n/locale';
 import { pageMetadata } from '@/i18n/metadata';
 
@@ -11,9 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ locale, path: '/about', title: t('title') });
 }
 
-/** How it works, who wrote what, privacy and keyboard shortcuts (plan 4.4). M2 and M6 fill it in. */
-export default async function AboutPage() {
-  const locale = await resolveLocale();
-  const t = await getTranslations({ locale, namespace: 'About' });
-  return <PageIntro title={t('title')} intro={t('intro')} />;
+/** How it works, who wrote what, privacy and keyboard shortcuts (plan 4.4). */
+export default function AboutPage() {
+  return <AboutContent />;
 }

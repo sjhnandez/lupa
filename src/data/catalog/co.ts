@@ -1,3 +1,4 @@
+import { DATASETS } from './datasets.ts';
 import { merchants } from './merchants.ts';
 import type { DatasetCatalog } from './types.ts';
 
@@ -7,15 +8,7 @@ import type { DatasetCatalog } from './types.ts';
  * neighbourhood shops are fictional.
  */
 export const CO: DatasetCatalog = {
-  dataset: {
-    id: 'co',
-    labelEn: 'Barranquilla · COP',
-    labelEs: 'Barranquilla · COP',
-    currency: 'COP',
-    region: 'CO',
-    timeZone: 'America/Bogota',
-    weekStart: 'mon',
-  },
+  dataset: DATASETS.co,
   accounts: [
     {
       id: 'co_checking',

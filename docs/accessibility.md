@@ -1,0 +1,31 @@
+# Accessibility
+
+The target is WCAG 2.2 at level AA (plan 10.2). The statement for visitors, with the known limitations,
+is the app's `/accessibility` page. Its text is in `messages/`, and this page records what stands
+behind it.
+
+## What runs on every pull request
+
+| Check                                                                                    | Where                             |
+| ---------------------------------------------------------------------------------------- | --------------------------------- |
+| axe finds no violations on any page, in both languages and both themes, in five browsers | `e2e/skeleton.spec.ts`            |
+| axe finds no violations in any component's stories                                       | Storybook (`pnpm test:storybook`) |
+| The skip link comes first, and the header can be walked with Tab                         | `e2e/skeleton.spec.ts`            |
+| What is seen in the header follows the tab order, from 320 to 1,280 pixels               | `e2e/shell.spec.ts`               |
+| No page scrolls sideways at 320 pixels, the same as 400% zoom at 1,280                   | `e2e/shell.spec.ts`               |
+| Text has a contrast of at least 4.5 to 1, and controls at least 3 to 1                   | `src/styles/tokens.test.ts`       |
+| Lighthouse gives accessibility 100                                                       | `pnpm lighthouse`                 |
+
+## What was checked by hand
+
+| Date       | Check                                                                                                   | Result                          |
+| ---------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 2026-12-16 | Text spacing of WCAG 1.4.12 on the explorer, About and Accessibility, at five widths, in both languages | Nothing overflows or is cut off |
+
+## Not done yet
+
+- **Screen readers:** NVDA with Firefox and VoiceOver on iOS, in M5.
+- **The explorer:** its filters, table and charts arrive during M2, each with its own checks.
+
+When something here changes, change the statement too, and the review date in
+`src/components/content/accessibility-content.tsx`.

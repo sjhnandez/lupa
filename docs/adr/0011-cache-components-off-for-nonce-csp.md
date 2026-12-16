@@ -25,6 +25,12 @@ dynamically, as the guide describes.
 In M0 and M1, pages without request data still prerender at build time; the explorer is
 rendered per request anyway (its first render reads the spec from the URL).
 
+### As built (M2.1)
+
+Every page under `[locale]` renders per request since M2.1, not M5: the layout calls `connection()`.
+The header's links depend on the query, and a prerendered page doesn't have it
+([ADR 0007](0007-url-state-and-i18n.md)).
+
 ## Consequences
 
 - The CSP keeps the plan's strongest form: per-request nonces with `'strict-dynamic'`, allowing
