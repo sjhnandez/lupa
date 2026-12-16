@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/sjhnandez/lupa/compare/v0.5.0...v0.6.0) (2026-12-16)
+
+
+### Features
+
+* **core:** SQL compiler, reference engine and their property test (M1.6) ([#70](https://github.com/sjhnandez/lupa/issues/70)) ([c3905b0](https://github.com/sjhnandez/lupa/commit/c3905b027ea14b959ca85a717683dc092958ac50))
+
 ## [0.5.0](https://github.com/sjhnandez/lupa/compare/v0.4.0...v0.5.0) (2026-12-16)
 
 
