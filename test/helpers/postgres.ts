@@ -2,8 +2,8 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import pg from 'pg';
 
 /**
- * The same Postgres as docker-compose.yml and the CI service (test/postgres-image.test.ts keeps
- * the three in step). Production runs Postgres 17 on Neon.
+ * The same Postgres as docker-compose.yml (test/postgres-image.test.ts keeps
+ * the two in step). Production runs Postgres 17 on Neon.
  */
 export const POSTGRES_IMAGE = 'postgres:17.12-alpine';
 

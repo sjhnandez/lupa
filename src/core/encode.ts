@@ -1,9 +1,10 @@
-import { QuerySpecSchema, type QuerySpec } from './spec.ts';
+import type { QuerySpec } from './spec.ts';
 
 /**
- * Spec encodings (plan 7.3): `encodeSpec`/`decodeSpec` put a spec in the URL as base64url JSON,
- * and `hashSpec` gives cache keys. Both use canonical JSON, so the same spec gives the same text
- * whatever the order of its keys. Runs in the browser and in Node (TextEncoder, btoa, Web Crypto).
+ * Spec encodings (plan 7.3): `encodeSpec` puts a spec in the URL as base64url JSON, and `hashSpec`
+ * gives cache keys. Both use canonical JSON, so the same spec gives the same text whatever the order
+ * of its keys. Runs in the browser and in Node (TextEncoder, btoa, Web Crypto). Decoding with the
+ * schema is in validate.ts: Zod would add 32 KB to the page (ADR 0007).
  */
 
 /** /api/query refuses larger specs (plan 7.7); decoding refuses them too. */
@@ -59,17 +60,6 @@ export function decodeSpecText(text: string): DecodedText {
   } catch {
     return { ok: false, code: 'invalid_spec' };
   }
-}
-
-/**
- * The spec in a URL parameter, or null when it isn't one: not decodable, or not matching the
- * schema. Catalog checks are validateSpec's job.
- */
-export function decodeSpec(text: string): QuerySpec | null {
-  const decoded = decodeSpecText(text);
-  if (!decoded.ok) return null;
-  const parsed = QuerySpecSchema.safeParse(decoded.value);
-  return parsed.success ? parsed.data : null;
 }
 
 /** SHA-256 of the canonical JSON, in hex: equal for equal specs, whatever their key order. */

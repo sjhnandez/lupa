@@ -10,7 +10,9 @@ const median = (minScore) => ['error', { minScore, aggregationMethod: 'median' }
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: `AI_IMPL=fake LUPA_TODAY=2026-11-18 LUPA_ALLOW_TODAY_OVERRIDE=1 NEXT_TELEMETRY_DISABLED=1 pnpm exec next start --port ${PORT}`,
+      startServerCommand: `AI_IMPL=fake LUPA_TODAY=2026-11-18 NEXT_TELEMETRY_DISABLED=1 node scripts/with-test-db.ts node node_modules/next/dist/bin/next start --port ${PORT}`,
+      // Starting the database comes first.
+      startServerReadyTimeout: 60_000,
       startServerReadyPattern: 'Ready in',
       url: [
         `${origin}/en`,

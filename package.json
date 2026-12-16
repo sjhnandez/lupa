@@ -26,8 +26,8 @@
     "test:storybook": "vitest run --project storybook",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
-    "test:visual": "node scripts/visual.ts",
-    "test:visual:update": "node scripts/visual.ts --update",
+    "test:visual": "node scripts/with-test-db.ts node scripts/visual.ts",
+    "test:visual:update": "node scripts/with-test-db.ts node scripts/visual.ts --update",
     "storybook": "storybook dev --port 6006 --no-open",
     "build-storybook": "storybook build",
     "bundle:check": "node scripts/bundle-budget.ts",
@@ -47,9 +47,11 @@
     "prepare": "lefthook install || echo 'lefthook: hooks not installed (no git repository)'"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.7",
     "drizzle-orm": "0.45.4",
     "next": "16.5.1",
     "next-intl": "4.17.2",
+    "nuqs": "2.10.3",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

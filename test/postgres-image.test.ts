@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-// Local development, CI and the integration tests must run the same Postgres. Dependabot bumps
-// only docker-compose.yml, so this fails until the other two copies are updated with it.
-const FILES = ['docker-compose.yml', '.github/workflows/ci.yml', 'test/helpers/postgres.ts'];
+// Local development and the tests, in CI too, must run the same Postgres. Dependabot bumps only
+// docker-compose.yml, so this fails until the other copy is updated with it.
+const FILES = ['docker-compose.yml', 'test/helpers/postgres.ts'];
 const IMAGE = /postgres:[\w.-]+/g;
 
 function imagesIn(file: string): string[] {

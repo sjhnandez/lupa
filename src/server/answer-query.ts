@@ -1,5 +1,5 @@
 import { compile, compileStats } from '@/core/compile';
-import type { Locale } from '@/core/describe';
+import { describeSpec, type Locale, type SpecDescription } from '@/core/describe';
 import { buildResult, type QueryResult } from '@/core/result';
 import type { QuerySpec } from '@/core/spec';
 import { CATALOGS, describeDataset, queryContext, type DatasetId } from '@/data/catalog';
@@ -11,6 +11,8 @@ import { reasonFor } from './reason';
 
 export type QueryAnswer = {
   result: QueryResult;
+  /** The spec in words, and the label of each control, written by code (plan 4.5). */
+  interpretation: SpecDescription;
   /** The statement behind the view, for "How this was answered". The tiles have one of their own. */
   sql: { text: string; params: unknown[] };
   /** False when missing days couldn't be added in time, so the latest ones may not be counted. */
@@ -74,8 +76,10 @@ export async function answerQuery(
     runQuery(db.$client, view),
     runQuery(db.$client, compileStats(spec.filters, ctx)),
   ]);
+  const dataset = describeDataset(datasetId);
   return {
-    result: buildResult(spec, result, stats, locale, describeDataset(datasetId)),
+    result: buildResult(spec, result, stats, locale, dataset),
+    interpretation: describeSpec(spec, locale, dataset),
     sql: { text: view.sql, params: view.params },
     upToDate,
   };
