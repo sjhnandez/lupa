@@ -80,13 +80,17 @@ export function periodContext(datasetId: DatasetId, today: string): PeriodContex
 
 /** What compile and execute need to answer a spec on this dataset on a given local date. */
 export function queryContext(datasetId: DatasetId, today: string, locale: Locale): QueryContext {
-  const sortNames = new Map(allMerchants(datasetId).map((m) => [m.id, sortName(m.name)]));
   return {
     ...periodContext(datasetId, today),
     datasetId,
     locale,
     categories: CATEGORIES,
     accounts: CATALOGS[datasetId].accounts,
-    merchantSortName: (id) => sortNames.get(id) ?? '',
+    merchants: new Map(
+      allMerchants(datasetId).map((m) => [
+        m.id,
+        { sortName: sortName(m.name), categoryId: m.categoryId },
+      ]),
+    ),
   };
 }

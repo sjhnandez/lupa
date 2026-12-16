@@ -46,11 +46,13 @@ export type QueryContext = PeriodContext & {
     nameEs: string;
   }[];
   accounts: readonly { id: string; nameEn: string; nameEs: string }[];
-  /** A merchant's `sort_name`. The SQL reads the column instead. */
-  merchantSortName: (id: string) => string;
+  /** The dataset's merchants. For `sortName`, the SQL reads the column instead. */
+  merchants: ReadonlyMap<string, { sortName: string; categoryId: string }>;
 };
 
 export const PAGE_SIZE = 50;
+/** Far past any list: a window holds about 3,000 transactions. */
+export const MAX_PAGE = 1000;
 /** Groups shown before "Other" when the spec gives no limit. */
 export const DEFAULT_GROUPS = 10;
 
@@ -85,10 +87,11 @@ export function comparedRanges(
   ctx: PeriodContext,
 ): ComparedRanges {
   if (main === undefined) {
+    const { from, to } = resolvePeriod(comparison, ctx);
     return {
       main: coveredRange(undefined, ctx),
       comparison: coveredRange(comparison, ctx),
-      inProgress: false,
+      inProgress: from <= ctx.today && ctx.today <= to,
       shortened: null,
     };
   }
@@ -104,11 +107,15 @@ export function comparedRanges(
 
 /**
  * Transfers between the person's own accounts are left out unless the spec asks for them
- * (plan 5): with `includeTransfers`, or by naming them, as a kind or as a category.
+ * (plan 5): with `includeTransfers`, or by naming them, as a kind, a category or a merchant
+ * that only has transfers ("Credit card payment").
  */
 export function transfersIncluded(filters: Filters, ctx: QueryContext): boolean {
   if (filters.includeTransfers === true || filters.kinds?.includes('transfer')) return true;
-  const named = new Set(filters.categories?.include);
+  const named = new Set([
+    ...(filters.categories?.include ?? []),
+    ...(filters.merchants?.include ?? []).map((id) => ctx.merchants.get(id)?.categoryId),
+  ]);
   return ctx.categories.some((c) => c.flow === 'transfer' && named.has(c.id));
 }
 
@@ -175,6 +182,9 @@ export function pageBounds(
   limit: number | undefined,
   page: number,
 ): { offset: number; size: number } {
+  if (!Number.isInteger(page) || page < 0 || page > MAX_PAGE) {
+    throw new RangeError(`Not a page: ${String(page)}`);
+  }
   const offset = page * PAGE_SIZE;
   return { offset, size: Math.max(0, Math.min(PAGE_SIZE, (limit ?? Infinity) - offset)) };
 }

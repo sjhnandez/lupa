@@ -5,6 +5,19 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.6 · Two implementations agreed on three wrong answers
+
+- **What was wrong:** comparisons crashed on dates like 0050-01-01 (JavaScript reads those years as
+  1950, since M1.5's alignment), filtering by a merchant that only has transfers always showed
+  nothing, and a text filter made only of accents matched every transaction.
+- **How it was caught:** `/code-review`. The 800-spec property test passed, because all three
+  faults were in definitions the compiler and the reference engine share, and the random specs
+  never produced such inputs.
+- **Fix:** the schema bounds dates to 1900–2199 and refuses text that folds to nothing; naming a
+  transfer merchant asks for transfers. Each has its own test.
+- **Lesson:** comparing two implementations says nothing about what they share. Keep that part
+  small and test it directly, with odd inputs.
+
 ### 2026-12-16 · M1.6 · A dropped connection in use would have crashed the function
 
 - **What was wrong:** M1.1 gave the pool an error listener and called lost connections handled.

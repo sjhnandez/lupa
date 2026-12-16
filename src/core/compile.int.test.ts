@@ -181,7 +181,12 @@ describe('hand-made rows', () => {
     row(5, { descriptor: '50X OFFXSALE', categoryId: 'clothing', amountMinor: -5001 }),
     row(6, { descriptor: 'BACK\\SLASH', categoryId: 'clothing', amountMinor: -1 }),
     // A transfer, a refund, and rows on the first and last days of the window and just outside.
-    row(7, { kind: 'transfer', categoryId: 'card_payment', amountMinor: -70000 }),
+    row(7, {
+      kind: 'transfer',
+      categoryId: 'card_payment',
+      merchantId: 'us_card_payment',
+      amountMinor: -70000,
+    }),
     row(8, { kind: 'refund', categoryId: 'refunds', amountMinor: 4000 }),
     row(9, { id: 'txn_us_20250616_01', postedOn: '2025-06-16', amountMinor: -7 }),
     row(10, { id: 'txn_us_20250615_01', postedOn: '2025-06-15', amountMinor: -9 }),
@@ -252,6 +257,7 @@ describe('hand-made rows', () => {
     expect(await idsFor({ includeTransfers: true })).toContain(transfer);
     expect(await idsFor({ kinds: ['transfer'] })).toEqual([transfer]);
     expect(await idsFor({ categories: { include: ['transfers'] } })).toEqual([transfer]);
+    expect(await idsFor({ merchants: { include: ['us_card_payment'] } })).toEqual([transfer]);
   });
 
   it('covers exactly the days with data', async () => {

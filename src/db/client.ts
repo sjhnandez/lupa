@@ -12,15 +12,17 @@ export type Db = NodePgDatabase<typeof schema>;
  *
  * - an idle connection: the pool emits 'error', drops the client and opens a new one later;
  * - one in use: the pool isn't listening then, so the client emits 'error' itself. The running
- *   query already rejects with the reason, so there is nothing more to do.
+ *   query rejects, or the next one does, often without the reason, so it is logged here.
  */
 export function createPool(connectionString: string, max: number): pg.Pool {
   const pool = new pg.Pool({ connectionString, max });
   pool.on('error', (error) => {
-    console.error(`Idle database connection lost: ${error.message}`);
+    console.error(`Idle database connection dropped from the pool: ${error.message}`);
   });
   pool.on('connect', (client) => {
-    client.on('error', () => undefined);
+    client.on('error', (error) => {
+      console.error(`Database connection lost: ${error.message}`);
+    });
   });
   return pool;
 }

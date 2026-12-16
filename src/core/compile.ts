@@ -153,7 +153,7 @@ function labelOrder(by: GroupBy, ctx: QueryContext): SQL {
   const named = by === 'account' ? ctx.accounts : ctx.categories;
   const ids = named
     .map((x) => ({ id: x.id, name: sortName(ctx.locale === 'es' ? x.nameEs : x.nameEn) }))
-    .sort((a, b) => (a.name < b.name ? -1 : 1))
+    .sort((a, b) => (a.name === b.name ? (a.id < b.id ? -1 : 1) : a.name < b.name ? -1 : 1))
     .map((x) => x.id);
   return sql`array_position(${array(ids)}::text[], key)`;
 }

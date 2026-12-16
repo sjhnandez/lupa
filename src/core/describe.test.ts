@@ -433,8 +433,8 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
       filters: { direction: 'out' },
       view: { kind: 'breakdown', metric: 'sum', by: 'weekday' },
     },
-    'Spending by day of the week across all dates.',
-    'Gastos por día de la semana en todas las fechas.',
+    'Spending by day of the week across all dates, in weekday order.',
+    'Gastos por día de la semana en todas las fechas, en el orden de la semana.',
   ],
   [
     'transactions newest first, limited',

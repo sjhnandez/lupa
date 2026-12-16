@@ -69,8 +69,8 @@ provably the same query in both.
   starts before it: "last year" is only partly covered by a 548-day window, so a year-over-year
   comparison must say so.
 - **Transfers** are left out unless the spec asks for them: with `includeTransfers`, or by naming
-  them as a kind or a category. Otherwise choosing the Transfers category would always show
-  nothing.
+  them as a kind, a category or a merchant that only has transfers. Otherwise choosing the
+  Transfers category would always show nothing.
 - **Measures:** averages round to a whole minor unit, so both sides rank ties the same way. With no
   transactions, the sum and the count are 0, but there is no average or maximum (null).
 - **Groups:** largest first, 10 by default, then one "Other" group measured over its own

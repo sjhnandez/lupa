@@ -1,3 +1,4 @@
+import { groupSort } from './query.ts';
 import type { Filters, Kind, Metric, Period, QuerySpec, View, Weekday } from './spec.ts';
 
 /**
@@ -543,8 +544,9 @@ function tail(view: View, n: Noun, locale: Locale): string | null {
     return view.sort?.dir === 'asc' ? p.oldest(view.limit, n) : p.newest(view.limit, n);
   }
   if (view.kind === 'breakdown') {
-    if (view.by === 'weekday' && view.sort === 'label') return p.weekOrder(view.limit);
-    return p.groupOrder(view.sort ?? 'value_desc', view.limit);
+    const sort = groupSort(view);
+    if (view.by === 'weekday' && sort === 'label') return p.weekOrder(view.limit);
+    return p.groupOrder(sort, view.limit);
   }
   return null;
 }

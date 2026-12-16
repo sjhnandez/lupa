@@ -35,6 +35,7 @@ const byText: Compare<string> = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const size = (row: Row) => Math.abs(row.amountMinor);
 const within = (range: DateRange | null, row: Row) =>
   range !== null && range.from <= row.postedOn && row.postedOn <= range.to;
+const merchantName = (ctx: QueryContext, id: string) => ctx.merchants.get(id)?.sortName ?? '';
 const dayOfWeek = (date: string) => WEEKDAYS[(weekday(date) + 6) % 7] ?? 'mon';
 
 function aggregate(rows: readonly Row[]): Aggregate {
@@ -82,7 +83,7 @@ function list(
     date: (a, b) => sign * -newest(a, b),
     amount: (a, b) => sign * (size(a) - size(b)) || newest(a, b),
     merchant: (a, b) =>
-      sign * byText(ctx.merchantSortName(a.merchantId), ctx.merchantSortName(b.merchantId)) ||
+      sign * byText(merchantName(ctx, a.merchantId), merchantName(ctx, b.merchantId)) ||
       newest(a, b),
   };
   const { offset, size: length } = pageBounds(view.limit, page);
@@ -128,7 +129,7 @@ function byLabel(by: GroupBy, ctx: QueryContext): Compare<string> {
     return (a, b) => week.indexOf(a) - week.indexOf(b);
   }
   if (by === 'merchant') {
-    return (a, b) => byText(ctx.merchantSortName(a), ctx.merchantSortName(b));
+    return (a, b) => byText(merchantName(ctx, a), merchantName(ctx, b));
   }
   const named = by === 'account' ? ctx.accounts : ctx.categories;
   const names = new Map(

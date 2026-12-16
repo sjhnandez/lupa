@@ -70,6 +70,14 @@ describe('comparedRanges', () => {
     });
   });
 
+  it('is in progress when the spec has no period and the other period contains today', () => {
+    const thisMonth: Period = { type: 'relative', unit: 'month', offset: 0, toDate: true };
+    expect(comparedRanges(undefined, thisMonth, ctx)).toMatchObject({
+      comparison: { from: '2026-12-01', to: '2026-12-15' },
+      inProgress: true,
+    });
+  });
+
   it('has no ranges on the first day of the period in progress', () => {
     const first = queryContext('us', '2027-01-01', 'en');
     expect(comparedRanges(thisYear, lastYear, first)).toMatchObject({
@@ -89,6 +97,9 @@ describe('transfersIncluded (plan 5)', () => {
     ['the parent category', { categories: { include: ['transfers'] } }, true],
     ['a child category', { categories: { include: ['food', 'card_payment'] } }, true],
     ['other categories', { categories: { include: ['food'] } }, false],
+    ['a merchant that only has transfers', { merchants: { include: ['us_card_payment'] } }, true],
+    ['other merchants', { merchants: { include: ['us_heb'] } }, false],
+    ['such a merchant excluded', { merchants: { exclude: ['us_card_payment'] } }, false],
     ['the category excluded', { categories: { exclude: ['transfers'] } }, false],
   ])('%s', (_, filters, included) => {
     expect(transfersIncluded(filters, ctx)).toBe(included);
@@ -158,5 +169,6 @@ describe('views', () => {
     expect(pageBounds(10, 0)).toEqual({ offset: 0, size: 10 });
     expect(pageBounds(60, 1)).toEqual({ offset: 50, size: 10 });
     expect(pageBounds(60, 2)).toEqual({ offset: 100, size: 0 });
+    for (const page of [-1, 0.5, NaN, 1e20]) expect(() => pageBounds(10, page)).toThrow(RangeError);
   });
 });

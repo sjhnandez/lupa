@@ -370,6 +370,16 @@ describe.each(DATASET_IDS)('the trip city of %s', (datasetId) => {
   });
 });
 
+describe('descriptors', () => {
+  it('are printable ASCII on every kind of row, which text search relies on', () => {
+    for (const id of DATASET_IDS) {
+      const rows = generateRange(id, '2025-06-16', '2026-12-15');
+      expect(new Set(rows.map((r) => r.kind)).size).toBe(6);
+      expect(rows.filter((r) => !/^[\x20-\x7e]+$/.test(r.descriptor))).toEqual([]);
+    }
+  });
+});
+
 describe('GENERATOR_VERSION', () => {
   // Stored days carry the version that generated them (M1.3). If this fingerprint changes,
   // the output changed: bump GENERATOR_VERSION and update both values here.
