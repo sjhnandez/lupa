@@ -49,7 +49,7 @@ describe('checkAuthorship', () => {
       git('tag', 'ai-handover');
     });
 
-    it("passes Sebastian's commits to src/ai/ and Claude's commits elsewhere", () => {
+    it("passes the maintainer's commits to src/ai/ and Claude's commits elsewhere", () => {
       commit('src/ai/parse.ts', 'feat: parse questions');
       commit('src/core/spec.ts', `feat: add the spec\n\n${CLAUDE}`);
       expect(checkAuthorship({ cwd: repo, head: 'HEAD' })).toEqual({

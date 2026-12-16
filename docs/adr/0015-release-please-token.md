@@ -16,7 +16,7 @@ runs only after a maintainer approves it.
 
 ## Decision
 
-`release.yml` gives release-please a fine-grained personal access token from Sebastian's
+`release.yml` gives release-please a fine-grained personal access token from the maintainer's
 account, stored as the Actions secret `LUPA_PROGRAMMATIC_TOKEN`:
 
 - **Repository access:** only `sjhnandez/lupa`.
@@ -24,7 +24,7 @@ account, stored as the Actions secret `LUPA_PROGRAMMATIC_TOKEN`:
   (release-please labels its pull requests); Metadata read is added automatically.
 - **Expiry:** a year at most, with a reminder to rotate it (the runbook, M5, covers rotation).
 
-Pull requests and pushes made with it count as Sebastian's, so `ci.yml` runs on them through the
+Pull requests and pushes made with it count as the maintainer's, so `ci.yml` runs on them through the
 normal `pull_request` event and the required checks can pass. Until the secret exists, the
 workflow falls back to the workflow token, and each release pull request then needs its held CI
 run approved by hand. The dispatch step is gone, and `ci.yml` keeps `workflow_dispatch` only for
@@ -37,7 +37,7 @@ manual runs.
 - There is now a long-lived secret. It can only reach this repository's contents, pull requests
   and issues; only `release.yml` uses it, which runs on pushes to `main`, never on pull requests,
   so code from a pull request can't read it.
-- Release pull requests and their commits appear as Sebastian's.
+- Release pull requests and their commits appear as the maintainer's.
 
 ## Alternatives considered
 

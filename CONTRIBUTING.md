@@ -1,6 +1,6 @@
 # Contributing
 
-Lupa is a portfolio project with one maintainer, Sebastian Hernandez, and one build agent,
+Lupa is a portfolio project with one maintainer and one build agent,
 Claude Code. Issues and suggestions are welcome; pull requests from others are read but may
 not be merged, because the project's point is to show how it was built.
 
@@ -13,11 +13,11 @@ The plan in [docs/plan.md](docs/plan.md) is the source of truth. Each task:
 3. ships its tests and docs in the same pull request, with every user-facing string in English
    and Spanish;
 4. passes `pnpm check` locally and every CI job;
-5. is reviewed and squash-merged by Sebastian.
+5. is reviewed and squash-merged by the maintainer.
 
 ## Rules that are enforced
 
-- **`src/ai/` is written by Sebastian only.** Claude Code can read and review it but not change
+- **`src/ai/` is written by the maintainer only.** Claude Code can read and review it but not change
   it; the `authorship` CI job fails any pull request that touches `src/ai/` with a commit
   co-authored by Claude ([ADR 0010](docs/adr/0010-authorship-boundary-and-model-selection.md)).
 - **Conventional Commits**, checked by commitlint on every commit (`feat:`, `fix:`, `docs:`,

@@ -29,7 +29,7 @@ filters, table and charts update.
 ## Who wrote what
 
 Claude Code generated the app, the data, the tests, CI/CD and these docs, working under
-[CLAUDE.md](CLAUDE.md), and Sebastian reviewed and merged every pull request. Sebastian wrote the
+[CLAUDE.md](CLAUDE.md), and the maintainer reviewed and merged every pull request. The maintainer wrote the
 AI module in [`src/ai/`](src/ai) by hand. That boundary is enforced, not just promised: Claude
 Code's permissions and a hook block it from writing there, and the `authorship` CI job fails any
 pull request that touches `src/ai/` with a commit co-authored by Claude
@@ -44,7 +44,7 @@ flowchart LR
   U[Browser] -->|spec in URL| Q[/api/query/]
   U -->|question| A[/api/ask/]
   A --> G[Guards: examples, cache, bot check, limits, budget]
-  G --> M[src/ai: Sebastian's module]
+  G --> M[src/ai: the maintainer's module]
   M -->|Claude API| C[(Anthropic)]
   A --> V[Validate spec] --> U
   Q --> X[Compile spec to SQL] --> P[(Postgres, read-only role)]
@@ -97,6 +97,6 @@ From M1 on, `pnpm db:up` starts the local Postgres the app reads from.
 ## Roadmap and license
 
 After v1: CSV export and saved views, follow-up questions, embedding-based merchant search and a
-third currency. [MIT](LICENSE) © 2026 Sebastian Hernandez.
+third currency. [MIT](LICENSE) © 2026 the Lupa authors.
 
 Merchant names appear only to make the data realistic; Lupa has no affiliation with them.

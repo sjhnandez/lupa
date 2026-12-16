@@ -1,5 +1,5 @@
 /**
- * The AI contract (plan 7.9): the boundary between the app and Sebastian's module in src/ai/.
+ * The AI contract (plan 7.9): the boundary between the app and the maintainer's module in src/ai/.
  *
  * QuerySpec is the real type from src/core/spec.ts (M1.4). CatalogContext, MerchantMatch and
  * Facts are still placeholders until merchant search (M1.8) and buildFacts (M1.7); M3 adds the

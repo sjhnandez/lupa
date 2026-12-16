@@ -56,7 +56,7 @@ Node 24. The region is `iad1`, next to Neon's us-east-1.
 
 **Hosting as set up on 2026-12-13 (M0 step 10).**
 
-- Vercel project `lupa` in Sebastian's Hobby team, connected to `sjhnandez/lupa` through the
+- Vercel project `lupa` in the maintainer's Hobby team, connected to `sjhnandez/lupa` through the
   Vercel GitHub App (selected repositories only), production branch `main`. Node.js pinned to
   24.x in the project settings as well as in `engines`; functions in `iad1`; Fluid compute on.
   Vercel Authentication protects every deployment except custom domains, so previews need a
@@ -67,7 +67,7 @@ Node 24. The region is `iad1`, next to Neon's us-east-1.
   `AI_ENABLED=true`, and Cloudflare's always-pass Turnstile test keys (production gets the real
   widget at M6). `IP_HASH_SECRET` and `CRON_SECRET` are random 32-byte values, different per
   environment, stored as sensitive variables and never printed. `ANTHROPIC_API_KEY` is
-  Sebastian's to enter.
+  the maintainer's to enter.
 - Neon through the Vercel Marketplace: store `neon-lupa` in AWS us-east-1 with a database branch
   per preview. It provides `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (plus the same credential as
   `PG*` and `POSTGRES_*`). The integration also enabled Neon Auth, the Data API, an AI gateway

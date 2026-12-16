@@ -6,9 +6,9 @@
 
 ## Context
 
-Plan 11.6 asked Sebastian to write an explain-back on every pull request: two or three lines, in
-his own words, on what the change does and why, as evidence that each generated change was
-understood. After M0, Sebastian decided it isn't needed.
+Plan 11.6 asked the maintainer to write an explain-back on every pull request: two or three lines, in
+their own words, on what the change does and why, as evidence that each generated change was
+understood. After M0, the maintainer decided it isn't needed.
 
 ## Decision
 
@@ -17,11 +17,11 @@ merged. The pull request template has no explain-back section; CLAUDE.md, CONTRI
 plan sections 0.3, 2 and 11.6 no longer ask for one.
 
 Review stays: every pull request still gets `/code-review` with its findings posted and
-answered, Sebastian's review (with his check of the Spanish), and his squash merge.
+answered, the maintainer's review (with a check of the Spanish), and the squash merge.
 
 ## Consequences
 
-- One less step per pull request for Sebastian.
+- One less step per pull request for the maintainer.
 - The evidence that changes were reviewed is the review itself: `/code-review` findings and
   replies on each pull request, the AI log, and the merge.
 

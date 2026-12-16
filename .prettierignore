@@ -13,5 +13,5 @@ reports/
 e2e/visual/baselines/
 .claude/worktrees/
 
-# The plan is Sebastian's document; keep its formatting exactly as written.
+# The plan is the maintainer's document; keep its formatting exactly as written.
 docs/plan.md

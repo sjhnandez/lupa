@@ -1,8 +1,8 @@
 # Lupa: build plan (v1)
 
-Written 2026-12-12 for two readers: the Claude Code session that builds Lupa, and Sebastian
-Hernandez, who owns it. Every decision is made here. The only part this plan does not design is
-the AI module in `src/ai/`, which Sebastian writes himself (section 8).
+Written 2026-12-12 for two readers: the Claude Code session that builds Lupa, and the maintainer,
+who owns it. Every decision is made here. The only part this plan does not design is
+the AI module in `src/ai/`, which the maintainer writes by hand (section 8).
 
 ## 0. How to use this plan
 
@@ -11,7 +11,7 @@ the AI module in `src/ai/`, which Sebastian writes himself (section 8).
 - **The build session** generates everything else: code, data, tests, CI/CD, infrastructure
   configuration, documentation, and the GitHub issues and pull requests. It reads the AI module and
   reviews it, but never writes it.
-- **Sebastian** writes `src/ai/`, does the steps only a person can do (0.3), and reviews and merges
+- **The maintainer** writes `src/ai/`, does the steps only a person can do (0.3), and reviews and merges
   every pull request.
 - **When something here proves wrong** (a library can't do what a section says, a service limit
   changed), the session picks the closest option that keeps the section's intent, records it in an
@@ -27,7 +27,7 @@ These are repeated in CLAUDE.md during M0.
 2. Never call the Claude API. Run the app, tests and evals with `AI_IMPL=fake`.
 3. Never read, print or copy `.env*` files or any secret value.
 4. Every change ships with its tests and its docs in the same pull request.
-5. One task per pull request, using Conventional Commits. Never merge: Sebastian merges.
+5. One task per pull request, using Conventional Commits. Never merge: the maintainer merges.
 6. Before calling anything done, run `pnpm check`, which runs every local gate.
 7. Write every user-facing string in English and Spanish at the same time.
 8. Before any chart code, invoke the dataviz skill and follow it. Run its palette validator.
@@ -35,7 +35,7 @@ These are repeated in CLAUDE.md during M0.
    skill so the notes match the current API.
 10. Ask for sign-off only at the points listed in 0.4.
 
-### 0.3 Steps only Sebastian can do
+### 0.3 Steps only the maintainer can do
 
 None of these involve a design choice; the plan already fixes every value.
 
@@ -58,7 +58,7 @@ Each is a yes or no; none is a design choice.
 
 - **M0:** create the public GitHub repository `sjhnandez/lupa` and push to it. After this yes, pushing
   branches and opening issues and pull requests in that repository needs no further sign-off.
-- **M6:** Sebastian applying the DNS and Turnstile Terraform change.
+- **M6:** the maintainer applying the DNS and Turnstile Terraform change.
 
 ### 0.5 The machine
 
@@ -68,12 +68,12 @@ As found on 2026-12-12:
   is already installed in `~/.local/bin`, with Node 24.24, pnpm 12.29 and gitleaks 8.30. This
   project's `mise.toml` pins those tools, so no install or sign-off is needed.
 - **Playwright:** the system libraries and the Chromium, Firefox and WebKit browsers are already
-  installed. Only if Playwright reports missing libraries, ask Sebastian to run
+  installed. Only if Playwright reports missing libraries, ask the maintainer to run
   `sudo env "PATH=$PATH" pnpm exec playwright install-deps`.
 - **Docker:** 29 works without sudo. Use it for Postgres locally and for Testcontainers.
 - **GitHub CLI:** `gh` 2.45 is signed in as `sjhnandez`, and git pushes over SSH.
 - **Git identity:** none is set globally. Set it per repository:
-  `git config user.name "Sebastian Hernandez"` and
+  `git config user.name "<the maintainer's name>"` and
   `git config user.email "64328593+sjhnandez@users.noreply.github.com"` (GitHub's no-reply
   address).
 - **API keys:**
@@ -82,7 +82,7 @@ As found on 2026-12-12:
     machine. Claude Code would pick up either one.
   - `.env.local` sets `AI_IMPL=fake`. Real mode runs only when a command line sets `AI_IMPL=real`.
 - **Domain:** `superseb.xyz` is on Cloudflare, and its records are managed with Terraform (Cloudflare
-  provider 5.x). Sebastian's other sites live there.
+  provider 5.x). The maintainer's other sites live there.
 
 ## 1. Summary
 
@@ -99,7 +99,7 @@ ask a question in English or Spanish, such as "restaurants over $30 since August
 - **Explain:** a button streams a one- or two-sentence summary. Every number in it is checked against
   the data before it stays on screen.
 
-It is a portfolio project. Claude Code builds the app around a typed contract, Sebastian writes the
+It is a portfolio project. Claude Code builds the app around a typed contract, the maintainer writes the
 AI module by hand, and an eval suite measures that module on three models. The public /evals page
 shows the results.
 
@@ -118,7 +118,7 @@ shows the results.
 - **Frontend craft:** an accessible data table, filters, charts with table views, English and
   Spanish, light and dark themes, responsive and fast.
 - **AI-assisted development with judgment:**
-  - an enforced line between generated code and Sebastian's code;
+  - an enforced line between generated code and the maintainer's code;
   - every pull request reviewed;
   - an AI log of mistakes and how they were caught.
 - **Cost:** hosting USD 0; Claude API spend in production at most USD 5 a month.
@@ -155,8 +155,8 @@ shows the results.
 | Testing | Vitest, fast-check, Testcontainers, Testing Library, Storybook (a11y and Vitest addons), Playwright with axe, Lighthouse CI, a bundle budget, StrykerJS | Each layer catches a different kind of bug (10.1) |
 | CI | GitHub Actions pinned by commit SHA; Dependabot; CodeQL; gitleaks; OpenSSF Scorecard | Supply-chain hygiene a reviewer can see |
 | Commits | Conventional Commits (commitlint through lefthook), squash merges, release-please, MIT license | Readable history and changelog |
-| Commit identity | Sebastian Hernandez with the GitHub no-reply address; Claude's commits carry the co-author trailer | The email stays private; authorship stays visible |
-| Authorship | `src/ai/` belongs to Sebastian: permission rules, a hook, a CI check and the `ai-handover` tag (11.7) | Makes the README's "who wrote what" verifiable |
+| Commit identity | The maintainer's name with the GitHub no-reply address; Claude's commits carry the co-author trailer | The email stays private; authorship stays visible |
+| Authorship | `src/ai/` belongs to the maintainer: permission rules, a hook, a CI check and the `ai-handover` tag (11.7) | Makes the README's "who wrote what" verifiable |
 | Production model | Chosen by a written rule from the latest eval report (9.6) | No guesswork; cost and latency count |
 | API keys | Console workspace `lupa-prod` (USD 5/month) for production; `lupa-dev` (USD 25/month) for local work, previews and evals | A runaway eval can't spend the demo's money |
 | Error tracking | None beyond Vercel logs and `ai_requests` | One less account; traffic is small |
@@ -325,7 +325,7 @@ English.
 ## 5. Interpretation rules
 
 These rules define what a question means. They are product semantics, not prompt text, though
-Sebastian's prompt may use them. The eval expectations follow them exactly. M1 writes the full
+the maintainer's prompt may use them. The eval expectations follow them exactly. M1 writes the full
 version, with examples, in docs/interpretation-rules.md.
 
 **Periods** (in the dataset's time zone; "today" is the dataset's local date; data runs through
@@ -534,7 +534,7 @@ flowchart LR
   U -->|spec| E[/api/explain SSE/]
   A --> G[Guards: examples, cache, Turnstile, limits, budget]
   E --> G
-  G --> M[src/ai — Sebastian's module]
+  G --> M[src/ai — the maintainer's module]
   M -->|Claude API| C[(Anthropic)]
   M -->|findMerchants tool| S[Merchant search]
   A --> V[Validate spec]
@@ -558,7 +558,7 @@ lupa/
     db/                      schema.ts, client.ts, migrations/
     server/                  turnstile, rate-limit, budget, cache, examples, log, ai-registry
     ai-contract/             types, schemas, errors, fake, contract tests
-    ai/                      Sebastian's module (index.ts exports createAi)
+    ai/                      the maintainer's module (index.ts exports createAi)
     components/              ui/ (shadcn), explorer/, ask/, charts/, layout/
     i18n/                    routing, request config
     styles/                  tokens.css
@@ -738,7 +738,7 @@ periods, the change against the previous equivalent period.
 
 ### 7.9 The AI contract
 
-`src/ai-contract/` is the session's code and is the boundary. Sebastian's `src/ai/index.ts`
+`src/ai-contract/` is the session's code and is the boundary. The maintainer's `src/ai/index.ts`
 implements it.
 
 ```ts
@@ -912,7 +912,7 @@ two periods apart without relying on color.
 - **Logo:** a lens with three rising bars inside and a handle at 45°, as SVG. The favicon and the
   Open Graph image come from it; the OG image is generated with next/og.
 
-## 8. The AI module (Sebastian's part)
+## 8. The AI module (the maintainer's part)
 
 ### 8.1 Scope
 
@@ -926,7 +926,7 @@ two periods apart without relying on color.
 - the trace;
 - the module's own unit tests.
 
-How the module is built is Sebastian's to design. What it must do is fixed by the contract (7.9),
+How the module is built is the maintainer's to design. What it must do is fixed by the contract (7.9),
 the interpretation rules (5) and the targets below. Everything it calls (merchant search, facts,
 validators) and everything that calls it (routes, guards, evals) is the session's code.
 
@@ -995,8 +995,8 @@ These are the things a reviewer will look for. They are targets, not a design.
   - run the fake-mode tests.
 - **The session will not:** edit `src/ai/`, call the API, or write prompt text into issues meant to
   be pasted.
-- **Sebastian commits `src/ai/` by hand,** with no co-author trailer. Pull requests that touch
-  `src/ai/` contain only his commits (11.7).
+- **The maintainer commits `src/ai/` by hand,** with no co-author trailer. Pull requests that touch
+  `src/ai/` contain only the maintainer's commits (11.7).
 
 ### 8.6 Order of work
 
@@ -1116,7 +1116,7 @@ pnpm eval --suite parse|explain|all --impl fake|real --models claude-haiku-5-5,c
 |---|---|---|---|
 | Every PR (CI) | Fake oracle (must score 100%) and mutant fakes (each must be caught) | None | USD 0 |
 | PR labelled `evals` | Dev smoke: 20 cases, 1 run, recommended model | `ANTHROPIC_API_KEY_EVALS` | USD 0.10 |
-| By hand (Sebastian, or the workflow) | Full sweep: both suites, 3 models, 3 runs | lupa-dev | USD 8–10 |
+| By hand (the maintainer or the workflow) | Full sweep: both suites, 3 models, 3 runs | lupa-dev | USD 8–10 |
 | Monthly, on the 1st | Test split, recommended model, 3 runs, cap USD 2 | `ANTHROPIC_API_KEY_EVALS` | USD 1 |
 
 The test split is for the launch report and the monthly check only. It is in the repository, so
@@ -1155,7 +1155,7 @@ working on hardening and docs.
 | Static | TypeScript strict, ESLint (typescript-eslint strict, jsx-a11y, react-hooks), Prettier, i18n key check | Types, accessibility lint, formatting, missing strings | Pre-commit and CI |
 | Unit | Vitest, fast-check | Generator invariants and determinism, period rules, spec validation, compiler SQL snapshots, reference engine, facts, formatting, numbers backstop, pricing, budget math, rate windows, cache keys, contrast tokens | CI, every push |
 | Integration | Vitest and Testcontainers (Postgres 17 with pg_trgm) | Migrations, roles and the reader role's limits, materialization (idempotent, concurrent), SQL against the reference engine on ≥ 500 random specs, merchant search ranking, budget under 20 parallel requests, rate limits, route handlers with the fake | CI, every push |
-| Contract | Vitest | Any `AiModule`: schemas, limits, abort, event order | Fake in CI; `--real` by Sebastian |
+| Contract | Vitest | Any `AiModule`: schemas, limits, abort, event order | Fake in CI; `--real` by the maintainer |
 | Component | Testing Library; Storybook with the a11y and Vitest addons | Every component and every state in 4.6, charts and their table views, keyboard behaviour | CI, every push |
 | End to end | Playwright (Chromium, Firefox, WebKit, Pixel 7, iPhone 15) with axe; fake AI; fixed `LUPA_TODAY=2026-11-18` | Examples, typed questions, clarify, unsupported, errors, Explain with Stop, manual filters, share links, locale, dataset and theme switches, a keyboard-only journey | CI, every PR |
 | Visual | Playwright screenshots inside the official Playwright Docker image | Explorer views, both themes, both locales, mobile | CI, every PR |
@@ -1266,7 +1266,7 @@ working on hardening and docs.
 | `AI_IMPL` | All | `fake` or `real`; production must be `real` |
 | `AI_ENABLED` | Production, preview | Kill switch; `true` to allow live calls. Stays `false` in production until the launch checklist |
 | `AI_MODEL_PARSE`, `AI_MODEL_EXPLAIN` | Production, preview | From the report's recommendation; `claude-opus-5-5` until the first report |
-| `ANTHROPIC_API_KEY` | Production (`lupa-prod-vercel`), preview (`lupa-dev-vercel`), `.env.local` (`lupa-dev-local`) | Entered by Sebastian; passed to `createAi` |
+| `ANTHROPIC_API_KEY` | Production (`lupa-prod-vercel`), preview (`lupa-dev-vercel`), `.env.local` (`lupa-dev-local`) | Entered by the maintainer; passed to `createAi` |
 | `ANTHROPIC_API_KEY_EVALS` | GitHub secret (lupa-dev-ci) | Eval workflows only |
 | `AI_BUDGET_MONTHLY_USD`, `AI_BUDGET_DAILY_USD` | Production | 5 and 0.50 |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | All (test keys outside production) | |
@@ -1354,8 +1354,8 @@ working on hardening and docs.
    worktrees.
 3. Tests, `pnpm check`, and docs updated.
 4. `/code-review`, with its findings posted to the PR, and fixes for the ones that hold up.
-5. Sebastian's review. Spanish strings get his native-speaker check.
-6. Squash merge by Sebastian. (The explain-back step was dropped on 2026-12-13; ADR 0014.)
+5. The maintainer's review. Spanish strings get a native-speaker check.
+6. Squash merge by the maintainer. (The explain-back step was dropped on 2026-12-13; ADR 0014.)
 
 The **AI log** (docs/ai-log.md) records every substantive mistake the AI made: what was wrong, how
 it was caught (a test, review or eval), the fix, and the lesson.
@@ -1378,7 +1378,7 @@ it was caught (a test, review or eval), the fix, and the lesson.
 - Screenshots in both themes and both languages.
 - What it does, and the architecture diagram.
 - "Who wrote what": Claude Code generated the app, data, tests, CI/CD and docs under CLAUDE.md, and
-  Sebastian reviewed every PR. Sebastian wrote `src/ai/` by hand, enforced as described in 11.7.
+  the maintainer reviewed every PR. The maintainer wrote `src/ai/` by hand, enforced as described in 11.7.
 - The eval table from `latest.json`, with a link to /evals.
 - The stack, with reasons, and the ADRs.
 - A quick start that works without an API key (fake mode), the scripts, and the testing overview.
@@ -1389,7 +1389,7 @@ it was caught (a test, review or eval), the fix, and the lesson.
 - architecture.md, with the sequence diagram below;
 - interpretation-rules.md;
 - data.md (generator rules and invariants);
-- ai-contract.md (for Sebastian: the contract, context, rules, errors, how to run the contract tests
+- ai-contract.md (for the maintainer: the contract, context, rules, errors, how to run the contract tests
   and evals, a checklist, and the API notes from 8.4);
 - evals.md (method, how to run, how to add cases, and the test-split discipline);
 - testing.md;
@@ -1438,7 +1438,7 @@ sequenceDiagram
 
 ## 13. Milestones and schedule
 
-Hours are elapsed session time, including Sebastian's reviews; his own work is listed separately.
+Hours are elapsed session time, including the maintainer's reviews; the maintainer's own work is listed separately.
 
 ### M0 Foundations (4–6 h)
 
@@ -1472,12 +1472,12 @@ Hours are elapsed session time, including Sebastian's reviews; his own work is l
 9. Add the CI workflows with every gate running on the skeleton, plus Dependabot, CodeQL, Scorecard
    and release-please.
 10. Vercel:
-    - link the project after Sebastian's login;
+    - link the project after the maintainer's login;
     - set the region, Node 24, the build command and the cron;
     - set the non-secret variables;
     - check that the Neon integration created the variables.
 
-   Sebastian enters the secrets.
+   The maintainer enters the secrets.
 
 **Done when:** a PR gets a Vercel preview, every CI job runs and passes, branch protection is on, and
 the issues exist.
@@ -1515,7 +1515,7 @@ meets 300 ms p95 locally for every view kind, and the docs are merged.
 8. Visual baselines; Lighthouse and bundle targets met.
 
 **Done when:** every 4.5 element works in both languages and both themes, every journey and axe check
-passes in every browser, the performance budgets hold, and Sebastian has reviewed the Spanish.
+passes in every browser, the performance budgets hold, and the maintainer has reviewed the Spanish.
 
 ### M3 AI contract, fake and ask experience (5–6 h)
 
@@ -1553,7 +1553,7 @@ passes the contract tests, and docs/ai-contract.md is merged.
 
 **Done when:** the fake oracle scores 100%, every mutant is caught, and the page renders.
 
-### Sebastian's track (8–12 h, from `ai-handover`)
+### The maintainer's track (8–12 h, from `ai-handover`)
 
 S1, S2 and S3 (section 8), then the full eval sweep, the report, the model variables, and the
 recorded examples.
@@ -1565,7 +1565,7 @@ recorded examples.
    limits and the budget, and the dependency audit.
 3. A performance pass.
 4. Mutation testing at ≥ 70%.
-5. An accessibility audit with the subagent. The screen-reader script, and Sebastian's pass logged in
+5. An accessibility audit with the subagent. The screen-reader script, and the maintainer's pass logged in
    docs/qa/.
 6. docs/runbook.md.
 
@@ -1576,13 +1576,13 @@ pass is logged.
 
 1. The README in full, the GIF and screenshots (taken with Playwright against the real module's
    recorded examples), and the About page.
-2. Draft the Terraform snippet for Sebastian's Cloudflare config:
+2. Draft the Terraform snippet for the maintainer's Cloudflare config:
    - a DNS-only `cloudflare_dns_record` CNAME from `lupa` to `cname.vercel-dns.com`;
    - a `cloudflare_turnstile_widget` for `lupa.superseb.xyz` in managed mode.
 
-   Sebastian applies it. The session adds the domain in Vercel and sets the site key; Sebastian enters
+   The maintainer applies it. The session adds the domain in Vercel and sets the site key; the maintainer enters
    the secret.
-3. Sebastian records the examples and sets the model variables.
+3. The maintainer records the examples and sets the model variables.
 4. Work through the launch checklist (16), then let release-please cut 1.0.0.
 5. A PR to the profile site with the case study in English and Spanish.
 
@@ -1590,7 +1590,7 @@ pass is logged.
 
 ### Schedule
 
-| Week of | Session | Sebastian |
+| Week of | Session | Maintainer |
 |---|---|---|
 | 2026-12-14 | M0, M1 | Repository sign-off, accounts and keys, reviews |
 | 2026-12-21 (no work Dec 24–25) | M2 | Reviews, Spanish check |
@@ -1598,7 +1598,7 @@ pass is logged.
 | 2027-01-04 | M5 | S1, S2, S3; screen-reader pass |
 | 2027-01-11 | M6; launch Wednesday 2027-01-13 | Full sweep, examples, domain, secrets |
 
-Totals: session 33–43 h; Sebastian 8–12 h on the AI module plus about 8 h of reviews and setup. The
+Totals: session 33–43 h; the maintainer 8–12 h on the AI module plus about 8 h of reviews and setup. The
 buffer runs to 2027-01-15.
 
 ## 14. Accounts, keys and costs
@@ -1606,10 +1606,10 @@ buffer runs to 2027-01-15.
 | Item | Set up by | Cost |
 |---|---|---|
 | GitHub repository `sjhnandez/lupa` (public) | Session, after the M0 sign-off | USD 0 |
-| Vercel Hobby project `lupa` | Sebastian (account and login), session (configuration) | USD 0 |
-| Neon Free project `lupa` through the Vercel Marketplace | Sebastian | USD 0 |
-| Anthropic Console: `lupa-prod` (limit USD 5/month), `lupa-dev` (limit USD 25/month), four keys | Sebastian | USD 30 prepaid to start; expected spend USD 3–8 a month after launch |
-| Cloudflare Turnstile widget and DNS record (existing Cloudflare account, Terraform) | Session drafts, Sebastian applies | USD 0 |
+| Vercel Hobby project `lupa` | The maintainer (account and login), session (configuration) | USD 0 |
+| Neon Free project `lupa` through the Vercel Marketplace | The maintainer | USD 0 |
+| Anthropic Console: `lupa-prod` (limit USD 5/month), `lupa-dev` (limit USD 25/month), four keys | The maintainer | USD 30 prepaid to start; expected spend USD 3–8 a month after launch |
+| Cloudflare Turnstile widget and DNS record (existing Cloudflare account, Terraform) | Session drafts, the maintainer applies | USD 0 |
 
 ## 15. Risks
 
@@ -1622,7 +1622,7 @@ buffer runs to 2027-01-15.
 | Neon cold starts after 5 idle minutes | First query up to about 1 s slower; the frame is kept while loading; accepted |
 | Hobby cron fires late within its hour | Materialization also runs on request |
 | A library can't meet a spec (charts, CSP with Turnstile, bundle budget) | Closest alternative, recorded in an ADR (0.1) |
-| Spanish wording is off | Sebastian's native check on every PR with strings; the glossary |
+| Spanish wording is off | The maintainer's native check on every PR with strings; the glossary |
 | Real merchant names in synthetic data | Footer disclaimer; no logos; accounts carry no bank name |
 | Flaky end-to-end tests | Fixed `LUPA_TODAY`, deterministic data, the fake; one retry with traces on failure |
 | Vercel or Neon free-plan limits change | Checked at M0 against their pricing pages; recorded in ADR 0001 |
