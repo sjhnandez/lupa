@@ -408,7 +408,7 @@ describe('the facts and the numbers check agree', () => {
       accounts: CATALOGS[id].accounts.map((a) => a.id),
       dates: { from: addDays(TODAY, -600), to: addDays(TODAY, 30) },
       maxAmount: id === 'us' ? 400 : 800_000,
-      filterPercent: 12,
+      filterPercent: 25,
     });
   const anyAnswer = fc
     .constantFrom('us' as const, 'co' as const)
