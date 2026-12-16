@@ -1,6 +1,7 @@
 import { sharedDb } from '@/db/client';
 import { runStatement } from '@/db/run-query';
 import { aiConfig } from '@/server/ai-config';
+import { reasonFor } from '@/server/reason';
 
 /**
  * GET /api/health (plan 7.7): whether the database answers, through the path every data query
@@ -24,7 +25,7 @@ export async function GET(): Promise<Response> {
     await runStatement(sharedDb().$client, { sql: 'select 1', params: [] });
   } catch (error) {
     database = 'unreachable';
-    console.error(`api/health: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`api/health: ${reasonFor(error)}`);
   }
   const ok = database === 'ok';
   const body: Health = {

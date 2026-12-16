@@ -31,14 +31,18 @@ languages must always be in sync, with amounts and dates formatted for the datas
 - **`/api/query` takes two parameters more than plan 7.7's `ds` and `s`:** `locale`, the language
   of the names and labels in the result (default `en`), and `page`, a page of a list, from 0. Both
   are in the URL because the CDN caches by URL.
-- **It answers `{ result, sql }`:** the `QueryResult` of `src/core/result.ts`, with the stat tiles,
-  and the text and parameters of the statement behind the view. `answerQuery`
+- **It answers `{ result, sql, upToDate }`:** the `QueryResult` of `src/core/result.ts`, with the
+  stat tiles, and the text and parameters of the statement behind the view. `answerQuery`
   (`src/server/answer-query.ts`) does the work, so the explorer's first render (M2) and Explain
   (M3) run the same code.
-- **If materializing the missing days fails,** it logs why and answers from the days it has.
+- **If materializing the missing days fails or takes over 4 seconds,** as while another process
+  rebuilds them, it logs why and answers from the days it has. `upToDate` is then false and the
+  answer isn't cached, since the latest days may not be counted. Waiting longer, or twice for a
+  connection, would overrun the route's 15 seconds, and Vercel would answer instead of us.
 - **Errors are `{ error, details? }`** with a status: 400 `invalid_request` (a parameter) or
   `invalid_spec` (the spec), each with the first ten problems as `{ code, path, message }`; 504
-  `query_timeout`; 500 `internal`. The last two say no more than that; the reason is in the log.
+  `query_timeout`; 500 `internal`. The last two say no more than that; the reason is in the log,
+  without the statement and parameters that Drizzle puts in its messages.
 - **Caching:** successes get `public, max-age=0, s-maxage=60`, and an hour for `/api/merchants`,
   whose data changes only with a deployment. Errors get `no-store`. The browser keeps nothing:
   TanStack Query does that (M2).

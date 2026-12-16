@@ -39,7 +39,10 @@ describe('appClock', () => {
     expect(readAt(env)).toEqual(NOW);
   });
 
-  it('refuses a date it cannot read, rather than answering for today', () => {
-    expect(() => appClock({ ...FIXED, LUPA_TODAY: '18/11/2026' })).toThrow('18/11/2026');
-  });
+  it.each(['18/11/2026', '2026-02-31', '2026-11-18T00:00:00Z'])(
+    'refuses %s, rather than answering for another day',
+    (today) => {
+      expect(() => appClock({ ...FIXED, LUPA_TODAY: today })).toThrow(today);
+    },
+  );
 });

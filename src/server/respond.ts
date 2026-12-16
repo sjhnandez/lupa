@@ -1,5 +1,7 @@
 import { QueryTimeoutError } from '@/db/run-query';
 
+import { reasonFor } from './reason';
+
 /**
  * Answers of the read routes (plan 7.7): JSON either way, with a code in `error` when something
  * went wrong. Only successes are cached, by Vercel's CDN and not by the browser; each deployment
@@ -22,6 +24,11 @@ export function cached(body: unknown, seconds: number): Response {
   });
 }
 
+/** An answer that the next request may improve on. */
+export function uncached(body: unknown): Response {
+  return Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
+}
+
 function failure(status: number, body: ErrorBody): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
@@ -41,7 +48,7 @@ export async function answering(route: string, run: () => Promise<Response>): Pr
   try {
     return await run();
   } catch (error) {
-    console.error(`${route} failed: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`${route} failed: ${reasonFor(error)}`);
     return error instanceof QueryTimeoutError
       ? failure(504, { error: 'query_timeout' })
       : failure(500, { error: 'internal' });

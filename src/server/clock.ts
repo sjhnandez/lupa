@@ -11,6 +11,9 @@ export function appClock(env: Env = process.env): Clock {
   const today = env.LUPA_TODAY;
   if (!today || env.LUPA_ALLOW_TODAY_OVERRIDE !== '1' || env.VERCEL) return () => new Date();
   const fixed = new Date(`${today}T12:00:00Z`);
-  if (Number.isNaN(fixed.getTime())) throw new Error(`LUPA_TODAY is not a date: ${today}`);
+  // JavaScript reads 31 February as 3 March.
+  if (Number.isNaN(fixed.getTime()) || fixed.toISOString().slice(0, 10) !== today) {
+    throw new Error(`LUPA_TODAY is not a date: ${today}`);
+  }
   return () => new Date(fixed);
 }

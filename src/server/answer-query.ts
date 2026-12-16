@@ -7,10 +7,14 @@ import { ensureDaysThrottled, localDate, type Clock } from '@/data/materialize';
 import type { PooledDb } from '@/db/client';
 import { runQuery } from '@/db/run-query';
 
+import { reasonFor } from './reason';
+
 export type QueryAnswer = {
   result: QueryResult;
   /** The statement behind the view, for "How this was answered". The tiles have one of their own. */
   sql: { text: string; params: unknown[] };
+  /** False when missing days couldn't be added in time, so the latest ones may not be counted. */
+  upToDate: boolean;
 };
 
 export type QueryRequest = {
@@ -24,6 +28,34 @@ export type QueryRequest = {
 };
 
 /**
+ * How long a question waits for missing days. Adding one takes well under a second, but another
+ * process may hold the lock for a whole rebuild. With 5 seconds to connect and 2 to run, the rest
+ * still fits in the route's 15.
+ */
+export const DAYS_TIMEOUT_MS = 4000;
+
+/** Adds missing days; false, with the reason in the log, if that fails or takes too long. */
+async function bringUpToDate(db: PooledDb, datasetId: DatasetId, clock: Clock): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      ensureDaysThrottled(db, datasetId, clock),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`no answer in ${DAYS_TIMEOUT_MS} ms`));
+        }, DAYS_TIMEOUT_MS);
+      }),
+    ]);
+    return true;
+  } catch (error) {
+    console.error(`Materializing ${datasetId} before a query failed: ${reasonFor(error)}`);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Answers a validated spec from the database (plan 7.1): brings the window up to date, runs the
  * view and the stat tiles side by side as `lupa_reader`, and names the result. /api/query uses it,
  * and so will the explorer's first render (M2) and Explain (M3).
@@ -34,13 +66,8 @@ export async function answerQuery(
   clock: Clock,
 ): Promise<QueryAnswer> {
   const today = localDate(CATALOGS[datasetId].dataset.timeZone, clock());
-  try {
-    await ensureDaysThrottled(db, datasetId, clock);
-  } catch (error) {
-    // The days already there can still answer, at worst without yesterday.
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`Materializing ${datasetId} before a query failed: ${message}`);
-  }
+  // If it fails, the days already there can still answer.
+  const upToDate = await bringUpToDate(db, datasetId, clock);
   const ctx = queryContext(datasetId, today, locale);
   const view = compile(spec, ctx, { page });
   const [result, stats] = await Promise.all([
@@ -50,5 +77,6 @@ export async function answerQuery(
   return {
     result: buildResult(spec, result, stats, locale, describeDataset(datasetId)),
     sql: { text: view.sql, params: view.params },
+    upToDate,
   };
 }

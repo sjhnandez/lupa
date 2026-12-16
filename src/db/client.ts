@@ -8,8 +8,11 @@ export type Db = NodePgDatabase<typeof schema>;
 /** A database with the pool behind it, which `runStatement` takes. Transactions don't have one. */
 export type PooledDb = Db & { $client: pg.Pool };
 
-/** How long to wait for a connection, a free one included. pg's own default is forever. */
-const CONNECT_TIMEOUT_MS = 10_000;
+/**
+ * How long to wait for a connection, whether a new one or a free one in the pool. pg's own default
+ * is forever. Neon takes about a second to wake up.
+ */
+const CONNECT_TIMEOUT_MS = 5000;
 
 /**
  * A node-postgres pool that survives losing a connection, as when Neon scales to zero. Both

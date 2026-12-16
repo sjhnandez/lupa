@@ -1,10 +1,11 @@
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { canonicalJson, encodeSpec } from '@/core/encode';
 import { PAGE_SIZE } from '@/core/query';
 import type { QuerySpec, View } from '@/core/spec';
 import type { DatasetId } from '@/data/catalog';
-import { ensureDaysThrottled } from '@/data/materialize';
+import { ensureDaysThrottled, resetEnsureThrottle } from '@/data/materialize';
 import { createDb, sharedDb } from '@/db/client';
 import { runMigrations } from '@/db/migrate';
 import { seedCatalog } from '@/db/seed';
@@ -88,10 +89,11 @@ describe('GET /api/query', () => {
       return rows[0]?.n;
     };
     expect(await count()).toBe(0);
-    const { result } = await ask('us', spec({ kind: 'total', metric: 'count' }));
+    const { result, upToDate } = await ask('us', spec({ kind: 'total', metric: 'count' }));
     expect(await count()).toBe(548);
     expect(result.days).toMatchObject({ from: '2025-05-19', to: '2026-11-17' });
     expect(result.stats.count).toBeGreaterThan(2000);
+    expect(upToDate).toBe(true);
   });
 
   it.each<[string, View]>([
@@ -201,15 +203,49 @@ describe('GET /api/query', () => {
       vi.mocked(console.error).mockRestore();
     });
 
-    it('still answers from the days it has when materializing fails, and logs why', async () => {
-      const asked = spec({ kind: 'total', metric: 'sum' });
-      vi.mocked(ensureDaysThrottled).mockRejectedValueOnce(new Error('disk full'));
-      expect((await ask('us', asked)).result).toEqual(
-        asJson(answer('us', TODAY, 'en', asked).result),
+    const asked = spec({ kind: 'total', metric: 'sum' });
+    /** Today's answer, marked as maybe incomplete, and kept by no cache. */
+    const expectUnsureAnswer = async (response: Response) => {
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      const body = (await response.json()) as QueryAnswer;
+      expect(body.upToDate).toBe(false);
+      expect(body.result).toEqual(asJson(answer('us', TODAY, 'en', asked).result));
+    };
+
+    it('answers from the days it has when adding the missing ones fails, and logs why', async () => {
+      vi.mocked(ensureDaysThrottled).mockRejectedValueOnce(
+        new DrizzleQueryError(
+          'insert into "transactions" values ($1)',
+          ['x'],
+          new Error('disk full'),
+        ),
       );
+      await expectUnsureAnswer(await call(query, { ds: 'us', s: encodeSpec(asked) }));
       expect(console.error).toHaveBeenCalledExactlyOnceWith(
         'Materializing us before a query failed: disk full',
       );
+    });
+
+    it('answers from the days it has while another process rebuilds them', async () => {
+      const other = createDb(process.env.DATABASE_URL ?? '', { max: 1 });
+      const rebuilding = await other.pool.connect();
+      try {
+        await rebuilding.query(
+          "begin; select pg_advisory_xact_lock(hashtext('lupa:materialize:us'))",
+        );
+        resetEnsureThrottle();
+        await expectUnsureAnswer(await call(query, { ds: 'us', s: encodeSpec(asked) }));
+        expect(console.error).toHaveBeenCalledExactlyOnceWith(
+          'Materializing us before a query failed: no answer in 4000 ms',
+        );
+      } finally {
+        await rebuilding.query('rollback');
+        rebuilding.release();
+        await other.pool.end();
+      }
+      const response = await call(query, { ds: 'us', s: encodeSpec(asked) });
+      expect(((await response.json()) as QueryAnswer).upToDate).toBe(true);
     });
 
     it('answers 504 when Postgres stops the query at the time limit', async () => {

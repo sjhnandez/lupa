@@ -9,7 +9,7 @@ import { routing } from '@/i18n/routing';
 import { answerQuery } from '@/server/answer-query';
 import { appClock } from '@/server/clock';
 import { DatasetParam, readParams } from '@/server/params';
-import { answering, badRequest, cached } from '@/server/respond';
+import { answering, badRequest, cached, uncached } from '@/server/respond';
 
 /**
  * GET /api/query?ds=&s=&locale=&page= (plan 7.7): runs a spec, in the same encoding as the
@@ -57,6 +57,6 @@ export function GET(request: Request): Promise<Response> {
       { datasetId, spec: valid.spec, locale, page },
       appClock(),
     );
-    return cached(answer, CACHE_SECONDS);
+    return answer.upToDate ? cached(answer, CACHE_SECONDS) : uncached(answer);
   });
 }

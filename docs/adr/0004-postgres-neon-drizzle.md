@@ -69,14 +69,14 @@ deployment, and a free tier next to the functions in iad1.
   setting functions (a property test checks it). Integration tests show Postgres cancelling a slow
   query, and refusing writes, second statements and the bookkeeping tables.
 - **Lost connections:** `createPool` listens for errors on idle connections and on those in use.
-  Without both, a connection that Neon drops is an uncaught exception. It waits at most 10 seconds
+  Without both, a connection that Neon drops is an uncaught exception. It waits at most 5 seconds
   for a connection (M1.8); pg's default is to wait forever.
 
 ### As built (M1.8): merchant search
 
 - **`findMerchants`** (`src/db/find-merchants.ts`) is one statement, run as `lupa_reader`. It
   serves `/api/merchants` and will be the AI module's tool (M3). Each match says how it matched:
-  `exact` (its name or an alias), `word` (a word of either starts with the query) or `similar` (a
+  `exact` (its name or an alias, with the words in any order), `word` (a word of either starts with the query) or `similar` (a
   close spelling). That is also the order. Within `word`, named merchants come before the long
   tail.
 - **Close spellings appear only when nothing else matches.** Beside a real match they were noise:

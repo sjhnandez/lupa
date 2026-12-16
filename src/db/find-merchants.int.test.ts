@@ -52,6 +52,10 @@ describe('findMerchants (plan 6.3)', () => {
     expect(rest.map((m) => m.match)).not.toContain('similar');
   });
 
+  it('takes the words of a name in any order', async () => {
+    expect((await find('us', 'eats uber'))[0]).toMatchObject({ name: 'Uber Eats', match: 'exact' });
+  });
+
   it('puts Uber ahead of Uber Eats, and finds Uber Eats by its own name', async () => {
     expect(await find('us', 'uber')).toEqual([
       { id: 'us_uber', name: 'Uber', categoryId: 'ride_hailing', match: 'exact', score: 1 },

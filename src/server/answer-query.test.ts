@@ -11,7 +11,7 @@ vi.mock('@/data/materialize', async (original) => ({
 }));
 vi.mock('@/db/run-query', () => ({ runQuery: mocks.runQuery }));
 
-const { answerQuery } = await import('./answer-query');
+const { answerQuery, DAYS_TIMEOUT_MS } = await import('./answer-query');
 
 // What reaches the database, and when. The answers themselves are checked against the reference
 // engine on a real one, in src/app/api/api.int.test.ts.
@@ -52,6 +52,7 @@ describe('answerQuery', () => {
     );
     const view = (mocks.runQuery.mock.calls as [unknown, CompiledQuery][])[0]?.[1];
     expect(answer.sql).toEqual({ text: view?.sql, params: view?.params });
+    expect(answer.upToDate).toBe(true);
     expect(answer.result.view).toMatchObject({ kind: 'list', page: 2, rows: [] });
     expect(answer.result.days?.label).toContain('nov');
   });
@@ -66,12 +67,42 @@ describe('answerQuery', () => {
       mocks.ensureDaysThrottled.mockRejectedValueOnce(thrown);
       const answer = await answerQuery(db, { datasetId: 'us', spec, locale: 'en' }, clock);
       expect(answer.result.view.kind).toBe('list');
+      expect(answer.upToDate).toBe(false);
       expect(log).toHaveBeenCalledExactlyOnceWith(
         `Materializing us before a query failed: ${text}`,
       );
       log.mockRestore();
     },
   );
+
+  it('stops waiting for the days when another process holds them up', async () => {
+    vi.useFakeTimers();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      mocks.ensureDaysThrottled.mockReturnValueOnce(new Promise(() => undefined));
+      const answer = answerQuery(db, { datasetId: 'us', spec, locale: 'en' }, clock);
+      await vi.advanceTimersByTimeAsync(DAYS_TIMEOUT_MS - 1);
+      expect(mocks.runQuery).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect((await answer).upToDate).toBe(false);
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        'Materializing us before a query failed: no answer in 4000 ms',
+      );
+    } finally {
+      log.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves no timer behind when the days are ready', async () => {
+    vi.useFakeTimers();
+    try {
+      await answerQuery(db, { datasetId: 'us', spec, locale: 'en' }, clock);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('fails when a query fails', async () => {
     mocks.runQuery.mockRejectedValueOnce(new Error('no such table'));

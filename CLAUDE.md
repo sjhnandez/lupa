@@ -98,7 +98,7 @@ src/core/              pure TypeScript: spec, dates, period, validate, query, co
                        result, facts, numbers, describe, format, encode, pricing, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
 src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants
-src/server/            answer-query, respond, params, clock, ai-config, cron-auth; guards (M3):
+src/server/            answer-query, respond, reason, params, clock, ai-config, cron-auth; M3:
                        turnstile, rate limit, budget, cache, examples, log, ai-registry
 src/ai-contract/       the AI contract: types, errors, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us

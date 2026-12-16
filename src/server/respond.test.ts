@@ -2,13 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import { QueryTimeoutError } from '@/db/run-query';
 
-import { answering, badRequest, cached } from './respond';
+import { answering, badRequest, cached, uncached } from './respond';
 
 describe('cached', () => {
   it('lets the CDN keep the answer and the browser not', async () => {
     const response = cached({ a: 1 }, 60);
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60');
+    expect(await response.json()).toEqual({ a: 1 });
+  });
+});
+
+describe('uncached', () => {
+  it('lets nobody keep the answer', async () => {
+    const response = uncached({ a: 1 });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual({ a: 1 });
   });
 });
