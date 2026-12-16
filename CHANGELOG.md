@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/sjhnandez/lupa/compare/v0.8.0...v0.9.0) (2026-12-16)
+
+
+### Features
+
+* **ui:** dataset switch, one header at every width, and the About and Accessibility pages (M2.1) ([#81](https://github.com/sjhnandez/lupa/issues/81)) ([c7c76b4](https://github.com/sjhnandez/lupa/commit/c7c76b46de9b32b01868be1049cb880b83d20529))
+
+
+### Documentation
+
+* architecture, interpretation rules and data (M1.9) ([#79](https://github.com/sjhnandez/lupa/issues/79)) ([45be1be](https://github.com/sjhnandez/lupa/commit/45be1be2a51876c5347c715236413de99c882c29))
+
 ## [0.8.0](https://github.com/sjhnandez/lupa/compare/v0.7.0...v0.8.0) (2026-12-16)
 
 
