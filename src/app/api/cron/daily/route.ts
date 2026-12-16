@@ -3,6 +3,7 @@ import { ensureDays } from '@/data/materialize';
 import { sharedDb } from '@/db/client';
 import { applyRetention } from '@/db/retention';
 import { isCronAuthorized } from '@/server/cron-auth';
+import { reasonFor } from '@/server/reason';
 
 /**
  * GET /api/cron/daily (plan 7.7): Vercel Cron calls it once a day, at 06:00 UTC (after local
@@ -19,7 +20,7 @@ async function attempt(step: string, run: () => Promise<unknown>): Promise<Step>
   try {
     return { step, ok: true, result: await run() };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = reasonFor(error);
     console.error(`cron/daily: ${step} failed: ${message}`);
     return { step, ok: false, error: message };
   }

@@ -129,6 +129,12 @@ describe.each(DATASET_IDS)('named merchants of %s (plan 6.3)', (datasetId) => {
     }
   });
 
+  it('writes aliases in lower case without accents, as merchant search compares them', () => {
+    for (const m of merchants) {
+      for (const alias of m.aliases) expect(alias, m.id).toMatch(/^[a-z0-9 .'&+-]+$/);
+    }
+  });
+
   it("doesn't give one merchant's name to another as an alias", () => {
     const names = new Map(merchants.map((m) => [foldForSearch(m.name), m.id]));
     for (const m of merchants) {

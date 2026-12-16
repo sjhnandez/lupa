@@ -42,21 +42,33 @@ export function encodeSpec(spec: QuerySpec): string {
   return toBase64Url(new TextEncoder().encode(canonicalJson(spec)));
 }
 
+export type DecodedText =
+  { ok: true; value: unknown } | { ok: false; code: 'too_large' | 'invalid_spec' };
+
 /**
- * The spec in a URL parameter, or null when it isn't one: not base64url, over MAX_SPEC_BYTES,
- * not UTF-8 JSON, or not matching the schema. Catalog checks are validateSpec's job.
+ * The JSON in a URL parameter, not yet checked against the schema, so that a caller that reports
+ * problems (/api/query) can hand it to validateSpec. Fails when it is over MAX_SPEC_BYTES, not
+ * base64url, or not UTF-8 JSON.
+ */
+export function decodeSpecText(text: string): DecodedText {
+  if (text.length > Math.ceil((MAX_SPEC_BYTES * 4) / 3)) return { ok: false, code: 'too_large' };
+  const bytes = fromBase64Url(text);
+  if (bytes === null) return { ok: false, code: 'invalid_spec' };
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) };
+  } catch {
+    return { ok: false, code: 'invalid_spec' };
+  }
+}
+
+/**
+ * The spec in a URL parameter, or null when it isn't one: not decodable, or not matching the
+ * schema. Catalog checks are validateSpec's job.
  */
 export function decodeSpec(text: string): QuerySpec | null {
-  if (text.length > Math.ceil((MAX_SPEC_BYTES * 4) / 3)) return null;
-  const bytes = fromBase64Url(text);
-  if (bytes === null || bytes.length > MAX_SPEC_BYTES) return null;
-  let json: unknown;
-  try {
-    json = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-  } catch {
-    return null;
-  }
-  const parsed = QuerySpecSchema.safeParse(json);
+  const decoded = decodeSpecText(text);
+  if (!decoded.ok) return null;
+  const parsed = QuerySpecSchema.safeParse(decoded.value);
   return parsed.success ? parsed.data : null;
 }
 

@@ -76,6 +76,7 @@ ADR 0001.
 | `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                           |
 | `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |
 | `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`   |
+| `pnpm bench:query`                                              | Times `/api/query` per view kind against `pnpm start`; fails over 300 ms at p95                |
 
 Later milestones add `pnpm eval`, `pnpm test:contract` and `pnpm examples:record` (that last one
 is the maintainer's, in real mode).
@@ -91,14 +92,14 @@ may lack: if Playwright says so, ask the maintainer to run
 
 ```
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
-src/app/api/           route handlers: cron/daily (M1.3); query, merchants, health (M1.8); M3
+src/app/api/           route handlers: cron/daily, query, merchants, health; ask, explain (M3)
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, dates, period, validate, query, compile, engine,
                        result, facts, numbers, describe, format, encode, pricing, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
-src/db/                Drizzle schema, client, migrations, seed, url, run-query (M1)
-src/server/            cron-auth; guards (M3): turnstile, rate limit, budget, cache, examples, log,
-                       ai-registry
+src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants
+src/server/            answer-query, respond, reason, params, clock, ai-config, cron-auth; M3:
+                       turnstile, rate limit, budget, cache, examples, log, ai-registry
 src/ai-contract/       the AI contract: types, errors, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ now; ui/, explorer/, ask/, charts/ later
