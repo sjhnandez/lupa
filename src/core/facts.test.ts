@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CATALOGS, CATEGORIES } from '@/data/catalog';
 
 import { answer, generated } from '../../test/helpers/answers';
+import { propertyRuns } from '../../test/helpers/runs';
 import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
 import { addDays } from './dates';
@@ -296,7 +297,7 @@ describe('the facts and the numbers check agree', () => {
         }
         expect(checkNumbers(said.join('; '), f).unknown).toEqual([]);
       }),
-      { numRuns: 300 },
+      { numRuns: propertyRuns(300) },
     );
   });
 
@@ -329,8 +330,8 @@ describe('the facts and the numbers check agree', () => {
           expect(checkNumbers(wrong, f).ok, `${fact.formatted} as ${wrong}`).toBe(false);
         },
       ),
-      { numRuns: 400 },
+      { numRuns: propertyRuns(400) },
     );
-    expect(changed).toBeGreaterThan(250);
+    expect(changed).toBeGreaterThan(propertyRuns(400) * 0.6);
   });
 });
