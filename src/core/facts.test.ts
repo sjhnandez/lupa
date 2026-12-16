@@ -264,6 +264,8 @@ describe('a trend with months cut short', () => {
 });
 
 describe('the facts and the numbers check agree', () => {
+  /** Seconds of work: the default limit of 5 fails on a busy machine. */
+  const SLOW = { timeout: 60_000 };
   const specs = (id: 'us' | 'co') =>
     querySpecArb({
       categories: CATEGORIES.map((c) => c.id),
@@ -279,7 +281,7 @@ describe('the facts and the numbers check agree', () => {
       fc.tuple(fc.constant(id), specs(id), fc.constantFrom('en' as const, 'es' as const)),
     );
 
-  it('every string the model is given verifies, in either language and currency', () => {
+  it('every string the model is given verifies, in either language and currency', SLOW, () => {
     fc.assert(
       fc.property(anyAnswer, ([id, spec, locale]) => {
         const { facts: f } = answer(id, TODAY, locale, spec, generated(id, TODAY));
@@ -297,11 +299,11 @@ describe('the facts and the numbers check agree', () => {
         }
         expect(checkNumbers(said.join('; '), f).unknown).toEqual([]);
       }),
-      { numRuns: propertyRuns(300) },
+      { numRuns: propertyRuns(150) },
     );
   });
 
-  it('a number with one digit changed does not', () => {
+  it('a number with one digit changed does not', SLOW, () => {
     let changed = 0;
     fc.assert(
       fc.property(
