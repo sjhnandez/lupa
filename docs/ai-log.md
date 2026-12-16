@@ -5,6 +5,30 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.8 · The fallback for missing days gave wrong totals a place to stay
+
+- **What was wrong:** when adding the missing days failed, `/api/query` answered from the days it
+  had. But it sent that answer like any other, so the CDN could serve a total without the latest
+  days to everyone for a minute. The fallback also covered only an error: while another process
+  held the lock for a rebuild, the query waited without limit, and Vercel would have cut it off
+  after 15 seconds. With the database unreachable, two waits of 10 seconds did the same.
+- **How it was caught:** `/code-review`. The tests made the step fail at once, with a plain error.
+- **Fix:** the answer says it may be incomplete and isn't cached, and every wait has a limit that
+  fits in the route's. Integration tests now hold the real lock.
+- **Lesson:** a fallback has three questions, not one: what if the step fails, what if it never
+  ends, and who keeps the second-best answer.
+
+### 2026-12-16 · M1.3, found in M1.8 · The logs left out why a query failed
+
+- **What was wrong:** the daily cron logged `error.message`. For a query sent through Drizzle that
+  is the whole statement with every parameter, thousands of them for an insert, and not the
+  reason, which is in `cause`. M1.8 repeated the pattern in two more places.
+- **How it was caught:** `/code-review`, by reading Drizzle's error class. The tests rejected with a
+  plain `Error('us broke')`, which the driver never throws.
+- **Fix:** `reasonFor` (`src/server/reason.ts`), tested with Drizzle's own error class.
+- **Lesson:** build the errors in a test the way the library does, or the test checks an error that
+  can't happen.
+
 ### 2026-12-16 · M1.7 · Right numbers under wrong names
 
 - **What was wrong:** every number in the facts was correct, but several were described as something

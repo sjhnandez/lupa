@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -70,7 +71,9 @@ describe('GET /api/cron/daily', () => {
 
   it('runs every step when one fails, logs it, and answers 500 naming it', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    mocks.ensureDays.mockImplementationOnce(() => Promise.reject(new Error('us broke')));
+    mocks.ensureDays.mockRejectedValueOnce(
+      new DrizzleQueryError('insert into t values ($1)', ['a-value'], new Error('us broke')),
+    );
     const response = await GET(request(`Bearer ${SECRET}`));
     expect(response.status).toBe(500);
     const body = (await response.json()) as {
