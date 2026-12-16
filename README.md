@@ -3,9 +3,10 @@
 Ask about your spending in English or Spanish. An AI turns the question into a typed query;
 ordinary code checks it, compiles it to SQL and runs it. The data is synthetic.
 
-> **Status: in development.** This is the M0 skeleton: the toolchain, the quality gates and an
-> empty app shell. The live demo arrives at https://lupa.superseb.xyz with the v1.0.0 launch
-> (planned for January 2027). The full plan is in [docs/plan.md](docs/plan.md).
+> **Status: in development.** The data and the query engine are done: `/api/query` answers questions
+> written as JSON. The pages are still empty, and the AI comes after them. The live demo arrives at
+> https://lupa.superseb.xyz with the v1.0.0 launch (planned for January 2027). The full plan is in
+> [docs/plan.md](docs/plan.md).
 
 <!-- M6: GIF of an example, a typed question, a clarify and Explain; screenshots in both themes and both languages. -->
 
@@ -50,8 +51,12 @@ flowchart LR
   Q --> X[Compile spec to SQL] --> P[(Postgres, read-only role)]
 ```
 
-Next.js 16 on Vercel, Postgres 17 on Neon, TypeScript throughout. The decisions and their
-reasons are in [docs/adr/](docs/adr/README.md).
+Next.js 16 on Vercel, Postgres 17 on Neon, TypeScript throughout.
+
+- [How it fits together](docs/architecture.md), and what exists so far
+- [What a question means](docs/interpretation-rules.md), in English and Spanish
+- [How the data is made](docs/data.md)
+- [The decisions and their reasons](docs/adr/README.md)
 
 <!-- M4/M6: the eval table from evals/reports/latest.json, with a link to /evals. -->
 
@@ -65,10 +70,14 @@ and Docker.
 ```sh
 mise install
 pnpm install
-pnpm dev            # http://localhost:3100
+pnpm db:up            # Postgres in Docker
+pnpm db:migrate       # tables
+pnpm db:seed          # accounts, categories and merchants
+pnpm db:materialize   # a year and a half of transactions
+AI_IMPL=fake pnpm dev # http://localhost:3100
 ```
 
-From M1 on, `pnpm db:up` starts the local Postgres the app reads from.
+Then http://localhost:3100/api/merchants?ds=us&q=starbux finds Starbucks.
 
 ## Scripts and tests
 
@@ -82,6 +91,7 @@ From M1 on, `pnpm db:up` starts the local Postgres the app reads from.
 | `pnpm test:visual`      | Screenshot tests inside the official Playwright image              |
 | `pnpm lighthouse`       | Lighthouse CI on the production build                              |
 | `pnpm mutation`         | Mutation testing of the core logic (StrykerJS)                     |
+| `pnpm bench:query`      | Times `/api/query` against a local production server               |
 
 ## Security, privacy and accessibility
 
