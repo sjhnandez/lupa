@@ -1,0 +1,265 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { describeSpec } from '@/core/describe';
+import { alignComparison, monthPeriod, resolvePeriod } from '@/core/period';
+import { PeriodSchema, type Period, type QuerySpec } from '@/core/spec';
+import { validateSpec } from '@/core/validate';
+import {
+  CATALOGS,
+  CATEGORIES,
+  DATASET_IDS,
+  describeDataset,
+  LONG_TAIL,
+  PARENT_IDS,
+  periodContext,
+  specCatalog,
+  type DatasetId,
+} from '@/data/catalog';
+import { PROFILES } from '@/data/generator/profiles';
+
+/** The documents that describe the code, checked against it. */
+
+const ROOT = join(import.meta.dirname, '..');
+const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
+
+/** The rows of every table whose header starts with these cells, as trimmed cells. */
+function tables(markdown: string, ...header: string[]): string[][] {
+  const rows: string[][] = [];
+  let inside = false;
+  for (const line of markdown.split('\n')) {
+    if (!line.startsWith('|')) {
+      inside = false;
+      continue;
+    }
+    const cells = line
+      .slice(1, line.lastIndexOf('|'))
+      .split('|')
+      .map((cell) => cell.trim());
+    if (inside) {
+      if (!/^:?-+:?$/.test(cells[0] ?? '')) rows.push(cells);
+    } else inside = header.every((name, i) => cells[i] === name);
+  }
+  return rows;
+}
+
+const code = (cell = '') => /^`(.*)`$/.exec(cell)?.[1] ?? cell;
+
+describe('docs/interpretation-rules.md', () => {
+  const text = read('docs/interpretation-rules.md');
+  const TODAY = '2026-12-16';
+
+  it('gives its examples on a Wednesday, as it says', () => {
+    expect(text).toContain('today is Wednesday 16 December 2026');
+    expect(new Date(`${TODAY}T12:00:00Z`).getUTCDay()).toBe(3);
+  });
+
+  const periods = tables(text, 'English', 'Spanish', 'Period', 'Dates');
+  it.each(periods)('"%s" / "%s" covers the dates it says', (_en, _es, json, dates) => {
+    const period = PeriodSchema.parse(JSON.parse(code(json)));
+    for (const id of DATASET_IDS) {
+      const own = new RegExp(`\`${id}\`: ([^<]*)`).exec(dates)?.[1];
+      const { from, to } = resolvePeriod(period, periodContext(id, TODAY));
+      expect(`${from} to ${to}`, id).toBe((own ?? dates).trim());
+    }
+  });
+
+  const filters = tables(text, 'English', 'Spanish', 'Filters');
+  const views = tables(text, 'English', 'Spanish', 'View');
+
+  it('has its tables where the checks look for them', () => {
+    expect(periods.length).toBeGreaterThanOrEqual(20);
+    expect(filters.length).toBeGreaterThanOrEqual(12);
+    expect(views.length).toBeGreaterThanOrEqual(13);
+  });
+
+  /** The filters or view in the text, as a whole spec, must be valid for one of the datasets. */
+  const expectValid = (piece: object) => {
+    const spec =
+      'kind' in piece
+        ? { v: 1, filters: {}, view: piece }
+        : { v: 1, filters: piece, view: { kind: 'list' } };
+    const results = DATASET_IDS.map((id) => validateSpec(spec, specCatalog(id)));
+    expect(
+      results.some((r) => r.ok),
+      JSON.stringify(results),
+    ).toBe(true);
+  };
+
+  it.each([...filters, ...views])('"%s" / "%s" is valid', (_en, _es, json) => {
+    expectValid(JSON.parse(code(json)) as object);
+  });
+
+  it('takes a month with no year as the most recent that has started', () => {
+    const row = (phrase: string) =>
+      JSON.parse(code(periods.find(([en]) => en === phrase)?.[2])) as unknown;
+    expect(row('in August')).toEqual(monthPeriod(8, { today: TODAY }, 'in'));
+    expect(row('since August')).toEqual(monthPeriod(8, { today: TODAY }, 'since'));
+    expect(text.replace(/\s+/g, ' ')).toContain(
+      'On 3 January 2026, "in December" is December 2025, and "in January" is January 2026',
+    );
+    const from = (month: number) => monthPeriod(month, { today: '2026-01-03' }, 'in');
+    expect(from(12)).toMatchObject({ from: '2025-12-01' });
+    expect(from(1)).toMatchObject({ from: '2026-01-01' });
+  });
+
+  it('uses valid JSON and real ids in the running text', () => {
+    const prose = text.replace(/```[\s\S]*?```/g, '').replace(/^\|.*$/gm, '');
+    const pieces = [...prose.matchAll(/`(\{[^`]*\})`/g)].map(
+      (m) => JSON.parse(m[1] ?? '') as object,
+    );
+    expect(pieces.length).toBeGreaterThan(10);
+    for (const piece of pieces) expectValid(piece);
+  });
+
+  it('cuts both sides of a comparison as it says', () => {
+    const byPhrase: Record<string, Period> = {
+      'this month': { type: 'relative', unit: 'month', offset: 0, toDate: true },
+      'last month': { type: 'relative', unit: 'month', offset: -1 },
+      'the month before': { type: 'relative', unit: 'month', offset: -2 },
+      'this year': { type: 'relative', unit: 'year', offset: 0, toDate: true },
+      'last year': { type: 'relative', unit: 'year', offset: -1 },
+    };
+    const rows = tables(text, 'Question', 'First period', 'Compared with');
+    expect(rows).toHaveLength(3);
+    for (const [question = '', first, second] of rows) {
+      const [main, other] = (question.split(/ \/ | †/)[0] ?? '')
+        .split(' vs ')
+        .map((p) => byPhrase[p]);
+      if (!main || !other) throw new Error(`Unknown periods: ${question}`);
+      for (const id of DATASET_IDS) {
+        const { main: a, comparison: b } = alignComparison(main, other, periodContext(id, TODAY));
+        expect([a, b].map((r) => r && `${r.from} to ${r.to}`)).toEqual([first, second]);
+      }
+    }
+  });
+
+  describe('the twelve example questions', () => {
+    const sections = text
+      .slice(text.indexOf('## The twelve example questions'))
+      .split(/^### /m)
+      .slice(1);
+    const examples = sections.flatMap((section) => {
+      const title = section.slice(0, section.indexOf('\n'));
+      const fences = [...section.matchAll(/```json ([a-z ]+)\n([\s\S]*?)```\n+((?:>.*\n)+)/g)];
+      return fences.flatMap(([, ids = '', json = '', quote = '']) => {
+        const sentences = quote
+          .split(/^>\s*$/m)
+          .map((part) => part.replace(/^> ?/gm, '').replace(/\s+/g, ' ').trim());
+        return ids
+          .trim()
+          .split(' ')
+          .map((id, i) => ({ title, id: id as DatasetId, json, sentence: sentences[i] }));
+      });
+    });
+
+    it('are twelve, each for both datasets', () => {
+      expect(sections).toHaveLength(12);
+      expect(examples.map((e) => e.id)).toEqual(sections.flatMap(() => ['us', 'co']));
+    });
+
+    it.each(examples)('$title ($id) is valid and reads as it says', ({ id, json, sentence }) => {
+      const result = validateSpec(JSON.parse(json), specCatalog(id));
+      if (!result.ok) throw new Error(JSON.stringify(result.errors));
+      const spec: QuerySpec = result.spec;
+      const shown = describeSpec(spec, id === 'co' ? 'es' : 'en', describeDataset(id)).sentence;
+      expect(shown.replace(/\s+/g, ' ')).toBe(sentence);
+    });
+  });
+});
+
+describe('docs/data.md', () => {
+  const text = read('docs/data.md');
+
+  it('lists every category under its parent', () => {
+    const rows = tables(text, 'Parent', 'Children').map(([parent, children]) => [
+      code(parent),
+      (children ?? '').split(', ').map(code),
+    ]);
+    expect(rows).toEqual(
+      PARENT_IDS.map((id) => [id, CATEGORIES.filter((c) => c.parentId === id).map((c) => c.id)]),
+    );
+  });
+
+  it('counts the merchants', () => {
+    for (const id of DATASET_IDS) {
+      expect(text).toContain(`${String(CATALOGS[id].merchants.length)} for \`${id}\``);
+      expect(LONG_TAIL[id]).toHaveLength(500);
+      expect(LONG_TAIL[id].filter((m) => m.area === 'trip')).toHaveLength(16);
+    }
+    expect(text).toContain('500 small shops per dataset');
+  });
+
+  it("puts every monthly charge on the profile's day", () => {
+    const rows = new Map(
+      tables(text, 'Day', 'Austin', 'Barranquilla').map(([day = '', us = '', co = '']) => [
+        day,
+        { us, co },
+      ]),
+    );
+    for (const id of DATASET_IDS) {
+      const p = PROFILES[id];
+      const name = (slug: string) =>
+        CATALOGS[id].merchants.find((m) => m.id === `${id}_${slug}`)?.name ?? slug;
+      const expected = [
+        ['1', p.rent.merchant],
+        ...(p.rentTax ? [['1', p.rentTax.merchant]] : []),
+        ...[...p.bills, ...p.streaming].map((b) => [String(b.day), b.merchant]),
+        [String(p.savings.day), p.savings.merchant],
+        [String(p.cardPayment.day), p.cardPayment.merchant],
+        ...p.utilities.map((u) => ['One day from 5 to 10', u.merchant]),
+        ['Last', p.interest.merchant],
+        ...(p.monthlyFee ? [['Last', p.monthlyFee.merchant]] : []),
+      ];
+      for (const [day = '', slug = ''] of expected) {
+        expect(rows.get(day)?.[id], `${id}, day ${day}`).toContain(name(slug));
+      }
+      const listed = [...rows.values()].flatMap((row) => row[id].split(', ').filter(Boolean));
+      expect(listed, id).toHaveLength(expected.length);
+    }
+  });
+
+  it('names tests that exist for what is always true', () => {
+    const source = read('src/data/generator/generate.test.ts');
+    const rows = tables(text, 'Guarantee');
+    expect(rows.length).toBeGreaterThan(10);
+    for (const [guarantee, name] of rows) expect(source, guarantee).toContain(code(name));
+    expect(source).toContain('matches a fingerprint of the output');
+  });
+});
+
+describe('links', () => {
+  const files = [
+    ...readdirSync(ROOT).filter((name) => name.endsWith('.md')),
+    ...readdirSync(join(ROOT, 'docs'), { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => join('docs', name)),
+  ];
+  const slug = (heading: string) =>
+    heading
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .trim()
+      .replace(/\s/g, '-');
+  const headings = (path: string) =>
+    [
+      ...read(path)
+        .replace(/```[\s\S]*?```/g, '')
+        .matchAll(/^#+ (.*)$/gm),
+    ].map((m) => slug(m[1] ?? ''));
+
+  it.each(files)('in %s lead to files and headings that exist', (file) => {
+    const text = read(file)
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`[^`\n]*`/g, '');
+    for (const [, target = ''] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^[a-z]+:/.test(target)) continue;
+      const [path = '', anchor] = target.split('#');
+      const to = path === '' ? file : join(dirname(file), decodeURIComponent(path));
+      expect(existsSync(join(ROOT, to)), `${file}: ${target}`).toBe(true);
+      if (anchor !== undefined) expect(headings(to), `${file}: ${target}`).toContain(anchor);
+    }
+  });
+});

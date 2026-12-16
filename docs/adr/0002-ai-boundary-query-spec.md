@@ -60,6 +60,15 @@ localized messages, apart from that checked Explain text.
   or not matching the schema. `hashSpec` is the SHA-256 of the canonical JSON through Web
   Crypto, so it is async and runs in the browser and in Node.
 
+### As built (M1.9)
+
+- **[docs/interpretation-rules.md](../interpretation-rules.md)** is the full version of plan 5, with
+  examples in both languages. The plan leaves some questions open, such as a merchant that isn't in
+  the data, or a question with no verb. The document settles them with the reading closest to the rules
+  the plan gives, and marks each with †.
+- `test/docs.test.ts` checks its examples against the code: the JSON, the dates each period covers and
+  the sentences shown.
+
 ## Consequences
 
 - Prompt injection can at worst produce a wrong but valid spec, which the visible filter

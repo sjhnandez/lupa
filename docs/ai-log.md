@@ -5,6 +5,19 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.9 · A test of the rules that compared the document with itself
+
+- **What was wrong:** the test for the interpretation rules checks that each period covers the dates
+  beside it. For "in August" the period is already two dates, so any August passed, even the wrong
+  year's. The tables could also lose all their checks if a header was renamed. And one rule was
+  wrong: amounts "in whole dollars", so "over $12.50" would have lost its cents.
+- **How it was caught:** `/code-review`. I had broken the document in 13 ways to see the test fail,
+  but not in that one.
+- **Fix:** those rows are compared with `monthPeriod`, which implements the rule, and the tables must
+  have their rows.
+- **Lesson:** a check needs a second source. When both sides come from the same line, it can only
+  agree.
+
 ### 2026-12-16 · M1.8 · The fallback for missing days gave wrong totals a place to stay
 
 - **What was wrong:** when adding the missing days failed, `/api/query` answered from the days it
