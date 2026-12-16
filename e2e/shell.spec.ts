@@ -43,6 +43,32 @@ test.describe('dataset', () => {
   });
 });
 
+test.describe('before any script runs', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the header already knows the dataset, the query and the question', async ({ page }) => {
+    await page.goto('/en/about?ds=co&s=abc&q=coffee');
+    await expect(page.locator(current('Data'))).toHaveText('Barranquilla · COP');
+    const href = (name: string | RegExp) =>
+      page.getByRole('banner').getByRole('link', { name }).getAttribute('href');
+    expect(await href('Lupa')).toBe('/en?ds=co');
+    expect(await href('Stats')).toBe('/en/stats?ds=co');
+    expect(await href(/ES · Spanish/)).toBe('/es/about?ds=co&s=abc&q=coffee');
+    await page.getByRole('link', { name: 'Austin · USD' }).click();
+    await expect(page).toHaveURL(/\/en\?ds=us$/);
+  });
+});
+
+test.describe('a page that does not exist', () => {
+  test.use({ allowedConsoleErrors: [/status of 404/] });
+
+  test('leads home with the same dataset', async ({ page }) => {
+    await page.goto('/en/abuot?ds=co');
+    await page.getByRole('link', { name: 'Go to the explorer' }).click();
+    await expect(page).toHaveURL(/\/en\?ds=co$/);
+  });
+});
+
 test.describe('language', () => {
   test('switching keeps the dataset on screen, even when none was chosen', async ({ page }) => {
     await page.goto('/en');

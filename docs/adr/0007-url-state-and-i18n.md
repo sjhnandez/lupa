@@ -58,11 +58,12 @@ languages must always be in sync, with amounts and dates formatted for the datas
   other pages carry a chosen `ds` along.
 - **Language links always spell out `ds`.** The default depends on the language, so a plain link from
   `/en` to `/es` would also change the data. They keep the query and the question too.
-- **Dataset links open the explorer, with neither the query nor the question,** whatever page they are
-  on. The other pages don't depend on the dataset, and a query's merchants, accounts and amounts belong
-  to one: "over $25" would become over 25 pesos.
-- **`WithQuery`** reads the query in the browser. Static pages render on the server without it, so for a
-  moment a link such as `/en/about?ds=co` shows the default dataset.
+- **Dataset links open the explorer,** whatever page they are on, since the other pages don't depend on
+  the dataset. The other dataset starts from its default view. A query's merchants, accounts and amounts
+  belong to one: "over $25" would become over 25 pesos.
+- **Pages render per request** from now on ([ADR 0011](0011-cache-components-off-for-nonce-csp.md)), so the
+  links are right in the HTML. On a prerendered page the browser replaced them once it knew the query,
+  and a keyboard user already on one lost their place.
 - **The header has one order at every width:** logo, language, theme, dataset, links. The plan lists the
   dataset before the language, but then the groups can't each take a row on a phone without moving them
   out of the tab order. An end-to-end test compares what is seen with the tab order at four widths.

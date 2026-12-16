@@ -32,9 +32,17 @@ describe('languageHref', () => {
 });
 
 describe('datasetHref', () => {
-  it('opens the explorer with only the dataset', () => {
-    expect(datasetHref('us')).toBe('/?ds=us');
-    expect(datasetHref('co')).toBe('/?ds=co');
+  it('opens the other dataset without the query and question of this one', () => {
+    expect(datasetHref('co', query('ds=us&s=abc&q=coffee'), 'us')).toBe('/?ds=co');
+  });
+
+  it('changes nothing for the dataset already on screen', () => {
+    expect(datasetHref('us', query('ds=us&s=abc&q=coffee'), 'us')).toBe('/?ds=us&s=abc&q=coffee');
+    expect(datasetHref('us', query('s=abc'), 'us')).toBe('/?s=abc&ds=us');
+  });
+
+  it('replaces a dataset that does not exist', () => {
+    expect(datasetHref('co', query('ds=mx'), 'co')).toBe('/?ds=co');
   });
 });
 

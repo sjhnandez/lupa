@@ -84,7 +84,8 @@
       "tab": "Move to the next link or button",
       "shiftTab": "Move back",
       "enter": "Follow a link or press a button",
-      "skip": "The first Tab on any page reaches a link that skips the header."
+      "skip": "The first Tab on any page reaches a link that skips the header.",
+      "safari": "Safari on a Mac skips links unless you press Option + Tab, or turn on keyboard highlighting in its advanced settings."
     }
   },
   "Accessibility": {

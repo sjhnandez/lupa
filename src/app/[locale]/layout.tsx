@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Instrument_Sans } from 'next/font/google';
+import { connection } from 'next/server';
 
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SkipLink } from '@/components/layout/skip-link';
 import { themeInitScript } from '@/components/layout/theme';
 import { resolveLocale } from '@/i18n/locale';
-import { routing } from '@/i18n/routing';
 
 import '../globals.css';
 
@@ -19,10 +19,6 @@ const instrumentSans = Instrument_Sans({
 });
 
 const SITE_URL = 'https://lupa.superseb.xyz';
-
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await resolveLocale();
@@ -35,6 +31,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LocaleLayout({ children }: LayoutProps<'/[locale]'>) {
+  // Render per request (ADR 0011): the header's links depend on the query, so they must be right in
+  // the HTML, before any script runs.
+  await connection();
   const locale = await resolveLocale();
 
   return (

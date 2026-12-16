@@ -72,6 +72,7 @@ export function AboutContent() {
           <dd>{t('keyboard.enter')}</dd>
         </dl>
         <p>{t('keyboard.skip')}</p>
+        <p>{t('keyboard.safari')}</p>
       </Section>
     </>
   );

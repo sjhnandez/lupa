@@ -32,11 +32,11 @@ export const Chosen: Story = {
   parameters: { nextjs: { navigation: { pathname: '/en/about', query: { ds: 'co', s: 'abc' } } } },
   play: async ({ canvasElement }) => {
     await expectCurrent(canvasElement, 'Data', 'Barranquilla · COP');
-    // From any page, both lead to the explorer, without the other person's query.
+    // From any page, both lead to the explorer. Only the one on screen keeps its query.
     const links = within(canvasElement).getAllByRole('link');
     await expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/en?ds=us',
-      '/en?ds=co',
+      '/en?ds=co&s=abc',
     ]);
   },
 };

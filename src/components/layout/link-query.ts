@@ -22,11 +22,17 @@ export function languageHref(path: string, query: URLSearchParams, locale: Local
 }
 
 /**
- * The explorer with a dataset, from any page, since the other pages don't depend on it. It starts
- * from the default view: a query's merchants, accounts and amounts belong to one dataset.
+ * The explorer with a dataset, from any page, since the other pages don't depend on it. The other
+ * dataset starts from its default view: a query's merchants, accounts and amounts belong to one.
  */
-export function datasetHref(dataset: DatasetId): string {
-  return `/?ds=${dataset}`;
+export function datasetHref(
+  dataset: DatasetId,
+  query: URLSearchParams,
+  current: DatasetId,
+): string {
+  const next = new URLSearchParams(dataset === current ? query : {});
+  next.set('ds', dataset);
+  return withQuery('/', next);
 }
 
 /** Another page of the site, keeping the dataset if the visitor has chosen one. */

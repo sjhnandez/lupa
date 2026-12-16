@@ -84,7 +84,8 @@
       "tab": "Ir al siguiente enlace o botón",
       "shiftTab": "Volver atrás",
       "enter": "Abrir un enlace o presionar un botón",
-      "skip": "El primer Tab de cada página lleva a un enlace que salta el encabezado."
+      "skip": "El primer Tab de cada página lleva a un enlace que salta el encabezado.",
+      "safari": "En un Mac, Safari se salta los enlaces a menos que presiones Opción + Tab, o que actives el resaltado con el teclado en sus ajustes avanzados."
     }
   },
   "Accessibility": {

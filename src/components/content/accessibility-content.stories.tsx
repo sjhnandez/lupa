@@ -14,7 +14,7 @@ type Story = StoryObj<typeof meta>;
 
 export const English: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(/Last reviewed on December/)).toBeVisible();
+    await expect(within(canvasElement).getByText(/Last reviewed on \w+ \d+, \d{4}/)).toBeVisible();
   },
 };
 
