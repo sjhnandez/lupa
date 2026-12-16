@@ -9,7 +9,9 @@ import {
   bucketStarts,
   dataWindow,
   monthPeriod,
+  previousPeriod,
   resolvePeriod,
+  unitEnd,
   WINDOW_DAYS,
   type PeriodContext,
 } from './period';
@@ -259,6 +261,39 @@ describe('dataWindow', () => {
     expect(dataWindow('2026-12-16')).toEqual({ from: '2025-06-16', to: '2026-12-15' });
     const { from, to } = dataWindow(LEAP);
     expect(daysBetween(from, to) + 1).toBe(WINDOW_DAYS);
+  });
+});
+
+describe('unitEnd', () => {
+  it.each([
+    ['2026-12-07', 'week', '2026-12-13'],
+    ['2028-02-01', 'month', '2028-02-29'],
+    ['2026-01-01', 'year', '2026-12-31'],
+    ['2026-12-05', 'day', '2026-12-05'],
+  ] as const)('of %s, a %s, is %s', (start, unit, end) => {
+    expect(unitEnd(start, unit)).toBe(end);
+  });
+});
+
+describe('previousPeriod', () => {
+  it.each<[string, Period, object]>([
+    ['this month', thisMonth, { type: 'relative', unit: 'month', offset: -1, span: 1 }],
+    ['last year', lastYear, { type: 'relative', unit: 'year', offset: -2, span: 1 }],
+    ['last 3 months', last3Months, { type: 'relative', unit: 'month', offset: -5, span: 3 }],
+    ['past 7 days', past7Days, { type: 'range', from: '2026-12-01', to: '2026-12-07' }],
+  ])('of %s is as long, and ends where it starts', (_, period, previous) => {
+    const before = previousPeriod(period, us(MID));
+    expect(before).toEqual(previous);
+    if (before) {
+      expect(addDays(resolvePeriod(before, us(MID)).to, 1)).toBe(
+        resolvePeriod(period, us(MID)).from,
+      );
+    }
+  });
+
+  it('is null for a range or no period', () => {
+    expect(previousPeriod({ type: 'range', from: '2026-08-01' }, us(MID))).toBeNull();
+    expect(previousPeriod(undefined, us(MID))).toBeNull();
   });
 });
 

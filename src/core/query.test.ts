@@ -10,6 +10,7 @@ import {
   groupSort,
   measure,
   pageBounds,
+  statRanges,
   transfersIncluded,
 } from './query';
 import type { Filters, Period } from './spec';
@@ -83,6 +84,41 @@ describe('comparedRanges', () => {
     expect(comparedRanges(thisYear, lastYear, first)).toMatchObject({
       main: null,
       comparison: null,
+    });
+  });
+});
+
+describe('statRanges (plan 7.6)', () => {
+  it.each<[string, Period, object, object]>([
+    [
+      'this month, cut to the days both have',
+      { type: 'relative', unit: 'month', offset: 0, toDate: true },
+      { from: '2026-12-01', to: '2026-12-15' },
+      { from: '2026-11-01', to: '2026-11-15' },
+    ],
+    [
+      'whole past months',
+      { type: 'relative', unit: 'month', offset: -1 },
+      { from: '2026-11-01', to: '2026-11-30' },
+      { from: '2026-10-01', to: '2026-10-31' },
+    ],
+    [
+      'the past 7 days, of which today has no data yet',
+      { type: 'last_n_days', n: 7 },
+      { from: '2026-12-10', to: '2026-12-15' },
+      { from: '2026-12-03', to: '2026-12-08' },
+    ],
+  ])('compares %s', (_, period, main, comparison) => {
+    const { range, compared } = statRanges(period, ctx);
+    expect(range).toMatchObject(main);
+    expect(compared).toMatchObject({ main, comparison });
+  });
+
+  it('compares nothing for a range or all the data', () => {
+    expect(statRanges(undefined, ctx)).toMatchObject({ compared: null });
+    expect(statRanges({ type: 'range', from: '2026-08-01' }, ctx)).toMatchObject({
+      range: { from: '2026-08-01', to: '2026-12-15' },
+      compared: null,
     });
   });
 });

@@ -5,7 +5,7 @@ import { CATALOGS, CATEGORIES, queryContext } from '@/data/catalog';
 
 import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
-import { compile } from './compile';
+import { compile, compileStats } from './compile';
 import type { Filters, QuerySpec, View } from './spec';
 
 const us = queryContext('us', '2026-12-16', 'en');
@@ -90,6 +90,13 @@ describe('compile: one SQL snapshot per view', () => {
         ),
       ),
     ).toMatchSnapshot();
+  });
+
+  it('the stat tiles, with and without a period before', () => {
+    const filters: Filters = { period: lastMonth, direction: 'out' };
+    const { sql, params } = compileStats(filters, us);
+    expect(`${sql}\n-- ${JSON.stringify(params)}`).toMatchSnapshot();
+    expect(compileStats({}, us).sql).toContain('false as is_previous');
   });
 
   it('matches nothing when the period has no days with data', () => {

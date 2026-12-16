@@ -5,6 +5,28 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.7 · The number check let a wrong date through
+
+- **What was wrong:** names from the answer are skipped before the numbers are read. A monthly trend
+  has buckets named "December", so in "it ended on December 25" the month was skipped and the 25
+  left over passed as a count of 25 transactions. The English check also read Spanish months, so
+  the "ago" in "21 months ago" was August.
+- **How it was caught:** widening the property test from the facts' numbers to their notes and the
+  question. It had only covered the strings that were easy to list.
+- **Fix:** part of a date is never skipped when a day stands next to it, and each language reads
+  its own months. The question's amounts and limits became facts, since restating them failed.
+- **Lesson:** test a filter on everything that will go through it, and for each thing it skips, ask
+  what the rest of the sentence then looks like.
+
+### 2026-12-16 · M1.7 · "Highest" skipped the month in progress
+
+- **What was wrong:** the facts took both extremes of a trend from whole buckets only, so when
+  December so far was already above every other month, Explain would have been told that the highest
+  was another one.
+- **How it was caught:** rereading the code before the first commit.
+- **Fix:** a partial bucket can be the highest, never the lowest, and a note names the partial ones.
+- **Lesson:** a rule that is right for a minimum isn't automatically right for a maximum.
+
 ### 2026-12-16 · M1.6 · Two implementations agreed on three wrong answers
 
 - **What was wrong:** comparisons crashed on dates like 0050-01-01 (JavaScript reads those years as

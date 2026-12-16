@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { queryContext } from '@/data/catalog';
 
-import { execute } from './engine';
+import { execute, executeStats } from './engine';
 import type { QueryTransaction } from './query';
 import type { Filters, QuerySpec, View } from './spec';
 
@@ -168,6 +168,41 @@ describe('execute: list', () => {
       inMinor: 249000,
     });
     expect(run({}, { kind: 'list' }, { page: 1 })).toMatchObject({ page: 1, rows: [], count: 8 });
+  });
+});
+
+describe('executeStats', () => {
+  const thisMonth = { type: 'relative', unit: 'month', offset: 0, toDate: true } as const;
+
+  it('keeps money out and money in apart, for the period and the one before, aligned', () => {
+    expect(executeStats({ period: thisMonth }, us, ROWS)).toMatchObject({
+      range: { from: '2026-12-01', to: '2026-12-15' },
+      current: { outMinor: 5300, inMinor: 249000, count: 5 }, // no transfer, nothing from today
+      previous: {
+        flow: { outMinor: 3500, inMinor: 0, count: 2 }, // not the 20th
+        ranges: { comparison: { from: '2026-11-01', to: '2026-11-15' } },
+      },
+    });
+  });
+
+  it('applies the filters to both periods', () => {
+    const { current, previous } = executeStats(
+      { period: thisMonth, categories: { include: ['coffee'] } },
+      us,
+      ROWS,
+    );
+    expect(current).toEqual({ outMinor: 1300, inMinor: 0, count: 2 });
+    expect(previous?.flow).toEqual({ outMinor: 500, inMinor: 0, count: 1 });
+  });
+
+  it('has no previous period without a relative one, and zeros without data', () => {
+    expect(executeStats({}, us, ROWS)).toMatchObject({ current: { count: 8 }, previous: null });
+    const future = { type: 'range', from: '2027-01-01' } as const;
+    expect(executeStats({ period: future }, us, ROWS)).toEqual({
+      range: null,
+      current: { outMinor: 0, inMinor: 0, count: 0 },
+      previous: null,
+    });
   });
 });
 

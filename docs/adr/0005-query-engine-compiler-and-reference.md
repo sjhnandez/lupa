@@ -82,6 +82,38 @@ provably the same query in both.
 - **Text search** folds case and accents in the searched text only: descriptors are ASCII, which a
   catalog test checks.
 
+### As built (M1.7)
+
+- **Files:** `src/core/result.ts` (`buildResult`: names, shares, changes), `facts.ts`
+  (`buildFacts`), `numbers.ts` (the backstop check) and `format.ts` (all `Intl` formatting).
+- **Stat tiles** come from a second statement, `compileStats(filters, ctx)`, so every view has
+  them. `executeStats` is its in-memory twin and is checked against it in the same property test.
+  The previous period is the one just before a relative period, as long as it, aligned the way a
+  comparison is. It is left out when part of either side has no data: a change against half a
+  period would mislead. A range, or no period, has none.
+- **Shares** exist only for sums and counts, since averages and maxima aren't parts of a whole.
+  They are of all matches, so with "Other" they add up to 1.
+- **Trends** mark the buckets the period only partly covers. The average is over whole buckets, or
+  over all of them when none is whole. A partial bucket can be the highest, never the lowest.
+- **Changes** have no ratio when the previous value is 0, and none at all when a side has no value.
+- **Facts** hold every number Explain may use as ready-made strings; the limits and amounts in the
+  question are included, so restating it verifies. `phrases` lists wording that may hold digits
+  without being a result ("7-Eleven", "Dec 6 – 12"). `notes` say what would otherwise be misread:
+  data that starts late, periods still in progress, buckets cut short, no data. The direction a
+  filter leaves out is no fact, because its 0 would read as "nothing came in". Their labels live in
+  code, in both languages, like the phrases of `describeSpec` (ADR 0002).
+- **The number check is strict:** it reads digits and number words in the reader's language and
+  matches each to a fact of the same kind, so "13 transactions" doesn't pass because a period ends
+  on the 13th. Amounts need their currency, separators must be the locale's, and an explicit sign
+  must be right. "Twice", "half" and the like never pass. A correct sentence it can't read is hidden
+  too, which costs less than a wrong number shown.
+- **What it can't catch:** it checks numbers, not claims. A right number on the wrong merchant, or
+  "more" for "less", passes; so do "one" and "un", which are usually articles. The Explain evals
+  have to cover those (plan 9).
+- **Formatting:** snapshot tests pin the output, so an ICU update can't change it unnoticed. Two
+  `es-CO` defaults are overridden: medium dates are all digits, and compact amounts mix "1 K" with
+  "12 k".
+
 ## Consequences
 
 - Evals don't need a database and compare results, not spec text.

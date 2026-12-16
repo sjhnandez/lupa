@@ -1,3 +1,12 @@
+import {
+  formatAmount,
+  formatDateRange,
+  formatLongDate,
+  formatShortDate,
+  intlLocale,
+  type FormatDataset,
+  type Locale,
+} from './format.ts';
 import { groupSort } from './query.ts';
 import type { Filters, Kind, Metric, Period, QuerySpec, View, Weekday } from './spec.ts';
 
@@ -9,12 +18,10 @@ import type { Filters, Kind, Metric, Period, QuerySpec, View, Weekday } from './
  * passed validateSpec; an id with no name falls back to the id.
  */
 
-export type Locale = 'en' | 'es';
+export type { Locale };
 
 /** What describing needs from a dataset: its currency and the names of its ids. */
-export type DescribeDataset = {
-  id: 'us' | 'co';
-  currency: 'USD' | 'COP';
+export type DescribeDataset = FormatDataset & {
   categoryName(id: string, locale: Locale): string | undefined;
   merchantName(id: string): string | undefined;
   accountName(id: string, locale: Locale): string | undefined;
@@ -341,12 +348,6 @@ const EN: typeof ES = {
 
 const P: Record<Locale, typeof ES> = { en: EN, es: ES };
 
-/** The Intl locale for formatting in this dataset and interface language (plan 6.1, 7.13). */
-export function intlLocale(locale: Locale, dataset: Pick<DescribeDataset, 'id'>): string {
-  if (locale === 'en') return 'en-US';
-  return dataset.id === 'co' ? 'es-CO' : 'es-US';
-}
-
 function capitalize(text: string, locale: string): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
@@ -356,56 +357,13 @@ function list(items: string[], locale: string, type: 'conjunction' | 'disjunctio
 }
 
 /**
- * A major-unit amount in the dataset's currency, with every decimal the filter holds (USD shows
- * cents whenever it has any). Where "$" would read as another currency (COP in English), the
- * symbol names it, "COP 20,000", since amounts always show their currency (plan 4.8).
- */
-export function formatAmount(amount: number, locale: Locale, dataset: DescribeDataset): string {
-  const intl = intlLocale(locale, dataset);
-  const decimals =
-    amount
-      .toFixed(6)
-      .replace(/\.?0+$/, '')
-      .split('.')[1]?.length ?? 0;
-  const digits = decimals === 0 ? 0 : dataset.currency === 'USD' ? Math.max(2, decimals) : decimals;
-  const ownCurrency = intl === 'es-CO' ? 'COP' : 'USD';
-  return new Intl.NumberFormat(intl, {
-    style: 'currency',
-    currency: dataset.currency,
-    currencyDisplay: dataset.currency === ownCurrency ? 'narrowSymbol' : 'symbol',
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(amount);
-}
-
-function utcDate(date: string): Date {
-  return new Date(`${date}T00:00:00Z`);
-}
-
-/** A date written out ("August 1, 2026"); without its year when `withYear` is false. */
-function longDate(date: string, intl: string, withYear: boolean): string {
-  return new Intl.DateTimeFormat(intl, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    ...(withYear ? { year: 'numeric' } : {}),
-  }).format(utcDate(date));
-}
-
-function shortDate(date: string, intl: string): string {
-  return new Intl.DateTimeFormat(intl, { timeZone: 'UTC', dateStyle: 'medium' }).format(
-    utcDate(date),
-  );
-}
-
-/**
  * A period as a noun phrase ("the past 30 days", "the period from August 1 to 31") when `asNoun`,
  * for "compared with …"; otherwise as it reads in the sentence ("in the past 30 days").
  */
 function periodPhrase(
   period: Period | undefined,
   locale: Locale,
-  intl: string,
+  dataset: Pick<FormatDataset, 'id'>,
   asNoun: boolean,
 ): string {
   const p = P[locale];
@@ -417,15 +375,18 @@ function periodPhrase(
   if (period.type === 'range') {
     const { from, to } = period;
     if (to === undefined) {
-      const since = p.since(longDate(from, intl, true));
+      const since = p.since(formatLongDate(from, locale, dataset));
       return asNoun ? p.thePeriod(since) : since;
     }
     if (from === to) {
-      const day = longDate(from, intl, true);
+      const day = formatLongDate(from, locale, dataset);
       return asNoun ? p.aDay(day) : p.on(day);
     }
     const sameYear = from.slice(0, 4) === to.slice(0, 4);
-    const span = p.fromTo(longDate(from, intl, !sameYear), longDate(to, intl, true));
+    const span = p.fromTo(
+      formatLongDate(from, locale, dataset, { year: !sameYear }),
+      formatLongDate(to, locale, dataset),
+    );
     return asNoun ? p.thePeriod(span) : span;
   }
   const span = period.span ?? 1;
@@ -443,17 +404,18 @@ function periodPhrase(
   return asNoun ? p.thePeriod(between) : between;
 }
 
-function periodLabel(period: Period | undefined, locale: Locale, intl: string): string {
+function periodLabel(
+  period: Period | undefined,
+  locale: Locale,
+  dataset: Pick<FormatDataset, 'id'>,
+): string {
   const p = P[locale];
   if (period === undefined) return p.labelAllDates;
   if (period.type === 'range') {
-    if (period.to === undefined) return p.labelSince(shortDate(period.from, intl));
-    return new Intl.DateTimeFormat(intl, { timeZone: 'UTC', dateStyle: 'medium' }).formatRange(
-      utcDate(period.from),
-      utcDate(period.to),
-    );
+    if (period.to === undefined) return p.labelSince(formatShortDate(period.from, locale, dataset));
+    return formatDateRange({ from: period.from, to: period.to }, locale, dataset);
   }
-  return capitalize(periodPhrase(period, locale, intl, false), intl);
+  return capitalize(periodPhrase(period, locale, dataset, false), intlLocale(locale, dataset));
 }
 
 /** What the spec counts: the kinds it names, else its direction, else all transactions. */
@@ -560,11 +522,10 @@ export function describePeriod(
   locale: Locale,
   dataset: Pick<DescribeDataset, 'id'>,
 ): { phrase: string; noun: string; label: string } {
-  const intl = intlLocale(locale, dataset);
   return {
-    phrase: periodPhrase(period, locale, intl, false),
-    noun: periodPhrase(period, locale, intl, true),
-    label: periodLabel(period, locale, intl),
+    phrase: periodPhrase(period, locale, dataset, false),
+    noun: periodPhrase(period, locale, dataset, true),
+    label: periodLabel(period, locale, dataset),
   };
 }
 
@@ -603,11 +564,11 @@ export function describeSpec(
   }
   if (view.kind === 'breakdown') parts.push(p.by(p.breakdownBy[view.by]));
   if (view.kind === 'trend') parts.push(p.by(p.bucket[view.bucket]));
-  parts.push(periodPhrase(filters.period, locale, intl, false));
+  parts.push(periodPhrase(filters.period, locale, dataset, false));
 
   let sentence = parts.join(' ');
   if (view.kind === 'compare') {
-    sentence += `, ${p.comparedWith(periodPhrase(view.with, locale, intl, true))}`;
+    sentence += `, ${p.comparedWith(periodPhrase(view.with, locale, dataset, true))}`;
     if (view.by !== undefined && view.by !== 'none') {
       sentence += `, ${p.by(p.breakdownBy[view.by])}`;
       if (view.limit !== undefined) sentence += `, ${p.biggestChanges(view.limit)}`;
@@ -634,14 +595,14 @@ export function describeSpec(
       case 'trend':
         return p.viewTrend(p.bucket[view.bucket]);
       case 'compare':
-        return p.viewCompare(periodPhrase(view.with, locale, intl, true));
+        return p.viewCompare(periodPhrase(view.with, locale, dataset, true));
     }
   })();
 
   return {
     sentence: `${capitalize(sentence, intl)}.`,
     labels: {
-      period: periodLabel(filters.period, locale, intl),
+      period: periodLabel(filters.period, locale, dataset),
       direction:
         filters.direction === 'out'
           ? p.directionOut

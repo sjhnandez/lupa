@@ -9,14 +9,17 @@ import {
   groupSort,
   measure,
   pageBounds,
+  statRanges,
   transfersIncluded,
   type Aggregate,
   type BreakdownResult,
   type CompareResult,
   type EngineResult,
+  type Flow,
   type ListResult,
   type QueryContext,
   type QueryTransaction,
+  type StatsResult,
 } from './query.ts';
 import { foldCase, sortName } from './search-text.ts';
 import { WEEKDAYS, type Filters, type Metric, type QuerySpec, type View } from './spec.ts';
@@ -245,4 +248,30 @@ export function execute(
       };
     }
   }
+}
+
+function flow(rows: readonly Row[]): Flow {
+  return {
+    outMinor: aggregate(rows.filter((r) => r.amountMinor < 0)).sumMinor,
+    inMinor: aggregate(rows.filter((r) => r.amountMinor > 0)).sumMinor,
+    count: rows.length,
+  };
+}
+
+/** The stat tiles over rows in memory; compileStats gives the same from SQL. */
+export function executeStats(
+  filters: Filters,
+  ctx: QueryContext,
+  rows: readonly Row[],
+): StatsResult {
+  const { range, compared } = statRanges(filters.period, ctx);
+  const matching = rows.filter(matcher(filters, ctx));
+  return {
+    range,
+    current: flow(matching.filter((row) => within(range, row))),
+    previous: compared && {
+      flow: flow(matching.filter((row) => within(compared.comparison, row))),
+      ranges: compared,
+    },
+  };
 }

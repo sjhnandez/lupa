@@ -13,11 +13,14 @@ import {
   groupSort,
   measure,
   pageBounds,
+  statRanges,
   transfersIncluded,
   type Aggregate,
   type Change,
   type EngineResult,
+  type Flow,
   type QueryContext,
+  type StatsResult,
 } from './query.ts';
 import { foldCase, sortName } from './search-text.ts';
 import {
@@ -38,12 +41,12 @@ import {
 
 type ResultRow = Record<string, unknown>;
 
-export type CompiledQuery = {
+export type CompiledQuery<Result = EngineResult> = {
   /** The SQL text and its parameters, also shown in "How this was answered". */
   sql: string;
   params: unknown[];
-  /** Reads the driver's rows into the shape `execute` returns. */
-  decode: (rows: ResultRow[]) => EngineResult;
+  /** Reads the driver's rows into the shape `execute` (or `executeStats`) returns. */
+  decode: (rows: ResultRow[]) => Result;
 };
 
 type GroupBy = Extract<View, { kind: 'breakdown' }>['by'];
@@ -179,14 +182,16 @@ const SIDES: Record<Metric, Record<'current' | 'previous', SQL>> = {
 
 const AGGREGATES = sql`count(*) as count, coalesce(sum(${size}), 0) as sum, max(${size}) as max`;
 
+/** The sides of a comparison, as its SQL names them. */
+const SIDE_NAMES = [sql`current`, sql`previous`];
+
 /** Both sides of a comparison, from rows marked `is_current` and `is_previous`. */
 const CHANGE = sql.join(
-  (['current', 'previous'] as const).map((side) => {
-    const name = { current: sql`current`, previous: sql`previous` }[side];
-    return sql`count(*) filter (where is_${name}) as ${name}_count,
+  SIDE_NAMES.map(
+    (name) => sql`count(*) filter (where is_${name}) as ${name}_count,
     coalesce(sum(size) filter (where is_${name}), 0) as ${name}_sum,
-    max(size) filter (where is_${name}) as ${name}_max`;
-  }),
+    max(size) filter (where is_${name}) as ${name}_max`,
+  ),
   sql`,\n    `,
 );
 
@@ -451,4 +456,41 @@ export function compile(
   const { query, decode } = build(spec, ctx, page);
   const { sql: statement, params } = dialect.sqlToQuery(query);
   return { sql: statement, params, decode };
+}
+
+/** The stat tiles (plan 7.6): the spec's filters over its period and the one before it. */
+export function compileStats(filters: Filters, ctx: QueryContext): CompiledQuery<StatsResult> {
+  const { range, compared } = statRanges(filters.period, ctx);
+  const previous = compared?.comparison ?? null;
+  const flows = sql.join(
+    SIDE_NAMES.map(
+      (name) => sql`count(*) filter (where is_${name}) as ${name}_count,
+  coalesce(sum(-amount_minor) filter (where is_${name} and amount_minor < 0), 0) as ${name}_out,
+  coalesce(sum(amount_minor) filter (where is_${name} and amount_minor > 0), 0) as ${name}_in`,
+    ),
+    sql`,\n  `,
+  );
+  const { sql: statement, params } = dialect.sqlToQuery(sql`with marked as (
+  select ${t.amountMinor},
+    ${within(range)} as is_current,
+    ${within(previous)} as is_previous
+  from ${t}
+  where ${where(filters, ctx, sql`(${within(range)} or ${within(previous)})`)}
+)
+select ${flows}
+from marked`);
+  const flowFrom = (row: ResultRow | undefined, side: 'current' | 'previous'): Flow => ({
+    outMinor: Number(row?.[`${side}_out`]),
+    inMinor: Number(row?.[`${side}_in`]),
+    count: Number(row?.[`${side}_count`]),
+  });
+  return {
+    sql: statement,
+    params,
+    decode: ([row]) => ({
+      range,
+      current: flowFrom(row, 'current'),
+      previous: compared && { flow: flowFrom(row, 'previous'), ranges: compared },
+    }),
+  };
 }

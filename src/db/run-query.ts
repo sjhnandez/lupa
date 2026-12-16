@@ -54,6 +54,9 @@ export async function runStatement(
 }
 
 /** Runs a compiled spec and reads its rows into the result. */
-export async function runQuery(pool: pg.Pool, query: CompiledQuery) {
+export async function runQuery<Result>(
+  pool: pg.Pool,
+  query: CompiledQuery<Result>,
+): Promise<Result> {
   return query.decode(await runStatement(pool, query));
 }

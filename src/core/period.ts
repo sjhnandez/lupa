@@ -56,6 +56,11 @@ function shiftUnit(start: string, unit: Unit, count: number): string {
   return monthStart(year, month, months);
 }
 
+/** The last day of the unit that starts on `start`. */
+export function unitEnd(start: string, unit: Unit): string {
+  return addDays(shiftUnit(start, unit, 1), -1);
+}
+
 /** The 1st of the month `months` after (year, month). */
 function monthStart(year: number, month: number, months: number): string {
   const index = year * 12 + (month - 1) + months;
@@ -192,6 +197,22 @@ export function alignComparison(main: Period, comparison: Period, ctx: PeriodCon
         inProgress: true,
         shortened: shortened ? 'main' : null,
       };
+}
+
+/**
+ * The period just before this one, as long as it (plan 7.6): last month for this month, the 30 days
+ * before for the past 30 days. Ranges and an absent period have no natural one.
+ */
+export function previousPeriod(period: Period | undefined, ctx: PeriodContext): Period | null {
+  if (period?.type === 'relative') {
+    const span = period.span ?? 1;
+    return { type: 'relative', unit: period.unit, offset: period.offset - span, span };
+  }
+  if (period?.type === 'last_n_days') {
+    const { from } = resolvePeriod(period, ctx);
+    return { type: 'range', from: addDays(from, -period.n), to: addDays(from, -1) };
+  }
+  return null;
 }
 
 /**
