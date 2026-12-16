@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/sjhnandez/lupa/compare/v0.7.0...v0.8.0) (2026-12-16)
+
+
+### Features
+
+* **server:** /api/query, /api/merchants and /api/health (M1.8) ([#75](https://github.com/sjhnandez/lupa/issues/75)) ([ae6615c](https://github.com/sjhnandez/lupa/commit/ae6615c03978925bb62972599d1f375b497d05aa))
+
 ## [0.7.0](https://github.com/sjhnandez/lupa/compare/v0.6.0...v0.7.0) (2026-12-16)
 
 
