@@ -37,13 +37,15 @@ test.describe('every page, in both languages', () => {
     });
   }
 
-  test('dark theme pages have no axe violations', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
-    for (const locale of LOCALES) {
-      await page.goto(`/${locale}`);
-      await expectNoAxeViolations(page);
-    }
-  });
+  for (const path of PAGES) {
+    test(`${path || '/'} has no axe violations in the dark theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      for (const locale of LOCALES) {
+        await page.goto(`/${locale}${path}`);
+        await expectNoAxeViolations(page);
+      }
+    });
+  }
 });
 
 test.describe('locale', () => {
@@ -65,7 +67,7 @@ test.describe('locale', () => {
   test('switching language keeps the page and sets no cookie', async ({ page, context }) => {
     await page.goto('/en/about');
     await page.getByRole('link', { name: /ES · Spanish/ }).click();
-    await expect(page).toHaveURL(/\/es\/about$/);
+    await expect(page).toHaveURL(/\/es\/about\?ds=us$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cómo funciona');
     expect(await context.cookies()).toEqual([]);
   });
@@ -128,7 +130,7 @@ test.describe('keyboard', () => {
     await page.goto('/en');
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     const names: string[] = [];
-    for (let i = 0; i < 9; i += 1) {
+    for (let i = 0; i < 11; i += 1) {
       await page.keyboard.press(tab);
       names.push(
         await page.evaluate(() => {
@@ -140,13 +142,15 @@ test.describe('keyboard', () => {
     expect(names).toEqual([
       'Skip to main content',
       'Lupa',
+      'EN · English',
+      'ES · Spanish',
+      'Switch to dark theme',
+      'Austin · USD',
+      'Barranquilla · COP',
       'How it works',
       'Evals',
       'Stats',
       'GitHub',
-      'EN · English',
-      'ES · Spanish',
-      'Switch to dark theme',
     ]);
   });
 });

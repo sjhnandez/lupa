@@ -11,11 +11,10 @@ import type { DatasetCatalog, DatasetId, NamedMerchant, TailMerchant } from './t
 import { US } from './us.ts';
 
 export { CATEGORIES, CHILD_IDS, PARENT_IDS } from './categories.ts';
+export { DATASET_IDS, DATASETS, datasetFrom, DEFAULT_DATASET } from './datasets.ts';
 export type * from './types.ts';
 
 export const CATALOGS: Record<DatasetId, DatasetCatalog> = { us: US, co: CO };
-
-export const DATASET_IDS: DatasetId[] = ['us', 'co'];
 
 /** The generated long tail of each dataset (plan 6.3), built once. */
 export const LONG_TAIL: Record<DatasetId, TailMerchant[]> = {

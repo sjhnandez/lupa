@@ -13,8 +13,8 @@ async function normalizeVersion(page: Page): Promise<void> {
   });
 }
 
-// Baselines for the skeleton: the explorer placeholder in both languages and both themes.
-// M2 replaces these with the explorer's views (plan 10.1).
+// Baselines for the shell: the explorer placeholder in both languages and both themes, and the two
+// content pages. M2 replaces the first with the explorer's views (plan 10.1).
 for (const locale of ['en', 'es'] as const) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`explorer, ${locale}, ${colorScheme}`, async ({ page }) => {
@@ -27,4 +27,19 @@ for (const locale of ['en', 'es'] as const) {
       });
     });
   }
+}
+
+for (const [path, locale, colorScheme] of [
+  ['about', 'en', 'light'],
+  ['accessibility', 'es', 'dark'],
+] as const) {
+  test(`${path}, ${locale}, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto(`/${locale}/${path}`);
+    await page.evaluate(() => document.fonts.ready);
+    await normalizeVersion(page);
+    await expect(page).toHaveScreenshot(`${path}-${locale}-${colorScheme}.png`, {
+      fullPage: true,
+    });
+  });
 }
