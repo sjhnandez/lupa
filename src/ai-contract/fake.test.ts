@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AiError } from './errors';
 import { createFakeAi, FAKE_AI_VERSION } from './fake';
-import type { CallOptions, ExplainEvent, ParseInput } from './types';
+import type { CallOptions, ExplainEvent, ExplainInput, ParseInput } from './types';
 
 const ai = createFakeAi({ apiKey: 'unused-by-the-fake' });
 
@@ -22,6 +22,18 @@ function abortedSignal(): AbortSignal {
   controller.abort();
   return controller.signal;
 }
+
+const FACTS: ExplainInput['facts'] = {
+  locale: 'en',
+  currency: 'USD',
+  question: 'Total spending this month.',
+  main: null,
+  numbers: [],
+  periods: [],
+  phrases: [],
+  dates: [],
+  notes: [],
+};
 
 describe('the M0 fake AI module', () => {
   it('reports the fake version, so the registry can refuse it in production', () => {
@@ -48,7 +60,7 @@ describe('the M0 fake AI module', () => {
       {
         locale: 'en',
         spec: { v: 1, filters: {}, view: { kind: 'total', metric: 'sum' } },
-        facts: {},
+        facts: FACTS,
       },
       options(),
     )) {
@@ -62,7 +74,7 @@ describe('the M0 fake AI module', () => {
       {
         locale: 'es',
         spec: { v: 1, filters: {}, view: { kind: 'total', metric: 'sum' } },
-        facts: {},
+        facts: FACTS,
       },
       options(abortedSignal()),
     );

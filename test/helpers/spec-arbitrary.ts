@@ -115,11 +115,14 @@ export function querySpecArb(pools: {
     percent === undefined
       ? filters
       : fc
-          .tuple(filters, fc.infiniteStream(fc.integer({ min: 0, max: 99 })))
+          .tuple(
+            filters,
+            fc.array(fc.integer({ min: 0, max: 99 }), { minLength: 10, maxLength: 10 }),
+          )
           .map(
             ([all, dice]) =>
               Object.fromEntries(
-                Object.entries(all).filter(() => (dice.next().value ?? 0) < percent * 2),
+                Object.entries(all).filter((_, i) => (dice[i] ?? 0) < percent * 2),
               ) as typeof all,
           );
   const view = fc.oneof(

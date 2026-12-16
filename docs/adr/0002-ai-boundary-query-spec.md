@@ -52,8 +52,9 @@ localized messages, apart from that checked Explain text.
 - **Formatting:** dates and amounts go through `Intl` with the dataset's locale (`en-US`,
   `es-US`, `es-CO`), keeping its non-breaking and thin spaces, and amounts keep every decimal
   they hold. Plan 7.13 asks for `currencyDisplay: 'narrowSymbol'`, but in English a Colombian
-  amount would read "$20,000", against plan 4.8 ("amounts always show the currency"). So COP in
-  English uses the symbol, "COP 20,000"; each locale's own currency keeps the narrow symbol.
+  amount would read "$20,000", against plan 4.8 ("amounts always show the currency"). So
+  amounts use `currencyDisplay: 'symbol'`: "COP 20,000" in English, and still "$" for each
+  locale's own currency.
 - **Encodings:** `encodeSpec`/`decodeSpec` are base64url over canonical JSON (keys sorted,
   undefined dropped), so key order never changes the URL; decoding refuses anything over 4 KB
   or not matching the schema. `hashSpec` is the SHA-256 of the canonical JSON through Web

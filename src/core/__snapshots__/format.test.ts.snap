@@ -1,0 +1,329 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`formatting in en, COP > gives buckets the year only when the range crosses one 1`] = `
+[
+  [
+    "Nov 1",
+    "Nov 1·–·7",
+    "November",
+  ],
+  [
+    "Nov 1, 2026",
+    "Nov 1·–·7, 2026",
+    "Nov 2026",
+  ],
+]
+`;
+
+exports[`formatting in en, COP > is pinned 1`] = `
+{
+  "money": [
+    {
+      "compact": "COP⍽0",
+      "exact": "COP⍽0",
+      "minor": 0,
+      "rounded": "COP⍽0",
+      "signed": "COP⍽0",
+    },
+    {
+      "compact": "COP⍽0.1",
+      "exact": "COP⍽0",
+      "minor": 5,
+      "rounded": "COP⍽0",
+      "signed": "COP⍽0",
+    },
+    {
+      "compact": "COP⍽1.2K",
+      "exact": "COP⍽1,235",
+      "minor": 123450,
+      "rounded": "COP⍽1,000",
+      "signed": "+COP⍽1,235",
+    },
+    {
+      "compact": "-COP⍽987.7K",
+      "exact": "-COP⍽987,654",
+      "minor": -98765432,
+      "rounded": "-COP⍽988,000",
+      "signed": "-COP⍽987,654",
+    },
+    {
+      "compact": "COP⍽2.9M",
+      "exact": "COP⍽2,900,000",
+      "minor": 290000000,
+      "rounded": "COP⍽2,900,000",
+      "signed": "+COP⍽2,900,000",
+    },
+  ],
+  "other": {
+    "counts": [
+      "1,027",
+      "-3",
+    ],
+    "dates": [
+      "December 5, 2026",
+      "December 5",
+      "Dec 5, 2026",
+      "Dec 1·–·15, 2026",
+      "Dec 1, 2026",
+      "Dec 15, 2025·–·Jan 10, 2026",
+    ],
+    "filterAmounts": [
+      "COP⍽25",
+      "COP⍽25.5",
+      "COP⍽9.999",
+    ],
+    "percents": [
+      "12.3%",
+      "12%",
+      "-40%",
+      "+150%",
+    ],
+  },
+}
+`;
+
+exports[`formatting in en, USD > gives buckets the year only when the range crosses one 1`] = `
+[
+  [
+    "Nov 1",
+    "Nov 1·–·7",
+    "November",
+  ],
+  [
+    "Nov 1, 2026",
+    "Nov 1·–·7, 2026",
+    "Nov 2026",
+  ],
+]
+`;
+
+exports[`formatting in en, USD > is pinned 1`] = `
+{
+  "money": [
+    {
+      "compact": "$0",
+      "exact": "$0.00",
+      "minor": 0,
+      "rounded": "$0",
+      "signed": "$0.00",
+    },
+    {
+      "compact": "$0.1",
+      "exact": "$0.05",
+      "minor": 5,
+      "rounded": "$0",
+      "signed": "+$0.05",
+    },
+    {
+      "compact": "$1.2K",
+      "exact": "$1,234.50",
+      "minor": 123450,
+      "rounded": "$1,235",
+      "signed": "+$1,234.50",
+    },
+    {
+      "compact": "-$987.7K",
+      "exact": "-$987,654.32",
+      "minor": -98765432,
+      "rounded": "-$987,654",
+      "signed": "-$987,654.32",
+    },
+    {
+      "compact": "$2.9M",
+      "exact": "$2,900,000.00",
+      "minor": 290000000,
+      "rounded": "$2,900,000",
+      "signed": "+$2,900,000.00",
+    },
+  ],
+  "other": {
+    "counts": [
+      "1,027",
+      "-3",
+    ],
+    "dates": [
+      "December 5, 2026",
+      "December 5",
+      "Dec 5, 2026",
+      "Dec 1·–·15, 2026",
+      "Dec 1, 2026",
+      "Dec 15, 2025·–·Jan 10, 2026",
+    ],
+    "filterAmounts": [
+      "$25",
+      "$25.50",
+      "$9.999",
+    ],
+    "percents": [
+      "12.3%",
+      "12%",
+      "-40%",
+      "+150%",
+    ],
+  },
+}
+`;
+
+exports[`formatting in es, COP > gives buckets the year only when the range crosses one 1`] = `
+[
+  [
+    "1 de nov",
+    "1 a 7 de nov",
+    "noviembre",
+  ],
+  [
+    "1 de nov de 2026",
+    "1 a 7 de nov de 2026",
+    "nov de 2026",
+  ],
+]
+`;
+
+exports[`formatting in es, COP > is pinned 1`] = `
+{
+  "money": [
+    {
+      "compact": "$⍽0",
+      "exact": "$⍽0",
+      "minor": 0,
+      "rounded": "$⍽0",
+      "signed": "$⍽0",
+    },
+    {
+      "compact": "$⍽0,1",
+      "exact": "$⍽0",
+      "minor": 5,
+      "rounded": "$⍽0",
+      "signed": "$⍽0",
+    },
+    {
+      "compact": "$1,2⍽K",
+      "exact": "$⍽1.235",
+      "minor": 123450,
+      "rounded": "$⍽1.000",
+      "signed": "+$⍽1.235",
+    },
+    {
+      "compact": "-$987,7⍽K",
+      "exact": "-$⍽987.654",
+      "minor": -98765432,
+      "rounded": "-$⍽988.000",
+      "signed": "-$⍽987.654",
+    },
+    {
+      "compact": "$2,9⍽M",
+      "exact": "$⍽2.900.000",
+      "minor": 290000000,
+      "rounded": "$⍽2.900.000",
+      "signed": "+$⍽2.900.000",
+    },
+  ],
+  "other": {
+    "counts": [
+      "1.027",
+      "-3",
+    ],
+    "dates": [
+      "5 de diciembre de 2026",
+      "5 de diciembre",
+      "5 de dic de 2026",
+      "1 a 15 de dic de 2026",
+      "1 de dic de 2026",
+      "15 de dic de 2025 al 10 de ene de 2026",
+    ],
+    "filterAmounts": [
+      "$⍽25",
+      "$⍽25,5",
+      "$⍽9,999",
+    ],
+    "percents": [
+      "12,3%",
+      "12%",
+      "-40%",
+      "+150%",
+    ],
+  },
+}
+`;
+
+exports[`formatting in es, USD > gives buckets the year only when the range crosses one 1`] = `
+[
+  [
+    "1 nov",
+    "1–7 de nov",
+    "noviembre",
+  ],
+  [
+    "1 nov 2026",
+    "1–7 de nov de 2026",
+    "nov 2026",
+  ],
+]
+`;
+
+exports[`formatting in es, USD > is pinned 1`] = `
+{
+  "money": [
+    {
+      "compact": "$0",
+      "exact": "$0.00",
+      "minor": 0,
+      "rounded": "$0",
+      "signed": "$0.00",
+    },
+    {
+      "compact": "$0.1",
+      "exact": "$0.05",
+      "minor": 5,
+      "rounded": "$0",
+      "signed": "+$0.05",
+    },
+    {
+      "compact": "$1.2⍽K",
+      "exact": "$1,234.50",
+      "minor": 123450,
+      "rounded": "$1,235",
+      "signed": "+$1,234.50",
+    },
+    {
+      "compact": "-$987.7⍽K",
+      "exact": "-$987,654.32",
+      "minor": -98765432,
+      "rounded": "-$987,654",
+      "signed": "-$987,654.32",
+    },
+    {
+      "compact": "$2.9⍽M",
+      "exact": "$2,900,000.00",
+      "minor": 290000000,
+      "rounded": "$2,900,000",
+      "signed": "+$2,900,000.00",
+    },
+  ],
+  "other": {
+    "counts": [
+      "1,027",
+      "-3",
+    ],
+    "dates": [
+      "5 de diciembre de 2026",
+      "5 de diciembre",
+      "5 dic 2026",
+      "1–15 de dic de 2026",
+      "1 dic 2026",
+      "15 de dic de 2025·–·10 de ene de 2026",
+    ],
+    "filterAmounts": [
+      "$25",
+      "$25.50",
+      "$9.999",
+    ],
+    "percents": [
+      "12.3%",
+      "12%",
+      "-40%",
+      "+150%",
+    ],
+  },
+}
+`;

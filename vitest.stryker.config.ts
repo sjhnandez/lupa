@@ -10,5 +10,6 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     exclude: ['**/*.int.test.ts', '**/node_modules/**'],
+    env: { PROPERTY_RUNS_DIVISOR: '20' },
   },
 });

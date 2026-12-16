@@ -245,6 +245,27 @@ order by page.position
 -- ["us","2026-11-01","2026-11-30",["streaming","movies_events","games"],["games"],["us_netflix"],["us_hulu"],["us_credit"],["purchase"],500,2050,[6,7],"%100\\\\%\\\\_\\\\\\\\ cafe%",10,50]"
 `;
 
+exports[`compile: one SQL snapshot per view > the stat tiles, with and without a period before 1`] = `
+"with marked as (
+  select "transactions"."amount_minor",
+    "transactions"."posted_on" between $1 and $2 as is_current,
+    "transactions"."posted_on" between $3 and $4 as is_previous
+  from "transactions"
+  where "transactions"."dataset_id" = $5
+  and ("transactions"."posted_on" between $6 and $7 or "transactions"."posted_on" between $8 and $9)
+  and "transactions"."kind" <> 'transfer'
+  and "transactions"."amount_minor" < 0
+)
+select count(*) filter (where is_current) as current_count,
+  coalesce(sum(-amount_minor) filter (where is_current and amount_minor < 0), 0) as current_out,
+  coalesce(sum(amount_minor) filter (where is_current and amount_minor > 0), 0) as current_in,
+  count(*) filter (where is_previous) as previous_count,
+  coalesce(sum(-amount_minor) filter (where is_previous and amount_minor < 0), 0) as previous_out,
+  coalesce(sum(amount_minor) filter (where is_previous and amount_minor > 0), 0) as previous_in
+from marked
+-- ["2026-11-01","2026-11-30","2026-10-01","2026-10-31","us","2026-11-01","2026-11-30","2026-10-01","2026-10-31"]"
+`;
+
 exports[`compile: one SQL snapshot per view > total 1`] = `
 "select count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
 from "transactions"

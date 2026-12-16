@@ -5,7 +5,8 @@ import { CATEGORIES, describeDataset, LONG_TAIL, CATALOGS } from '@/data/catalog
 
 import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
-import { describePeriod, describeSpec, formatAmount, intlLocale } from './describe';
+import { describePeriod, describeSpec } from './describe';
+import { formatAmount, intlLocale } from './format';
 import type { Period, QuerySpec } from './spec';
 
 const us = describeDataset('us');
@@ -179,15 +180,15 @@ describe('describePeriod', () => {
     expect(describePeriod(period, 'es', us)).toMatchObject({ phrase: esPhrase, label: esLabel });
   });
 
-  it("writes Colombian labels in es-CO's numeric dates", () => {
+  it('names the months in Colombian labels too', () => {
     expect(describePeriod({ type: 'range', from: '2026-08-01' }, 'es', co).label).toBe(
-      'Desde el 1/08/2026',
+      'Desde el 1 de ago de 2026',
     );
     expect(
       describePeriod({ type: 'range', from: '2025-12-15', to: '2026-01-10' }, 'es', co),
     ).toMatchObject({
       phrase: 'del 15 de diciembre de 2025 al 10 de enero de 2026',
-      label: '15/12/2025 al 10/01/2026',
+      label: '15 de dic de 2025 al 10 de ene de 2026',
     });
   });
 });

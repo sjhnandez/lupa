@@ -5,6 +5,43 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.7 · Right numbers under wrong names
+
+- **What was wrong:** every number in the facts was correct, but several were described as something
+  else. An overall average was called "Total". A comparison had two different "previous periods". A
+  period from before the data counted as $0, so spending "rose" by its full amount. A note said the
+  same days were compared when they weren't.
+- **How it was caught:** `/code-review`. The tests checked that the facts' numbers matched the
+  results, and never read the labels as the model would.
+- **Fix:** labels follow the metric, ambiguous facts are left out, and a side with no data has no
+  value. Each case has a test on the label or the note itself.
+- **Lesson:** when text goes to a model, its wording is part of the output. Read whole examples of
+  it, above all for empty, partial and unusual questions.
+
+### 2026-12-16 · M1.7 · The number check let wrong numbers through
+
+- **What was wrong:** names from the answer are skipped before the numbers are read. A monthly trend
+  has buckets named "December", so in "it ended on December 25" the month was skipped and the 25
+  left over passed as a count of 25 transactions. The English check also read Spanish months, so
+  the "ago" in "21 months ago" was August. "Twenty-one" was read as 20, "ten and fifteen" as 25,
+  "7 months" passed as 7 days, and "a fifth" wasn't seen at all.
+- **How it was caught:** the dates by widening the property test from the facts' numbers to their
+  notes and the question; the rest by `/code-review`. The property test only writes numbers the way
+  the facts do.
+- **Fix:** part of a date is never skipped when a day stands next to it, each language reads its own
+  months, number words follow the language's grammar, and lengths keep their unit.
+- **Lesson:** a generated test covers the forms its generator knows. Text from a model needs
+  hand-written cases too: words, fractions, other units, other ways to write a date.
+
+### 2026-12-16 · M1.7 · "Highest" skipped the month in progress
+
+- **What was wrong:** the facts took both extremes of a trend from whole buckets only, so when
+  December so far was already above every other month, Explain would have been told that the highest
+  was another one.
+- **How it was caught:** rereading the code before the first commit.
+- **Fix:** a partial bucket can be the highest, never the lowest, and a note names the partial ones.
+- **Lesson:** a rule that is right for a minimum isn't automatically right for a maximum.
+
 ### 2026-12-16 · M1.6 · Two implementations agreed on three wrong answers
 
 - **What was wrong:** comparisons crashed on dates like 0050-01-01 (JavaScript reads those years as

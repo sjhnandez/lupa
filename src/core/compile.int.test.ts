@@ -14,9 +14,9 @@ import { seedCatalog } from '@/db/seed';
 import { createAppDatabase, startPostgres, type TestDatabase } from '../../test/helpers/postgres';
 import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
-import { compile } from './compile';
+import { compile, compileStats } from './compile';
 import { addDays } from './dates';
-import { execute } from './engine';
+import { execute, executeStats } from './engine';
 import { dataWindow } from './period';
 import type { EngineResult } from './query';
 import { METRICS, type Filters, type QuerySpec, type View } from './spec';
@@ -74,6 +74,15 @@ describe.each(['us', 'co'] as const)('SQL and the reference engine agree on %s',
     return {
       fromSql: await runQuery(pool, compile(spec, ctx, { page })),
       fromEngine: execute(spec, ctx, rows, { page }),
+    };
+  };
+
+  const statsFor = async ({ filters }: QuerySpec) => {
+    if (!pool) throw new Error('no database');
+    const ctx = queryContext(id, TODAY[id], 'en');
+    return {
+      fromSql: await runQuery(pool, compileStats(filters, ctx)),
+      fromEngine: executeStats(filters, ctx, rows),
     };
   };
 
@@ -143,6 +152,8 @@ describe.each(['us', 'co'] as const)('SQL and the reference engine agree on %s',
           expect(validateSpec(candidate, catalog).ok).toBe(true);
           const { fromSql, fromEngine } = await answer(candidate, locale, page);
           expect(fromSql).toEqual(fromEngine);
+          const stats = await statsFor(candidate);
+          expect(stats.fromSql).toEqual(stats.fromEngine);
           if (isEmpty(fromEngine)) empty += 1;
           kinds.add(candidate.view.kind);
         },

@@ -2,6 +2,7 @@ import type { Locale } from './describe.ts';
 import {
   alignComparison,
   dataWindow,
+  previousPeriod,
   resolvePeriod,
   type Alignment,
   type DateRange,
@@ -100,6 +101,21 @@ export function comparedRanges(
     ...aligned,
     main: covered(aligned.main, ctx),
     comparison: covered(aligned.comparison, ctx),
+  };
+}
+
+/**
+ * The stat tiles' ranges (plan 7.6): the spec's period and, for a period relative to today, the
+ * one before it, aligned as a comparison is.
+ */
+export function statRanges(
+  period: Period | undefined,
+  ctx: PeriodContext,
+): { range: CoveredRange | null; compared: ComparedRanges | null } {
+  const previous = previousPeriod(period, ctx);
+  return {
+    range: coveredRange(period, ctx),
+    compared: previous && comparedRanges(period, previous, ctx),
   };
 }
 
@@ -229,3 +245,12 @@ export type CompareResult = {
   other: OtherGroups<Change> | null;
 };
 export type EngineResult = ListResult | TotalResult | BreakdownResult | TrendResult | CompareResult;
+
+/** Money in each direction, in absolute minor units, and the number of transactions. */
+export type Flow = { outMinor: number; inMinor: number; count: number };
+export type StatsResult = {
+  range: CoveredRange | null;
+  current: Flow;
+  /** For a period relative to today: the one before it, and the ranges compared. */
+  previous: { flow: Flow; ranges: ComparedRanges } | null;
+};
