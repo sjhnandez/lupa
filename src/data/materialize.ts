@@ -5,7 +5,7 @@ import { materializedDays, transactions } from '../db/schema.ts';
 
 import { CATALOGS } from './catalog/index.ts';
 import type { DatasetId } from './catalog/types.ts';
-import { addDays, datesBetween } from './generator/dates.ts';
+import { addDays, datesBetween } from '../core/dates.ts';
 import { GENERATOR_VERSION, generateDay } from './generator/generate.ts';
 
 /**

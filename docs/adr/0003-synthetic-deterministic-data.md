@@ -24,7 +24,8 @@ The data must also look current to a visitor ("this month" should mean something
 
 ### As built (M1.2)
 
-- **Where:** `src/data/generator/` (random source, dates, profiles, `generateDay`) and
+- **Where:** `src/data/generator/` (random source, profiles, `generateDay`; the date helpers
+  moved to `src/core/dates.ts` in M1.5) and
   `src/data/catalog/long-tail.ts`. Each dataset's profile (`profiles.ts`) holds its pay, rent,
   bills, everyday rates and events; the catalog's typical amounts fill in the rest.
 - **Random source:** FNV-1a and murmur3's finalizer over the stream's name, then a counter-based

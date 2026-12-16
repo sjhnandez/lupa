@@ -5,6 +5,20 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-14 · M1.5 · Compare alignment counted a day with no data
+
+- **What was wrong:** `alignComparison` clipped the comparison to the days elapsed in the main
+  period counting today, but data runs through yesterday, so "this month vs last month" on the
+  14th compared 13 days of data with 14, and on the 1st showed a -100% change. It also aligned only
+  relative "to date" periods, in one direction, and by day count, so "December vs November",
+  "last month vs this month" and year-over-year comparisons across a leap year were off.
+- **How it was caught:** `/code-review` on the branch, before the pull request.
+- **Fix:** alignment now works on days with data: the period that contains today is cut back to
+  yesterday and the other is shortened to the same stretch, on the calendar when both start on a
+  1st; either side may be the one in progress, and on a first day both are empty.
+- **Lesson:** when a rule talks about "elapsed days", check what the data actually holds on the
+  boundary days (today, the 1st) before counting.
+
 ### 2026-12-14 · M1.3 · Materialization could move the window back or roll a version back
 
 - **What was wrong:** the first `ensureDays` computed its window before taking the advisory

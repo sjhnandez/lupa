@@ -1,4 +1,5 @@
 import type { DescribeDataset } from '../../core/describe.ts';
+import type { PeriodContext } from '../../core/period.ts';
 import type { SpecCatalog } from '../../core/validate.ts';
 
 import { CATEGORIES } from './categories.ts';
@@ -68,4 +69,9 @@ export function describeDataset(datasetId: DatasetId): DescribeDataset {
       return a && (locale === 'es' ? a.nameEs : a.nameEn);
     },
   };
+}
+
+/** What resolvePeriod needs for this dataset on a given local date. */
+export function periodContext(datasetId: DatasetId, today: string): PeriodContext {
+  return { today, weekStart: CATALOGS[datasetId].dataset.weekStart };
 }

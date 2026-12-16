@@ -9,7 +9,7 @@ import {
   parseDate,
   previousMonth,
   weekday,
-} from './dates.ts';
+} from '../../core/dates.ts';
 import {
   MONTH_FACTORS,
   PROFILES,

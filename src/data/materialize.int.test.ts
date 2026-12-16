@@ -8,7 +8,7 @@ import { seedCatalog } from '@/db/seed';
 
 import { createAppDatabase, startPostgres, type TestDatabase } from '../../test/helpers/postgres';
 
-import { addDays } from './generator/dates';
+import { addDays } from '../core/dates';
 import { GENERATOR_VERSION, generateRange } from './generator/generate';
 import { ensureDays, windowFor } from './materialize';
 

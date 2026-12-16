@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { allMerchants, CATALOGS, CHILD_IDS, DATASET_IDS, LONG_TAIL } from '@/data/catalog';
 import type { DatasetId } from '@/data/catalog';
 
-import { addDays, daysBetween, parseDate, weekday } from './dates';
+import { addDays, daysBetween, parseDate, weekday } from '../../core/dates';
 import {
   clearGeneratorCaches,
   electronicsDayFor,

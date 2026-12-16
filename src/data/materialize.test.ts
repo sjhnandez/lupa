@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Db } from '@/db/client';
 
-import { daysBetween } from './generator/dates';
+import { daysBetween } from '../core/dates';
 import {
   ENSURE_INTERVAL_MS,
   ensureDaysThrottled,
