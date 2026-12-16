@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/sjhnandez/lupa/compare/v0.4.0...v0.5.0) (2026-12-16)
+
+
+### Features
+
+* **core:** QuerySpec schema, validateSpec, describeSpec and encodings (M1.4) ([#66](https://github.com/sjhnandez/lupa/issues/66)) ([be0d71b](https://github.com/sjhnandez/lupa/commit/be0d71b0c6ff800b7daf07f1899950263efef5cf))
+* **core:** resolvePeriod, compare alignment and in/since a month (M1.5) ([#68](https://github.com/sjhnandez/lupa/issues/68)) ([5ba8850](https://github.com/sjhnandez/lupa/commit/5ba8850951f466c87478fdb3d0a865932d08aefc))
+
+
+### Documentation
+
+* refer to the maintainer by role, not by name ([#69](https://github.com/sjhnandez/lupa/issues/69)) ([17e976d](https://github.com/sjhnandez/lupa/commit/17e976d8a6f16983fec229964957f0969d2955ee))
+
 ## [0.4.0](https://github.com/sjhnandez/lupa/compare/v0.3.0...v0.4.0) (2026-12-14)
 
 
