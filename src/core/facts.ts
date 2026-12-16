@@ -79,6 +79,7 @@ const ES = {
   share: (label: string) => `${label}: parte del total`,
   transactionsIn: (label: string) => `${label}: movimientos`,
   previous: (label: string) => `${label}, periodo anterior`,
+  previousPeriod: 'el periodo anterior',
   change: (label: string) => `${label}: cambio`,
   relative: (label: string) => `${label}: cambio en porcentaje`,
   others: (groups: number) => `Otros (${String(groups)})`,
@@ -124,6 +125,7 @@ const EN: typeof ES = {
   share: (label) => `${label}: share of the total`,
   transactionsIn: (label) => `${label}: transactions`,
   previous: (label) => `${label}, previous period`,
+  previousPeriod: 'the previous period',
   change: (label) => `${label}: change`,
   relative: (label) => `${label}: change as a percentage`,
   others: (groups) => `Other (${String(groups)})`,
@@ -211,7 +213,8 @@ export function buildFacts(
 
   const asked = (period: Period | undefined) => {
     const { phrase, noun } = describePeriod(period, locale, dataset);
-    phrases.add(phrase).add(noun);
+    // Without its article, since Spanish joins it to what precedes: "frente al 13 de enero".
+    phrases.add(phrase).add(noun.replace(/^el /, ''));
   };
   const addPeriod = (covered: Days | null, phrase: string) => {
     if (covered) periods.push({ from: covered.from, to: covered.to, label: covered.label, phrase });
@@ -232,139 +235,146 @@ export function buildFacts(
   addPeriod(days, describePeriod(spec.filters.period, locale, dataset).phrase);
   asked(spec.filters.period);
 
-  switch (view.kind) {
-    case 'list': {
-      main = write.value(words.count, 'count', view.count);
-      write.value(words.listSum, 'money', view.sumMinor);
-      for (const row of view.rows.slice(0, MAX_ROWS)) {
-        phrases.add(row.merchant).add(row.category);
-        dates.add(row.postedOn);
-        const day = formatShortDate(row.postedOn, locale, dataset);
-        write.value(`${row.merchant}, ${day}`, 'money', Math.abs(row.amountMinor));
-      }
-      break;
-    }
-    case 'total': {
-      if (view.value !== null) main = write.value(words.result, view.unit, view.value);
-      break;
-    }
-    case 'breakdown': {
-      if (view.total.value !== null) {
-        main = write.value(words.total[metric], view.unit, view.total.value);
-      }
-      const groups = [
-        ...view.items,
-        ...(view.other ? [{ ...view.other, label: words.others(view.other.groups) }] : []),
-      ];
-      for (const group of groups) {
-        if (group.value !== null) write.value(group.label, view.unit, group.value);
-        if (group.share !== null) write.percent(words.share(group.label), group.share);
-        if (view.unit === 'money') {
-          write.value(words.transactionsIn(group.label), 'count', group.count);
+  // With no data, the engines' zeros would read as "nothing was spent".
+  const noData = days === null && view.kind !== 'compare';
+  if (noData) notes.push(words.noData);
+  else {
+    switch (view.kind) {
+      case 'list': {
+        main = write.value(words.count, 'count', view.count);
+        write.value(words.listSum, 'money', view.sumMinor);
+        for (const row of view.rows.slice(0, MAX_ROWS)) {
+          phrases.add(row.merchant).add(row.category);
+          dates.add(row.postedOn);
+          const day = formatShortDate(row.postedOn, locale, dataset);
+          write.value(`${row.merchant}, ${day}`, 'money', Math.abs(row.amountMinor));
         }
+        break;
       }
-      for (const item of view.items) phrases.add(item.label);
-      if (view.other) write.value(words.groups, 'count', view.other.groups);
-      break;
-    }
-    case 'trend': {
-      if (view.average !== null) {
-        const label =
-          metric === 'avg'
-            ? words.averageOfAverages
-            : metric === 'max'
-              ? words.averageOfLargest
-              : words.average;
-        const average = write.value(label[view.bucket], view.unit, view.average);
-        // An average of averages answers no question by itself.
-        if (metric === 'sum' || metric === 'count') main = average;
+      case 'total': {
+        if (view.value !== null) main = write.value(words.result, view.unit, view.value);
+        break;
       }
-      const filled = view.buckets.flatMap((b) =>
-        b.value === null ? [] : [{ ...b, value: b.value }],
-      );
-      // A bucket cut short may well be the highest, but being the lowest would mean nothing.
-      const whole = filled.filter((b) => !b.partial);
-      const [highest] = [...filled].sort((a, b) => b.value - a.value);
-      const [lowest] = [...(whole.length > 0 ? whole : filled)].sort((a, b) => a.value - b.value);
-      const partial = view.buckets.filter((b) => b.partial).map((b) => b.label);
-      for (const label of [highest?.label, lowest?.label, ...partial])
-        if (label) phrases.add(label);
-      if (partial.length > 0) notes.push(words.partialBuckets(partial.join(', ')));
-      const named = view.buckets.length <= MAX_BUCKETS ? filled : [highest, lowest];
-      for (const bucket of named) {
-        if (!bucket || view.bucket === 'month') continue;
-        dates.add(bucket.start).add(unitEnd(bucket.start, view.bucket));
-      }
-      if (highest) write.value(words.highest(highest.label), view.unit, highest.value);
-      if (lowest) write.value(words.lowest(lowest.label), view.unit, lowest.value);
-      if (view.buckets.length <= MAX_BUCKETS) {
-        for (const bucket of filled) {
-          phrases.add(bucket.label);
-          write.value(bucket.label, view.unit, bucket.value);
+      case 'breakdown': {
+        if (view.total.value !== null) {
+          main = write.value(words.total[metric], view.unit, view.total.value);
         }
+        const groups = [
+          ...view.items,
+          ...(view.other ? [{ ...view.other, label: words.others(view.other.groups) }] : []),
+        ];
+        for (const group of groups) {
+          if (group.value !== null) write.value(group.label, view.unit, group.value);
+          if (group.share !== null) write.percent(words.share(group.label), group.share);
+          if (view.unit === 'money') {
+            write.value(words.transactionsIn(group.label), 'count', group.count);
+          }
+        }
+        for (const item of view.items) phrases.add(item.label);
+        if (view.other) write.value(words.groups, 'count', view.other.groups);
+        break;
       }
-      break;
-    }
-    case 'compare': {
-      const compared = spec.view.kind === 'compare' ? spec.view.with : undefined;
-      if (compared) {
+      case 'trend': {
+        if (view.average !== null) {
+          const label =
+            metric === 'avg'
+              ? words.averageOfAverages
+              : metric === 'max'
+                ? words.averageOfLargest
+                : words.average;
+          const average = write.value(label[view.bucket], view.unit, view.average);
+          // An average of averages answers no question by itself.
+          if (metric === 'sum' || metric === 'count') main = average;
+        }
+        const filled = view.buckets.flatMap((b) =>
+          b.value === null ? [] : [{ ...b, value: b.value }],
+        );
+        // A bucket cut short may well be the highest, but being the lowest would mean nothing.
+        const whole = filled.filter((b) => !b.partial);
+        const [highest] = [...filled].sort((a, b) => b.value - a.value);
+        const [lowest] = whole.length > 1 ? [...whole].sort((a, b) => a.value - b.value) : [];
+        const partial = view.buckets.filter((b) => b.partial).map((b) => b.label);
+        for (const label of [highest?.label, lowest?.label, ...partial])
+          if (label) phrases.add(label);
+        if (partial.length > 0) notes.push(words.partialBuckets(partial.join(', ')));
+        const named = view.buckets.length <= MAX_BUCKETS ? filled : [highest, lowest];
+        for (const bucket of named) {
+          if (!bucket || view.bucket === 'month') continue;
+          dates.add(bucket.start).add(unitEnd(bucket.start, view.bucket));
+        }
+        if (highest) write.value(words.highest(highest.label), view.unit, highest.value);
+        if (lowest) write.value(words.lowest(lowest.label), view.unit, lowest.value);
+        if (view.buckets.length <= MAX_BUCKETS) {
+          for (const bucket of filled) {
+            phrases.add(bucket.label);
+            write.value(bucket.label, view.unit, bucket.value);
+          }
+        }
+        break;
+      }
+      case 'compare': {
+        if (spec.view.kind !== 'compare') break; // buildResult has checked that they match
+        const compared = spec.view.with;
+        const { noun } = describePeriod(compared, locale, dataset);
         asked(compared);
-        addPeriod(view.previousDays, describePeriod(compared, locale, dataset).noun);
-      }
-      const sides = (label: string, item: Pick<typeof view, 'current' | 'previous' | 'change'>) => {
-        const current =
-          item.current.value === null ? null : write.value(label, view.unit, item.current.value);
-        if (item.previous.value !== null) {
-          write.value(words.previous(label), view.unit, item.previous.value);
+        addPeriod(view.previousDays, noun);
+        const sides = (
+          label: string,
+          item: Pick<typeof view, 'current' | 'previous' | 'change'>,
+        ) => {
+          const current =
+            item.current.value === null ? null : write.value(label, view.unit, item.current.value);
+          if (item.previous.value !== null) {
+            write.value(`${label}, ${noun}`, view.unit, item.previous.value);
+          }
+          addChange(label, view.unit, item.change);
+          return current;
+        };
+        main = sides(words.result, view);
+        for (const item of view.items ?? []) {
+          phrases.add(item.label);
+          sides(item.label, item);
         }
-        addChange(label, view.unit, item.change);
-        return current;
-      };
-      main = sides(words.result, view);
-      for (const item of view.items ?? []) {
-        phrases.add(item.label);
-        sides(item.label, item);
-      }
-      if (view.currentDays === null && view.previousDays === null) notes.push(words.noComparison);
-      else if (view.currentDays === null || view.previousDays === null) {
-        const missing = view.currentDays === null ? spec.filters.period : compared;
-        notes.push(words.noDataFor(describePeriod(missing, locale, dataset).noun));
-      } else if (view.aligned) notes.push(words.aligned);
-      else if (view.inProgress) notes.push(words.inProgress);
-      const from = start(view.previousDays) ?? start(view.currentDays);
-      if (from !== null) notes.push(words.partialComparison(from));
-      break;
-    }
-  }
-
-  // The stat tiles, shown with every answer. A direction with nothing in it is no fact: for a
-  // question about refunds, "Money out: $0.00" would read as "nothing was spent". In a comparison,
-  // the tiles' own previous period would be taken for the one compared, and their totals are left
-  // out too when they cover other days.
-  const isComparison = view.kind === 'compare';
-  const before = isComparison ? null : stats.previous;
-  if (!isComparison || (days?.from === stats.days?.from && days?.to === stats.days?.to)) {
-    const tiles = (
-      [
-        { key: 'outMinor', label: words.out, unit: 'money' },
-        { key: 'inMinor', label: words.in, unit: 'money' },
-        { key: 'count', label: words.count, unit: 'count' },
-      ] as const
-    ).filter(({ key }) => key === 'count' || stats[key] !== 0 || (before?.[key] ?? 0) !== 0);
-    for (const { key, label, unit } of tiles) write.value(label, unit, stats[key]);
-    if (before) {
-      addPeriod(before.days, before.days.label);
-      for (const { key, label, unit } of tiles) {
-        write.value(words.previous(label), unit, before[key]);
-        addChange(label, unit, before.change[key]);
+        if (view.currentDays === null && view.previousDays === null) notes.push(words.noComparison);
+        else if (view.currentDays === null || view.previousDays === null) {
+          const missing = view.currentDays === null ? spec.filters.period : compared;
+          notes.push(words.noDataFor(describePeriod(missing, locale, dataset).noun));
+        } else if (view.aligned) notes.push(words.aligned);
+        else if (view.inProgress) notes.push(words.inProgress);
+        const from = start(view.previousDays) ?? start(view.currentDays);
+        if (from !== null) notes.push(words.partialComparison(from));
+        break;
       }
     }
-  }
 
-  const truncatedFrom = view.kind === 'compare' ? null : start(days);
-  // "Every day with data" isn't cut short by the data's start.
-  if (truncatedFrom !== null) notes.push(words.truncated(truncatedFrom));
-  if (days === null && view.kind !== 'compare') notes.push(words.noData);
+    // The stat tiles, shown with every answer. A direction with nothing in it is no fact: for a
+    // question about refunds, "Money out: $0.00" would read as "nothing was spent". In a comparison,
+    // the tiles' own previous period would be taken for the one compared. Their totals are left out
+    // when they cover other days than the answer.
+    const isComparison = view.kind === 'compare';
+    const before = isComparison ? null : stats.previous;
+    if (stats.days && days?.from === stats.days.from && days.to === stats.days.to) {
+      const tiles = (
+        [
+          { key: 'outMinor', label: words.out, unit: 'money' },
+          { key: 'inMinor', label: words.in, unit: 'money' },
+          { key: 'count', label: words.count, unit: 'count' },
+        ] as const
+      ).filter(({ key }) => key === 'count' || stats[key] !== 0 || (before?.[key] ?? 0) !== 0);
+      for (const { key, label, unit } of tiles) write.value(label, unit, stats[key]);
+      if (before) {
+        addPeriod(before.days, words.previousPeriod);
+        for (const { key, label, unit } of tiles) {
+          write.value(words.previous(label), unit, before[key]);
+          addChange(label, unit, before.change[key]);
+        }
+      }
+    }
+
+    const truncatedFrom = isComparison ? null : start(days);
+    // "Every day with data" isn't cut short by the data's start.
+    if (truncatedFrom !== null) notes.push(words.truncated(truncatedFrom));
+  }
 
   // What the question itself says, so that repeating it verifies.
   const { amount, text } = spec.filters;

@@ -133,7 +133,8 @@ describe('buildFacts (plan 7.6)', () => {
       filters: { direction: 'out', period: thisMonth },
       view: { kind: 'compare', metric: 'sum', with: yearAgo },
     });
-    expect(f.numbers.filter((n) => n.label.includes('previous'))).toHaveLength(1);
+    expect(f.numbers.filter((n) => n.label.includes('previous'))).toEqual([]);
+    expect(f.numbers.map((n) => n.label)).toContain('Result, 12 months ago');
     expect(f.periods.map((p) => p.from)).toEqual(['2026-12-01', '2025-12-01']);
   });
 
@@ -169,6 +170,13 @@ describe('buildFacts (plan 7.6)', () => {
     expect(checkNumbers(`The last was on November ${String(Number(day.slice(8)))}.`, list).ok).toBe(
       true,
     );
+  });
+
+  it('verifies a day in Spanish after "al" as well as "el"', () => {
+    const day: Period = { type: 'range', from: '2027-01-13', to: '2027-01-13' };
+    const f = facts({ filters: {}, view: { kind: 'compare', metric: 'sum', with: day } }, 'es');
+    expect(f.question).toContain('frente al 13 de enero de 2027');
+    expect(checkNumbers(f.question, f).unknown).toEqual([]);
   });
 
   it('holds the numbers of the question itself', () => {
@@ -260,6 +268,133 @@ describe('a trend with months cut short', () => {
       ['Lowest: November', 2000],
     ]);
     expect(trend([], 'es').notes).toEqual(['Solo cuentan algunos de los días de: diciembre.']);
+  });
+});
+
+/** What the model would read, one line per fact. */
+const page = (f: Facts) =>
+  [
+    f.question,
+    `main: ${f.main?.label ?? 'none'}`,
+    ...f.numbers.map((n) => {
+      const rounded = n.rounded === n.formatted ? '' : ` ≈ ${n.rounded}`;
+      return `${n.label}: ${n.formatted}${rounded} (${n.kind} ${String(Number(n.raw.toFixed(4)))})`;
+    }),
+    ...f.periods.map((p) => `period: ${p.phrase} = ${p.label} (${p.from} to ${p.to})`),
+    `phrases: ${f.phrases.join(' | ')}`,
+    `dates: ${f.dates.join(' ')}`,
+    ...f.notes.map((note) => `note: ${note}`),
+  ]
+    .join('\n')
+    .replace(/[\u00a0\u2009\u202f]/g, ' ');
+
+describe('whole examples, as the model reads them', () => {
+  const groceries = { merchantId: 'us_heb', categoryId: 'groceries' };
+  const coffee = { merchantId: 'us_starbucks', categoryId: 'coffee' };
+  const ROWS = (
+    [
+      ['2026-10-10', -3000, groceries],
+      ['2026-11-03', -1050, groceries],
+      ['2026-11-04', -3000, coffee],
+      ['2026-11-20', -9900, groceries],
+      ['2026-12-02', -5000, groceries],
+      ['2026-12-05', -1000, coffee],
+    ] as const
+  ).map(([postedOn, amountMinor, names], i) => ({
+    id: `t${String(i)}`,
+    datasetId: 'us' as const,
+    accountId: 'us_credit',
+    postedOn,
+    descriptor: 'X',
+    amountMinor,
+    kind: 'purchase' as const,
+    refTxnId: null,
+    ...names,
+  }));
+  const out = { direction: 'out' as const };
+  const autumn = { type: 'range' as const, from: '2026-10-05', to: '2026-12-31' };
+  const EXAMPLES: [string, Omit<QuerySpec, 'v'>][] = [
+    ['a list', { filters: { ...out, period: lastMonth }, view: { kind: 'list', limit: 2 } }],
+    [
+      'a breakdown by sum',
+      {
+        filters: { ...out, period: thisMonth },
+        view: { kind: 'breakdown', metric: 'sum', by: 'category', limit: 1 },
+      },
+    ],
+    [
+      'a breakdown by count',
+      { filters: out, view: { kind: 'breakdown', metric: 'count', by: 'category' } },
+    ],
+    [
+      'a breakdown by average',
+      { filters: out, view: { kind: 'breakdown', metric: 'avg', by: 'category' } },
+    ],
+    [
+      'a breakdown by maximum',
+      { filters: out, view: { kind: 'breakdown', metric: 'max', by: 'category' } },
+    ],
+    ...(['sum', 'count', 'avg', 'max'] as const).flatMap((metric) =>
+      (['day', 'week', 'month'] as const)
+        .filter((bucket) => metric !== 'sum' || bucket === 'month')
+        .map((bucket): [string, Omit<QuerySpec, 'v'>] => [
+          `a trend of ${metric} by ${bucket}`,
+          {
+            filters: { ...out, period: bucket === 'month' ? autumn : thisMonth },
+            view: { kind: 'trend', metric, bucket },
+          },
+        ]),
+    ),
+    [
+      'a comparison by category',
+      {
+        filters: { ...out, period: thisMonth, amount: { min: 10 } },
+        view: { kind: 'compare', metric: 'sum', with: lastMonth, by: 'category' },
+      },
+    ],
+    [
+      'a comparison by count',
+      {
+        filters: { period: thisMonth },
+        view: { kind: 'compare', metric: 'count', with: lastMonth },
+      },
+    ],
+    [
+      'a comparison with no data on one side',
+      {
+        filters: { period: { type: 'range', from: '2025-04-01', to: '2025-04-30' } },
+        view: { kind: 'compare', metric: 'sum', with: lastMonth },
+      },
+    ],
+    [
+      'a period with no data',
+      {
+        filters: { period: { type: 'last_n_days', n: 1 }, amount: { max: 9.5 }, text: 'h-e-b' },
+        view: { kind: 'total', metric: 'max' },
+      },
+    ],
+  ];
+
+  it.each(EXAMPLES)('%s', (_, spec) => {
+    for (const locale of ['en', 'es'] as const) {
+      const f = answer('us', TODAY, locale, { v: 1, ...spec }, ROWS).facts;
+      expect(page(f)).toMatchSnapshot(locale);
+    }
+  });
+
+  it('gives up listing a trend’s buckets past 24', () => {
+    const days = (n: number) =>
+      facts({
+        filters: {
+          ...out,
+          period: { type: 'range', from: '2026-11-01', to: addDays('2026-11-01', n - 1) },
+        },
+        view: { kind: 'trend', metric: 'sum', bucket: 'day' },
+      });
+    expect(days(24).numbers.filter((n) => /^Nov \d+$/.test(n.label))).toHaveLength(24);
+    expect(days(24).dates).toHaveLength(24);
+    expect(days(25).numbers.filter((n) => /^Nov \d+$/.test(n.label))).toHaveLength(0);
+    expect(days(25).dates).toHaveLength(2);
   });
 });
 

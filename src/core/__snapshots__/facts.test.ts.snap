@@ -1,0 +1,719 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`whole examples, as the model reads them > a breakdown by average > en 1`] = `
+"Average expense by subcategory across all dates.
+main: Overall average per transaction
+Overall average per transaction: $38.25 ≈ $38 (money 3825)
+Groceries: $47.38 ≈ $47 (money 4738)
+Groceries: transactions: 4 (count 4)
+Coffee: $20.00 ≈ $20 (money 2000)
+Coffee: transactions: 2 (count 2)
+Money out: $229.50 ≈ $230 (money 22950)
+Transactions: 6 (count 6)
+period: across all dates = Jun 16, 2025 – Dec 15, 2026 (2025-06-16 to 2026-12-15)
+phrases: across all dates | all dates | Groceries | Coffee
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a breakdown by average > es 1`] = `
+"Promedio por gasto por subcategoría en todas las fechas.
+main: Promedio general por movimiento
+Promedio general por movimiento: $38.25 ≈ $38 (money 3825)
+Mercado: $47.38 ≈ $47 (money 4738)
+Mercado: movimientos: 4 (count 4)
+Café: $20.00 ≈ $20 (money 2000)
+Café: movimientos: 2 (count 2)
+Dinero que salió: $229.50 ≈ $230 (money 22950)
+Movimientos: 6 (count 6)
+period: en todas las fechas = 16 de jun de 2025 – 15 de dic de 2026 (2025-06-16 to 2026-12-15)
+phrases: en todas las fechas | todas las fechas | Mercado | Café
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a breakdown by count > en 1`] = `
+"Number of expenses by subcategory across all dates.
+main: Total
+Total: 6 (count 6)
+Groceries: 4 (count 4)
+Groceries: share of the total: 66.7% ≈ 67% (percent 0.6667)
+Coffee: 2 (count 2)
+Coffee: share of the total: 33.3% ≈ 33% (percent 0.3333)
+Money out: $229.50 ≈ $230 (money 22950)
+Transactions: 6 (count 6)
+period: across all dates = Jun 16, 2025 – Dec 15, 2026 (2025-06-16 to 2026-12-15)
+phrases: across all dates | all dates | Groceries | Coffee
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a breakdown by count > es 1`] = `
+"Número de gastos por subcategoría en todas las fechas.
+main: Total
+Total: 6 (count 6)
+Mercado: 4 (count 4)
+Mercado: parte del total: 66.7% ≈ 67% (percent 0.6667)
+Café: 2 (count 2)
+Café: parte del total: 33.3% ≈ 33% (percent 0.3333)
+Dinero que salió: $229.50 ≈ $230 (money 22950)
+Movimientos: 6 (count 6)
+period: en todas las fechas = 16 de jun de 2025 – 15 de dic de 2026 (2025-06-16 to 2026-12-15)
+phrases: en todas las fechas | todas las fechas | Mercado | Café
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a breakdown by maximum > en 1`] = `
+"Largest expense by subcategory across all dates.
+main: Largest transaction overall
+Largest transaction overall: $99.00 ≈ $99 (money 9900)
+Groceries: $99.00 ≈ $99 (money 9900)
+Groceries: transactions: 4 (count 4)
+Coffee: $30.00 ≈ $30 (money 3000)
+Coffee: transactions: 2 (count 2)
+Money out: $229.50 ≈ $230 (money 22950)
+Transactions: 6 (count 6)
+period: across all dates = Jun 16, 2025 – Dec 15, 2026 (2025-06-16 to 2026-12-15)
+phrases: across all dates | all dates | Groceries | Coffee
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a breakdown by maximum > es 1`] = `
+"Gasto más grande por subcategoría en todas las fechas.
+main: El movimiento más grande de todos
+El movimiento más grande de todos: $99.00 ≈ $99 (money 9900)
+Mercado: $99.00 ≈ $99 (money 9900)
+Mercado: movimientos: 4 (count 4)
+Café: $30.00 ≈ $30 (money 3000)
+Café: movimientos: 2 (count 2)
+Dinero que salió: $229.50 ≈ $230 (money 22950)
+Movimientos: 6 (count 6)
+period: en todas las fechas = 16 de jun de 2025 – 15 de dic de 2026 (2025-06-16 to 2026-12-15)
+phrases: en todas las fechas | todas las fechas | Mercado | Café
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a breakdown by sum > en 1`] = `
+"Spending by subcategory this month, the top 1.
+main: Total
+Total: $60.00 ≈ $60 (money 6000)
+Groceries: $50.00 ≈ $50 (money 5000)
+Groceries: share of the total: 83.3% ≈ 83% (percent 0.8333)
+Groceries: transactions: 1 (count 1)
+Other (1): $10.00 ≈ $10 (money 1000)
+Other (1): share of the total: 16.7% ≈ 17% (percent 0.1667)
+Other (1): transactions: 1 (count 1)
+Groups merged into "Other": 1 (count 1)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Money out, previous period: $40.50 ≈ $41 (money 4050)
+Money out: change: +$19.50 ≈ +$20 (money 1950)
+Money out: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Transactions, previous period: 2 (count 2)
+Transactions: change: 0 (count 0)
+Transactions: change as a percentage: 0% (percent 0)
+Most results asked for: 1 (count 1)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: the previous period = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | Groceries
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a breakdown by sum > es 1`] = `
+"Gastos por subcategoría este mes, los 1 mayores.
+main: Total
+Total: $60.00 ≈ $60 (money 6000)
+Mercado: $50.00 ≈ $50 (money 5000)
+Mercado: parte del total: 83.3% ≈ 83% (percent 0.8333)
+Mercado: movimientos: 1 (count 1)
+Otros (1): $10.00 ≈ $10 (money 1000)
+Otros (1): parte del total: 16.7% ≈ 17% (percent 0.1667)
+Otros (1): movimientos: 1 (count 1)
+Grupos reunidos en "Otros": 1 (count 1)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Dinero que salió, periodo anterior: $40.50 ≈ $41 (money 4050)
+Dinero que salió: cambio: +$19.50 ≈ +$20 (money 1950)
+Dinero que salió: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Movimientos, periodo anterior: 2 (count 2)
+Movimientos: cambio: 0 (count 0)
+Movimientos: cambio en porcentaje: 0% (percent 0)
+Máximo de resultados pedido: 1 (count 1)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el periodo anterior = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | Mercado
+dates: "
+`;
+
+exports[`whole examples, as the model reads them > a comparison by category > en 1`] = `
+"Spending over $10 this month, compared with last month, by subcategory.
+main: Result
+Result: $60.00 ≈ $60 (money 6000)
+Result, last month: $40.50 ≈ $41 (money 4050)
+Result: change: +$19.50 ≈ +$20 (money 1950)
+Result: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Groceries: $50.00 ≈ $50 (money 5000)
+Groceries, last month: $10.50 ≈ $11 (money 1050)
+Groceries: change: +$39.50 ≈ +$40 (money 3950)
+Groceries: change as a percentage: +376.2% ≈ +376% (percent 3.7619)
+Coffee: $10.00 ≈ $10 (money 1000)
+Coffee, last month: $30.00 ≈ $30 (money 3000)
+Coffee: change: -$20.00 ≈ -$20 (money -2000)
+Coffee: change as a percentage: -66.7% ≈ -67% (percent -0.6667)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Filter: smallest amount: $10 (money 1000)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: last month = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | last month | Groceries | Coffee
+dates: 
+note: One period is not over yet: the same days of each are compared."
+`;
+
+exports[`whole examples, as the model reads them > a comparison by category > es 1`] = `
+"Gastos de más de $10 este mes, frente al mes pasado, por subcategoría.
+main: Resultado
+Resultado: $60.00 ≈ $60 (money 6000)
+Resultado, el mes pasado: $40.50 ≈ $41 (money 4050)
+Resultado: cambio: +$19.50 ≈ +$20 (money 1950)
+Resultado: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Mercado: $50.00 ≈ $50 (money 5000)
+Mercado, el mes pasado: $10.50 ≈ $11 (money 1050)
+Mercado: cambio: +$39.50 ≈ +$40 (money 3950)
+Mercado: cambio en porcentaje: +376.2% ≈ +376% (percent 3.7619)
+Café: $10.00 ≈ $10 (money 1000)
+Café, el mes pasado: $30.00 ≈ $30 (money 3000)
+Café: cambio: -$20.00 ≈ -$20 (money -2000)
+Café: cambio en porcentaje: -66.7% ≈ -67% (percent -0.6667)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Filtro: monto mínimo: $10 (money 1000)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el mes pasado = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | el mes pasado | mes pasado | Mercado | Café
+dates: 
+note: Uno de los periodos no ha terminado: se comparan los mismos días de cada uno."
+`;
+
+exports[`whole examples, as the model reads them > a comparison by count > en 1`] = `
+"Number of transactions this month, compared with last month.
+main: Result
+Result: 2 (count 2)
+Result, last month: 2 (count 2)
+Result: change: 0 (count 0)
+Result: change as a percentage: 0% (percent 0)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: last month = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | last month
+dates: 
+note: One period is not over yet: the same days of each are compared."
+`;
+
+exports[`whole examples, as the model reads them > a comparison by count > es 1`] = `
+"Número de movimientos este mes, frente al mes pasado.
+main: Resultado
+Resultado: 2 (count 2)
+Resultado, el mes pasado: 2 (count 2)
+Resultado: cambio: 0 (count 0)
+Resultado: cambio en porcentaje: 0% (percent 0)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el mes pasado = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | el mes pasado | mes pasado
+dates: 
+note: Uno de los periodos no ha terminado: se comparan los mismos días de cada uno."
+`;
+
+exports[`whole examples, as the model reads them > a comparison with no data on one side > en 1`] = `
+"Transactions from April 1 to April 30, 2025, compared with last month.
+main: none
+Result, last month: $139.50 ≈ $140 (money 13950)
+period: last month = Nov 1 – 30, 2026 (2026-11-01 to 2026-11-30)
+phrases: from April 1 to April 30, 2025 | the period from April 1 to April 30, 2025 | last month
+dates: 
+note: No data, so there is no comparison: the period from April 1 to April 30, 2025."
+`;
+
+exports[`whole examples, as the model reads them > a comparison with no data on one side > es 1`] = `
+"Movimientos del 1 de abril al 30 de abril de 2025, frente al mes pasado.
+main: none
+Resultado, el mes pasado: $139.50 ≈ $140 (money 13950)
+period: el mes pasado = 1–30 de nov de 2026 (2026-11-01 to 2026-11-30)
+phrases: del 1 de abril al 30 de abril de 2025 | periodo del 1 de abril al 30 de abril de 2025 | el mes pasado | mes pasado
+dates: 
+note: Sin datos, así que no hay comparación: el periodo del 1 de abril al 30 de abril de 2025."
+`;
+
+exports[`whole examples, as the model reads them > a list > en 1`] = `
+"Expenses last month, the latest 2.
+main: Transactions
+Transactions: 3 (count 3)
+Sum of the transactions: $139.50 ≈ $140 (money 13950)
+H-E-B, Nov 20, 2026: $99.00 ≈ $99 (money 9900)
+Starbucks, Nov 4, 2026: $30.00 ≈ $30 (money 3000)
+Money out: $139.50 ≈ $140 (money 13950)
+Transactions: 3 (count 3)
+Money out, previous period: $30.00 ≈ $30 (money 3000)
+Money out: change: +$109.50 ≈ +$110 (money 10950)
+Money out: change as a percentage: +365% (percent 3.65)
+Transactions, previous period: 1 (count 1)
+Transactions: change: +2 (count 2)
+Transactions: change as a percentage: +200% (percent 2)
+Most results asked for: 2 (count 2)
+period: last month = Nov 1 – 30, 2026 (2026-11-01 to 2026-11-30)
+period: the previous period = Oct 1 – 31, 2026 (2026-10-01 to 2026-10-31)
+phrases: last month | H-E-B | Groceries | Starbucks | Coffee
+dates: 2026-11-20 2026-11-04"
+`;
+
+exports[`whole examples, as the model reads them > a list > es 1`] = `
+"Gastos el mes pasado, los 2 más recientes.
+main: Movimientos
+Movimientos: 3 (count 3)
+Suma de los movimientos: $139.50 ≈ $140 (money 13950)
+H-E-B, 20 nov 2026: $99.00 ≈ $99 (money 9900)
+Starbucks, 4 nov 2026: $30.00 ≈ $30 (money 3000)
+Dinero que salió: $139.50 ≈ $140 (money 13950)
+Movimientos: 3 (count 3)
+Dinero que salió, periodo anterior: $30.00 ≈ $30 (money 3000)
+Dinero que salió: cambio: +$109.50 ≈ +$110 (money 10950)
+Dinero que salió: cambio en porcentaje: +365% (percent 3.65)
+Movimientos, periodo anterior: 1 (count 1)
+Movimientos: cambio: +2 (count 2)
+Movimientos: cambio en porcentaje: +200% (percent 2)
+Máximo de resultados pedido: 2 (count 2)
+period: el mes pasado = 1–30 de nov de 2026 (2026-11-01 to 2026-11-30)
+period: el periodo anterior = 1–31 de oct de 2026 (2026-10-01 to 2026-10-31)
+phrases: el mes pasado | mes pasado | H-E-B | Mercado | Starbucks | Café
+dates: 2026-11-20 2026-11-04"
+`;
+
+exports[`whole examples, as the model reads them > a period with no data > en 1`] = `
+"Largest transaction under $9.50 with “h-e-b” in the description today.
+main: none
+Filter: largest amount: $9.50 (money 950)
+phrases: today | “h-e-b”
+dates: 
+note: There is no data for this period."
+`;
+
+exports[`whole examples, as the model reads them > a period with no data > es 1`] = `
+"Movimiento más grande de menos de $9.50 con “h-e-b” en la descripción hoy.
+main: none
+Filtro: monto máximo: $9.50 (money 950)
+phrases: hoy | “h-e-b”
+dates: 
+note: No hay datos para este periodo."
+`;
+
+exports[`whole examples, as the model reads them > a trend of avg by day > en 1`] = `
+"Average expense by day this month.
+main: none
+Average of the daily averages: $30.00 ≈ $30 (money 3000)
+Highest: Dec 2: $50.00 ≈ $50 (money 5000)
+Lowest: Dec 5: $10.00 ≈ $10 (money 1000)
+Dec 2: $50.00 ≈ $50 (money 5000)
+Dec 5: $10.00 ≈ $10 (money 1000)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Money out, previous period: $40.50 ≈ $41 (money 4050)
+Money out: change: +$19.50 ≈ +$20 (money 1950)
+Money out: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Transactions, previous period: 2 (count 2)
+Transactions: change: 0 (count 0)
+Transactions: change as a percentage: 0% (percent 0)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: the previous period = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | Dec 2 | Dec 5
+dates: 2026-12-02 2026-12-05"
+`;
+
+exports[`whole examples, as the model reads them > a trend of avg by day > es 1`] = `
+"Promedio por gasto por día este mes.
+main: none
+Promedio de los promedios diarios: $30.00 ≈ $30 (money 3000)
+El más alto: 2 dic: $50.00 ≈ $50 (money 5000)
+El más bajo: 5 dic: $10.00 ≈ $10 (money 1000)
+2 dic: $50.00 ≈ $50 (money 5000)
+5 dic: $10.00 ≈ $10 (money 1000)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Dinero que salió, periodo anterior: $40.50 ≈ $41 (money 4050)
+Dinero que salió: cambio: +$19.50 ≈ +$20 (money 1950)
+Dinero que salió: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Movimientos, periodo anterior: 2 (count 2)
+Movimientos: cambio: 0 (count 0)
+Movimientos: cambio en porcentaje: 0% (percent 0)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el periodo anterior = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | 2 dic | 5 dic
+dates: 2026-12-02 2026-12-05"
+`;
+
+exports[`whole examples, as the model reads them > a trend of avg by month > en 1`] = `
+"Average expense by month from October 5 to December 31, 2026.
+main: none
+Average of the monthly averages: $46.50 ≈ $47 (money 4650)
+Highest: November: $46.50 ≈ $47 (money 4650)
+October: $30.00 ≈ $30 (money 3000)
+November: $46.50 ≈ $47 (money 4650)
+December: $30.00 ≈ $30 (money 3000)
+Money out: $229.50 ≈ $230 (money 22950)
+Transactions: 6 (count 6)
+period: from October 5 to December 31, 2026 = Oct 5 – Dec 15, 2026 (2026-10-05 to 2026-12-15)
+phrases: from October 5 to December 31, 2026 | the period from October 5 to December 31, 2026 | November | October | December
+dates: 
+note: Only some of the days count in: October, December."
+`;
+
+exports[`whole examples, as the model reads them > a trend of avg by month > es 1`] = `
+"Promedio por gasto por mes del 5 de octubre al 31 de diciembre de 2026.
+main: none
+Promedio de los promedios mensuales: $46.50 ≈ $47 (money 4650)
+El más alto: noviembre: $46.50 ≈ $47 (money 4650)
+octubre: $30.00 ≈ $30 (money 3000)
+noviembre: $46.50 ≈ $47 (money 4650)
+diciembre: $30.00 ≈ $30 (money 3000)
+Dinero que salió: $229.50 ≈ $230 (money 22950)
+Movimientos: 6 (count 6)
+period: del 5 de octubre al 31 de diciembre de 2026 = 5 de oct – 15 de dic 2026 (2026-10-05 to 2026-12-15)
+phrases: del 5 de octubre al 31 de diciembre de 2026 | periodo del 5 de octubre al 31 de diciembre de 2026 | noviembre | octubre | diciembre
+dates: 
+note: Solo cuentan algunos de los días de: octubre, diciembre."
+`;
+
+exports[`whole examples, as the model reads them > a trend of avg by week > en 1`] = `
+"Average expense by week this month.
+main: none
+Highest: Nov 29 – Dec 5: $30.00 ≈ $30 (money 3000)
+Nov 29 – Dec 5: $30.00 ≈ $30 (money 3000)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Money out, previous period: $40.50 ≈ $41 (money 4050)
+Money out: change: +$19.50 ≈ +$20 (money 1950)
+Money out: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Transactions, previous period: 2 (count 2)
+Transactions: change: 0 (count 0)
+Transactions: change as a percentage: 0% (percent 0)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: the previous period = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | Nov 29 – Dec 5 | Dec 13 – 19
+dates: 2026-11-29 2026-12-05
+note: Only some of the days count in: Nov 29 – Dec 5, Dec 13 – 19."
+`;
+
+exports[`whole examples, as the model reads them > a trend of avg by week > es 1`] = `
+"Promedio por gasto por semana este mes.
+main: none
+El más alto: 29 de nov – 5 de dic: $30.00 ≈ $30 (money 3000)
+29 de nov – 5 de dic: $30.00 ≈ $30 (money 3000)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Dinero que salió, periodo anterior: $40.50 ≈ $41 (money 4050)
+Dinero que salió: cambio: +$19.50 ≈ +$20 (money 1950)
+Dinero que salió: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Movimientos, periodo anterior: 2 (count 2)
+Movimientos: cambio: 0 (count 0)
+Movimientos: cambio en porcentaje: 0% (percent 0)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el periodo anterior = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | 29 de nov – 5 de dic | 13–19 de dic
+dates: 2026-11-29 2026-12-05
+note: Solo cuentan algunos de los días de: 29 de nov – 5 de dic, 13–19 de dic."
+`;
+
+exports[`whole examples, as the model reads them > a trend of count by day > en 1`] = `
+"Number of expenses by day this month.
+main: Average per day
+Average per day: 0.1 (count 0.1)
+Highest: Dec 2: 1 (count 1)
+Lowest: Dec 1: 0 (count 0)
+Dec 1: 0 (count 0)
+Dec 2: 1 (count 1)
+Dec 3: 0 (count 0)
+Dec 4: 0 (count 0)
+Dec 5: 1 (count 1)
+Dec 6: 0 (count 0)
+Dec 7: 0 (count 0)
+Dec 8: 0 (count 0)
+Dec 9: 0 (count 0)
+Dec 10: 0 (count 0)
+Dec 11: 0 (count 0)
+Dec 12: 0 (count 0)
+Dec 13: 0 (count 0)
+Dec 14: 0 (count 0)
+Dec 15: 0 (count 0)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Money out, previous period: $40.50 ≈ $41 (money 4050)
+Money out: change: +$19.50 ≈ +$20 (money 1950)
+Money out: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Transactions, previous period: 2 (count 2)
+Transactions: change: 0 (count 0)
+Transactions: change as a percentage: 0% (percent 0)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: the previous period = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | Dec 2 | Dec 1 | Dec 3 | Dec 4 | Dec 5 | Dec 6 | Dec 7 | Dec 8 | Dec 9 | Dec 10 | Dec 11 | Dec 12 | Dec 13 | Dec 14 | Dec 15
+dates: 2026-12-01 2026-12-02 2026-12-03 2026-12-04 2026-12-05 2026-12-06 2026-12-07 2026-12-08 2026-12-09 2026-12-10 2026-12-11 2026-12-12 2026-12-13 2026-12-14 2026-12-15"
+`;
+
+exports[`whole examples, as the model reads them > a trend of count by day > es 1`] = `
+"Número de gastos por día este mes.
+main: Promedio por día
+Promedio por día: 0.1 (count 0.1)
+El más alto: 2 dic: 1 (count 1)
+El más bajo: 1 dic: 0 (count 0)
+1 dic: 0 (count 0)
+2 dic: 1 (count 1)
+3 dic: 0 (count 0)
+4 dic: 0 (count 0)
+5 dic: 1 (count 1)
+6 dic: 0 (count 0)
+7 dic: 0 (count 0)
+8 dic: 0 (count 0)
+9 dic: 0 (count 0)
+10 dic: 0 (count 0)
+11 dic: 0 (count 0)
+12 dic: 0 (count 0)
+13 dic: 0 (count 0)
+14 dic: 0 (count 0)
+15 dic: 0 (count 0)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Dinero que salió, periodo anterior: $40.50 ≈ $41 (money 4050)
+Dinero que salió: cambio: +$19.50 ≈ +$20 (money 1950)
+Dinero que salió: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Movimientos, periodo anterior: 2 (count 2)
+Movimientos: cambio: 0 (count 0)
+Movimientos: cambio en porcentaje: 0% (percent 0)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el periodo anterior = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | 2 dic | 1 dic | 3 dic | 4 dic | 5 dic | 6 dic | 7 dic | 8 dic | 9 dic | 10 dic | 11 dic | 12 dic | 13 dic | 14 dic | 15 dic
+dates: 2026-12-01 2026-12-02 2026-12-03 2026-12-04 2026-12-05 2026-12-06 2026-12-07 2026-12-08 2026-12-09 2026-12-10 2026-12-11 2026-12-12 2026-12-13 2026-12-14 2026-12-15"
+`;
+
+exports[`whole examples, as the model reads them > a trend of count by month > en 1`] = `
+"Number of expenses by month from October 5 to December 31, 2026.
+main: Average per month
+Average per month: 3 (count 3)
+Highest: November: 3 (count 3)
+October: 1 (count 1)
+November: 3 (count 3)
+December: 2 (count 2)
+Money out: $229.50 ≈ $230 (money 22950)
+Transactions: 6 (count 6)
+period: from October 5 to December 31, 2026 = Oct 5 – Dec 15, 2026 (2026-10-05 to 2026-12-15)
+phrases: from October 5 to December 31, 2026 | the period from October 5 to December 31, 2026 | November | October | December
+dates: 
+note: Only some of the days count in: October, December."
+`;
+
+exports[`whole examples, as the model reads them > a trend of count by month > es 1`] = `
+"Número de gastos por mes del 5 de octubre al 31 de diciembre de 2026.
+main: Promedio por mes
+Promedio por mes: 3 (count 3)
+El más alto: noviembre: 3 (count 3)
+octubre: 1 (count 1)
+noviembre: 3 (count 3)
+diciembre: 2 (count 2)
+Dinero que salió: $229.50 ≈ $230 (money 22950)
+Movimientos: 6 (count 6)
+period: del 5 de octubre al 31 de diciembre de 2026 = 5 de oct – 15 de dic 2026 (2026-10-05 to 2026-12-15)
+phrases: del 5 de octubre al 31 de diciembre de 2026 | periodo del 5 de octubre al 31 de diciembre de 2026 | noviembre | octubre | diciembre
+dates: 
+note: Solo cuentan algunos de los días de: octubre, diciembre."
+`;
+
+exports[`whole examples, as the model reads them > a trend of count by week > en 1`] = `
+"Number of expenses by week this month.
+main: Average per week
+Average per week: 0 (count 0)
+Highest: Nov 29 – Dec 5: 2 (count 2)
+Nov 29 – Dec 5: 2 (count 2)
+Dec 6 – 12: 0 (count 0)
+Dec 13 – 19: 0 (count 0)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Money out, previous period: $40.50 ≈ $41 (money 4050)
+Money out: change: +$19.50 ≈ +$20 (money 1950)
+Money out: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Transactions, previous period: 2 (count 2)
+Transactions: change: 0 (count 0)
+Transactions: change as a percentage: 0% (percent 0)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: the previous period = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | Nov 29 – Dec 5 | Dec 13 – 19 | Dec 6 – 12
+dates: 2026-11-29 2026-12-05 2026-12-06 2026-12-12 2026-12-13 2026-12-19
+note: Only some of the days count in: Nov 29 – Dec 5, Dec 13 – 19."
+`;
+
+exports[`whole examples, as the model reads them > a trend of count by week > es 1`] = `
+"Número de gastos por semana este mes.
+main: Promedio por semana
+Promedio por semana: 0 (count 0)
+El más alto: 29 de nov – 5 de dic: 2 (count 2)
+29 de nov – 5 de dic: 2 (count 2)
+6–12 de dic: 0 (count 0)
+13–19 de dic: 0 (count 0)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Dinero que salió, periodo anterior: $40.50 ≈ $41 (money 4050)
+Dinero que salió: cambio: +$19.50 ≈ +$20 (money 1950)
+Dinero que salió: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Movimientos, periodo anterior: 2 (count 2)
+Movimientos: cambio: 0 (count 0)
+Movimientos: cambio en porcentaje: 0% (percent 0)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el periodo anterior = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | 29 de nov – 5 de dic | 13–19 de dic | 6–12 de dic
+dates: 2026-11-29 2026-12-05 2026-12-06 2026-12-12 2026-12-13 2026-12-19
+note: Solo cuentan algunos de los días de: 29 de nov – 5 de dic, 13–19 de dic."
+`;
+
+exports[`whole examples, as the model reads them > a trend of max by day > en 1`] = `
+"Largest expense by day this month.
+main: none
+Average of the largest transaction of each day: $30.00 ≈ $30 (money 3000)
+Highest: Dec 2: $50.00 ≈ $50 (money 5000)
+Lowest: Dec 5: $10.00 ≈ $10 (money 1000)
+Dec 2: $50.00 ≈ $50 (money 5000)
+Dec 5: $10.00 ≈ $10 (money 1000)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Money out, previous period: $40.50 ≈ $41 (money 4050)
+Money out: change: +$19.50 ≈ +$20 (money 1950)
+Money out: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Transactions, previous period: 2 (count 2)
+Transactions: change: 0 (count 0)
+Transactions: change as a percentage: 0% (percent 0)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: the previous period = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | Dec 2 | Dec 5
+dates: 2026-12-02 2026-12-05"
+`;
+
+exports[`whole examples, as the model reads them > a trend of max by day > es 1`] = `
+"Gasto más grande por día este mes.
+main: none
+Promedio del movimiento más grande de cada día: $30.00 ≈ $30 (money 3000)
+El más alto: 2 dic: $50.00 ≈ $50 (money 5000)
+El más bajo: 5 dic: $10.00 ≈ $10 (money 1000)
+2 dic: $50.00 ≈ $50 (money 5000)
+5 dic: $10.00 ≈ $10 (money 1000)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Dinero que salió, periodo anterior: $40.50 ≈ $41 (money 4050)
+Dinero que salió: cambio: +$19.50 ≈ +$20 (money 1950)
+Dinero que salió: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Movimientos, periodo anterior: 2 (count 2)
+Movimientos: cambio: 0 (count 0)
+Movimientos: cambio en porcentaje: 0% (percent 0)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el periodo anterior = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | 2 dic | 5 dic
+dates: 2026-12-02 2026-12-05"
+`;
+
+exports[`whole examples, as the model reads them > a trend of max by month > en 1`] = `
+"Largest expense by month from October 5 to December 31, 2026.
+main: none
+Average of the largest transaction of each month: $99.00 ≈ $99 (money 9900)
+Highest: November: $99.00 ≈ $99 (money 9900)
+October: $30.00 ≈ $30 (money 3000)
+November: $99.00 ≈ $99 (money 9900)
+December: $50.00 ≈ $50 (money 5000)
+Money out: $229.50 ≈ $230 (money 22950)
+Transactions: 6 (count 6)
+period: from October 5 to December 31, 2026 = Oct 5 – Dec 15, 2026 (2026-10-05 to 2026-12-15)
+phrases: from October 5 to December 31, 2026 | the period from October 5 to December 31, 2026 | November | October | December
+dates: 
+note: Only some of the days count in: October, December."
+`;
+
+exports[`whole examples, as the model reads them > a trend of max by month > es 1`] = `
+"Gasto más grande por mes del 5 de octubre al 31 de diciembre de 2026.
+main: none
+Promedio del movimiento más grande de cada mes: $99.00 ≈ $99 (money 9900)
+El más alto: noviembre: $99.00 ≈ $99 (money 9900)
+octubre: $30.00 ≈ $30 (money 3000)
+noviembre: $99.00 ≈ $99 (money 9900)
+diciembre: $50.00 ≈ $50 (money 5000)
+Dinero que salió: $229.50 ≈ $230 (money 22950)
+Movimientos: 6 (count 6)
+period: del 5 de octubre al 31 de diciembre de 2026 = 5 de oct – 15 de dic 2026 (2026-10-05 to 2026-12-15)
+phrases: del 5 de octubre al 31 de diciembre de 2026 | periodo del 5 de octubre al 31 de diciembre de 2026 | noviembre | octubre | diciembre
+dates: 
+note: Solo cuentan algunos de los días de: octubre, diciembre."
+`;
+
+exports[`whole examples, as the model reads them > a trend of max by week > en 1`] = `
+"Largest expense by week this month.
+main: none
+Highest: Nov 29 – Dec 5: $50.00 ≈ $50 (money 5000)
+Nov 29 – Dec 5: $50.00 ≈ $50 (money 5000)
+Money out: $60.00 ≈ $60 (money 6000)
+Transactions: 2 (count 2)
+Money out, previous period: $40.50 ≈ $41 (money 4050)
+Money out: change: +$19.50 ≈ +$20 (money 1950)
+Money out: change as a percentage: +48.1% ≈ +48% (percent 0.4815)
+Transactions, previous period: 2 (count 2)
+Transactions: change: 0 (count 0)
+Transactions: change as a percentage: 0% (percent 0)
+period: this month = Dec 1 – 15, 2026 (2026-12-01 to 2026-12-15)
+period: the previous period = Nov 1 – 15, 2026 (2026-11-01 to 2026-11-15)
+phrases: this month | Nov 29 – Dec 5 | Dec 13 – 19
+dates: 2026-11-29 2026-12-05
+note: Only some of the days count in: Nov 29 – Dec 5, Dec 13 – 19."
+`;
+
+exports[`whole examples, as the model reads them > a trend of max by week > es 1`] = `
+"Gasto más grande por semana este mes.
+main: none
+El más alto: 29 de nov – 5 de dic: $50.00 ≈ $50 (money 5000)
+29 de nov – 5 de dic: $50.00 ≈ $50 (money 5000)
+Dinero que salió: $60.00 ≈ $60 (money 6000)
+Movimientos: 2 (count 2)
+Dinero que salió, periodo anterior: $40.50 ≈ $41 (money 4050)
+Dinero que salió: cambio: +$19.50 ≈ +$20 (money 1950)
+Dinero que salió: cambio en porcentaje: +48.1% ≈ +48% (percent 0.4815)
+Movimientos, periodo anterior: 2 (count 2)
+Movimientos: cambio: 0 (count 0)
+Movimientos: cambio en porcentaje: 0% (percent 0)
+period: este mes = 1–15 de dic de 2026 (2026-12-01 to 2026-12-15)
+period: el periodo anterior = 1–15 de nov de 2026 (2026-11-01 to 2026-11-15)
+phrases: este mes | 29 de nov – 5 de dic | 13–19 de dic
+dates: 2026-11-29 2026-12-05
+note: Solo cuentan algunos de los días de: 29 de nov – 5 de dic, 13–19 de dic."
+`;
+
+exports[`whole examples, as the model reads them > a trend of sum by month > en 1`] = `
+"Spending by month from October 5 to December 31, 2026.
+main: Average per month
+Average per month: $139.50 ≈ $140 (money 13950)
+Highest: November: $139.50 ≈ $140 (money 13950)
+October: $30.00 ≈ $30 (money 3000)
+November: $139.50 ≈ $140 (money 13950)
+December: $60.00 ≈ $60 (money 6000)
+Money out: $229.50 ≈ $230 (money 22950)
+Transactions: 6 (count 6)
+period: from October 5 to December 31, 2026 = Oct 5 – Dec 15, 2026 (2026-10-05 to 2026-12-15)
+phrases: from October 5 to December 31, 2026 | the period from October 5 to December 31, 2026 | November | October | December
+dates: 
+note: Only some of the days count in: October, December."
+`;
+
+exports[`whole examples, as the model reads them > a trend of sum by month > es 1`] = `
+"Gastos por mes del 5 de octubre al 31 de diciembre de 2026.
+main: Promedio por mes
+Promedio por mes: $139.50 ≈ $140 (money 13950)
+El más alto: noviembre: $139.50 ≈ $140 (money 13950)
+octubre: $30.00 ≈ $30 (money 3000)
+noviembre: $139.50 ≈ $140 (money 13950)
+diciembre: $60.00 ≈ $60 (money 6000)
+Dinero que salió: $229.50 ≈ $230 (money 22950)
+Movimientos: 6 (count 6)
+period: del 5 de octubre al 31 de diciembre de 2026 = 5 de oct – 15 de dic 2026 (2026-10-05 to 2026-12-15)
+phrases: del 5 de octubre al 31 de diciembre de 2026 | periodo del 5 de octubre al 31 de diciembre de 2026 | noviembre | octubre | diciembre
+dates: 
+note: Solo cuentan algunos de los días de: octubre, diciembre."
+`;

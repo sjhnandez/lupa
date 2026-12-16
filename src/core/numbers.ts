@@ -111,8 +111,6 @@ const WORDS: Record<
     multiply: Record<string, number>;
     /** Numbers only inside or before another one: alone, they are usually articles. */
     one: string[];
-    /** Only before a multiplier: "a thousand". */
-    articles: string[];
     /** The word that joins a number, and whether it can, between these two values. */
     join: [string, (before: number, after: number) => boolean];
     /** Fractions and multiples, which the facts never state, and vague amounts. */
@@ -130,7 +128,6 @@ const WORDS: Record<
     },
     multiply: { hundred: 100, thousand: 1e3, million: 1e6, billion: 1e9 },
     one: ['one'],
-    articles: ['a', 'an'],
     // "one hundred and five", but "ten and fifteen" are two numbers.
     join: ['and', (before) => before >= 100],
     never:
@@ -161,7 +158,6 @@ const WORDS: Record<
     },
     multiply: { mil: 1e3, millón: 1e6, millones: 1e6 },
     one: ['un', 'uno', 'una'],
-    articles: [],
     // "treinta y cinco", but "diez y quince" are two numbers.
     join: ['y', (before, after) => before % 100 >= 30 && after < 10],
     never:
@@ -171,7 +167,7 @@ const WORDS: Record<
 
 /** Whether "five" can follow "twenty", as "fifteen" can't: each word fills empty places. */
 function fits(value: number, part: number): boolean {
-  if (value >= 100 || value === 0) return part === 0;
+  if (value >= 100) return part === 0;
   return value >= 10 ? part % 100 === 0 : part % 10 === 0 && part % 100 !== 10;
 }
 
@@ -188,7 +184,7 @@ const READERS = { en: wordMaps('en'), es: wordMaps('es') };
 
 /** The numbers written in words, as [start, end, value]. A lone "one" or "un" isn't counted. */
 function wordNumbers(text: string, locale: Locale): [number, number, number][] {
-  const { add, multiply, one, articles, join } = READERS[locale];
+  const { add, multiply, one, join } = READERS[locale];
   const words = [...text.matchAll(/\p{L}+/gu)].map((m) => ({
     word: m[0].toLowerCase(),
     start: m.index,
@@ -212,10 +208,9 @@ function wordNumbers(text: string, locale: Locale): [number, number, number][] {
       const factor = multiply.get(word);
       if (value !== undefined) {
         if (j === i && one.includes(word) && !multiply.has(next)) break;
-        if (!fits(value, part) || (value === 0 && j > i)) break;
+        if (!fits(value, part)) break;
         part += value;
       } else if (factor === 100) {
-        if (part >= 100) break;
         part = (part || 1) * 100;
       } else if (factor !== undefined) {
         if (total < factor && !(loose && total > 0)) {
@@ -231,8 +226,6 @@ function wordNumbers(text: string, locale: Locale): [number, number, number][] {
         part = 0;
         loose = false;
         whole = { total, last: j };
-      } else if (j === i && articles.includes(word) && multiply.has(next)) {
-        part = 1;
       } else {
         const after = add.get(next);
         const before = part || total;

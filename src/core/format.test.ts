@@ -99,6 +99,15 @@ describe('Colombian Spanish', () => {
   });
 });
 
+describe('signs', () => {
+  it('are on gains only when asked for, and never on zero', () => {
+    expect(formatCount(4, 'en', us)).toBe('4');
+    expect(formatCount(4, 'en', us, { signed: true })).toBe('+4');
+    expect(formatCount(0, 'en', us, { signed: true })).toBe('0');
+    expect(formatPercent(0, 'es', co, { signed: true })).toBe('0%');
+  });
+});
+
 describe('rounding for prose', () => {
   it('rounds a fall as it does an equal rise', () => {
     expect(formatRoundedMoney(123_450, 'en', us)).toBe('$1,235');

@@ -153,6 +153,27 @@ describe('buildResult', () => {
     expect(counts.average).toBe(0.1); // 3 over 30 days
   });
 
+  it('does not call a bucket partial when it ends with the period', () => {
+    const trend = viewOf(
+      'trend',
+      { period: lastMonth },
+      { kind: 'trend', metric: 'avg', bucket: 'month' },
+    );
+    expect(trend.buckets.map((b) => b.partial)).toEqual([false]);
+  });
+
+  it('averages money to a whole minor unit', () => {
+    const rows = [txn('2026-10-10', -1000), txn('2026-11-10', -1001)];
+    const period = { type: 'range' as const, from: '2026-10-01', to: '2026-11-30' };
+    const view: View = { kind: 'trend', metric: 'sum', bucket: 'month' };
+    expect(viewOf('trend', { period }, view, 'en', rows).average).toBe(1001);
+  });
+
+  it('names accounts in the reader’s language', () => {
+    const view: View = { kind: 'breakdown', metric: 'sum', by: 'account' };
+    expect(viewOf('breakdown', {}, view, 'es').items[0]?.label).toBe('Tarjeta de crédito');
+  });
+
   it('gives an empty trend no average', () => {
     const none = { type: 'last_n_days' as const, n: 1 };
     expect(result({ period: none }, { kind: 'trend', metric: 'sum', bucket: 'day' })).toMatchObject(
@@ -236,6 +257,13 @@ describe('buildResult', () => {
       { kind: 'compare', metric: 'sum', with: { ...year, offset: -1, toDate: false } },
     );
     expect(compare).toMatchObject({ partial: true, previousDays: { truncated: true } });
+    const lastYear = { ...year, offset: -1, toDate: false };
+    const reversed = viewOf(
+      'compare',
+      { period: lastYear },
+      { kind: 'compare', metric: 'sum', with: { ...lastMonth, offset: -2 } },
+    );
+    expect(reversed).toMatchObject({ partial: true, currentDays: { truncated: true } });
   });
 });
 

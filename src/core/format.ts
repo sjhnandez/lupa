@@ -20,20 +20,18 @@ export function intlLocale(locale: Locale, dataset: Pick<FormatDataset, 'id'>): 
 // Money.
 
 /**
- * Where "$" would read as another currency (COP in English), the symbol names it, "COP 20,000",
- * since amounts always show their currency (plan 4.8).
+ * "symbol", not the plan's "narrowSymbol": both write "$" for a locale's own currency, but the
+ * narrow one also writes it for COP in English, where it reads as dollars (plan 4.8, ADR 0002).
  */
 function currency(
   locale: Locale,
   dataset: FormatDataset,
   options: Intl.NumberFormatOptions,
 ): Intl.NumberFormat {
-  const intl = intlLocale(locale, dataset);
-  const own = intl === 'es-CO' ? 'COP' : 'USD';
-  return new Intl.NumberFormat(intl, {
+  return new Intl.NumberFormat(intlLocale(locale, dataset), {
     style: 'currency',
     currency: dataset.currency,
-    currencyDisplay: dataset.currency === own ? 'narrowSymbol' : 'symbol',
+    currencyDisplay: 'symbol',
     ...options,
   });
 }

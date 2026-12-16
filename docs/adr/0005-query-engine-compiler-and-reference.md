@@ -95,7 +95,8 @@ provably the same query in both.
   They are of all matches, so with "Other" they add up to 1.
 - **Trends** mark the buckets the period only partly covers. The average is over whole buckets, or
   over all of them when none is whole; for averages and maxima it is an average of averages, so it
-  is no main number. A partial bucket can be the highest, never the lowest.
+  is no main number. A partial bucket can be the highest, never the lowest, and
+  the facts name a lowest only among two or more whole buckets.
 - **Changes** have no ratio when the previous value is 0, and none at all when a side has no value.
   In a comparison, a side whose days have no data has no value (the engines' 0 would read as a
   100% rise or fall), and the comparison is `partial`.
@@ -106,8 +107,9 @@ provably the same query in both.
   without being a result ("7-Eleven", "Dec 6 – 12"). `notes` say what would otherwise be misread:
   data that starts late, periods still in progress, buckets cut short, no data. What could be
   misread stays out: a direction with nothing in it (for refunds, "Money out: $0.00"), and in a
-  comparison the tiles' own previous period, which isn't the one compared. Labels follow the
-  metric, so an average is never called a total. They live in code, in both languages, like the
+  comparison the tiles' own previous period, which isn't the one compared; with no data, every 0.
+  Labels follow the metric, so an average is never called a total, and name the period compared
+  ("Groceries, last month"). Snapshots hold whole examples, to be read as the model reads them. They live in code, in both languages, like the
   phrases of `describeSpec` (ADR 0002).
 - **The number check is strict:** it reads digits and number words in the reader's language and
   matches each to a fact of the same kind, so "13 transactions" doesn't pass because a period ends

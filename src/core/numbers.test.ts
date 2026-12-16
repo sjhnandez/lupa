@@ -71,7 +71,7 @@ describe('parseLocaleNumber', () => {
     expect(parseLocaleNumber('12.5', false)).toBe(12.5);
   });
 
-  it.each(['1,23', '12,34,567', '1.2.3', '1.234,5', ',5', '1,2345'])(
+  it.each(['1,23', '12,34,567', '1234,567', '1.2.3', '1.234,5', ',5', '1,2345'])(
     'refuses %s in English',
     (digits) => {
       expect(parseLocaleNumber(digits, false)).toBeNull();
@@ -138,6 +138,14 @@ describe('checkNumbers: numbers in words', () => {
     ['en', 'between two thousand and three thousand dollars', [2000, 3000]],
     ['en', 'two billion three million dollars', [2_003_000_000]],
     ['en', 'one purchase, a refund', []],
+    ['en', 'zero purchases', [0]],
+    ['en', 'two three purchases', [2, 3]],
+    ['en', 'ten five purchases', [10, 5]],
+    ['en', 'twenty thirty purchases', [20, 30]],
+    ['en', 'twenty and five purchases', [20, 5]],
+    ['en', 'twenty. Five purchases', [20, 5]],
+    ['en', 'two thousand and three million dollars', [2000, 3_000_000]],
+    ['en', 'five and', [5]],
     ['es', 'treinta y una compras', [31]],
     ['es', 'treinta y cinco compras', [35]],
     ['es', 'ciento una compras', [101]],
@@ -148,8 +156,105 @@ describe('checkNumbers: numbers in words', () => {
     ['es', 'un millón doscientos mil pesos', [1_200_000]],
     ['es', 'dos millones trescientos cuarenta y un mil pesos', [2_341_000]],
     ['es', 'una compra y un reembolso', []],
+    ['es', 'doscientas trescientas compras', [200, 300]],
+    ['es', 'cuarenta y quince compras', [40, 15]],
+    ['es', 'veinte y tres compras', [20, 3]],
+    ['es', 'ciento y dos compras', [100, 2]],
+    ['es', 'treinta y uno', [31]],
+    ['es', '2 mil  millones de pesos', [2_000_000_000]],
   ])('%s: %s', (locale, text, values) => {
     expect(checkNumbers(text, locale === 'en' ? EN : CO).found.map((n) => n.value)).toEqual(values);
+  });
+});
+
+describe('checkNumbers: fractions, multiples and vague amounts', () => {
+  const EN_WORDS =
+    'half,halves,halved,halving,twice,thrice,double,doubled,tripled,quadrupled,quintupled,twofold,ten-fold,a third,two thirds,a fourth,a fifth,a sixth,a seventh,an eighth,a ninth,a tenth,a quarter,one quarter,three quarters of it,a couple,a pair,a dozen,dozens,hundreds,thousands,millions,billions';
+  const ES_WORDS =
+    'la mitad,dos mitades,el doble,dobles,el triple,triples,el cuádruple,cuádruples,el quíntuple,quíntuples,se duplicó,se triplicó,se cuadruplicó,se quintuplicó,la tercera parte,la cuarta parte,la quinta parte,la sexta parte,la séptima parte,la octava parte,la novena parte,la décima parte,dos quintas partes,un tercio,dos tercios,un cuarto,tres cuartos,un quinto,un sexto,un séptimo,un octavo,un noveno,un décimo,medio millón,medio mil,media docena,medio centenar,millón y medio,un par,una docena,docenas,una decena,decenas,un centenar,centenares,cientos,un millar,millares,miles';
+
+  it.each(EN_WORDS.split(','))('refuses "%s"', (words) => {
+    expect(checkNumbers(`Groceries: ${words}.`, EN).ok).toBe(false);
+  });
+
+  it.each(ES_WORDS.split(','))('refuses "%s"', (words) => {
+    expect(checkNumbers(`Mercado: ${words}.`, CO).ok).toBe(false);
+  });
+
+  it('does not see them inside other words', () => {
+    expect(checkNumbers('Thirdly, behalf and pairing.', EN).ok).toBe(true);
+    expect(checkNumbers('Milestone, familes y parte.', CO).ok).toBe(true);
+  });
+});
+
+describe('checkNumbers: lengths', () => {
+  const UNITS = [
+    ['days', 'días'],
+    ['weeks', 'semanas'],
+    ['months', 'meses'],
+    ['quarters', 'trimestres'],
+    ['years', 'años'],
+  ] as const;
+
+  it.each(UNITS)('keep their unit: %s, %s', (en, es) => {
+    const english: Facts = { ...EN, phrases: [`in the past 41 ${en}`] };
+    const spanish: Facts = { ...CO, phrases: [`en los últimos 41 ${es}`] };
+    for (const [otherEn, otherEs] of UNITS) {
+      const same = otherEn === en;
+      expect(checkNumbers(`Over those 41 ${otherEn}.`, english).ok).toBe(same);
+      expect(checkNumbers(`Durante esos 41 ${otherEs}.`, spanish).ok).toBe(same);
+    }
+  });
+});
+
+describe('checkNumbers: reading around a number', () => {
+  it('takes names out whole, longest first, whatever they hold', () => {
+    const facts: Facts = {
+      ...EN,
+      phrases: ['Forever', 'Forever 21', 'Cine 5+ (2D)', 'Dec 6\u2009–\u200912', '7-Eleven'],
+    };
+    expect(checkNumbers('Forever 21, Cine 5+ (2D) and Dec 6 – 12.', facts).ok).toBe(true);
+    expect(checkNumbers('At 7-Eleven 25 purchases cost $5.', facts).ok).toBe(true);
+  });
+
+  it('reads any way of writing the currency', () => {
+    for (const text of ['US$1,235', 'USD 1,235', '1,235 USD', 'usd 1,235']) {
+      expect(checkNumbers(`It was ${text}.`, EN).ok, text).toBe(true);
+    }
+    expect(checkNumbers('It was $5%.', EN).ok).toBe(false);
+  });
+
+  it('reads COP in English with English separators', () => {
+    const facts: Facts = {
+      ...EN,
+      currency: 'COP',
+      numbers: [fact('money', 2_000_000, 'COP 20,000')],
+    };
+    expect(checkNumbers('You spent COP 20.', facts).ok).toBe(false);
+  });
+
+  it('reads a sign at the start, in any kind of dash, but not a dash between words', () => {
+    for (const text of ['-$80', '- $80', '−$80', '–$80', '(-$80)', 'Change:  - $80']) {
+      expect(checkNumbers(text, EN).ok, text).toBe(true);
+      expect(checkNumbers(text.replace('80', '5'), EN).ok, `${text} as 5`).toBe(false);
+    }
+    expect(checkNumbers('Groceries - 25 purchases', EN).ok).toBe(true);
+  });
+
+  it('accepts any year a period touches, and short months', () => {
+    const facts: Facts = {
+      ...CO,
+      periods: [{ from: '2025-09-15', to: '2026-01-10', phrase: 'el periodo', label: 'el rango' }],
+    };
+    for (const text of ['En 2025', 'En 2026', 'El 15 de sep de 2025', 'El 15 sept. 2025']) {
+      expect(checkNumbers(`${text} gastaste $ 20.000.`, facts).ok, text).toBe(true);
+    }
+    expect(checkNumbers('En 2024 gastaste $ 20.000.', facts).ok).toBe(false);
+  });
+
+  it('reports a number in words exactly as written', () => {
+    expect(checkNumbers('You made twenty-six purchases.', EN).unknown).toEqual(['twenty-six']);
+    expect(checkNumbers('You spent six dollars.', EN).unknown).toEqual(['six dollars']);
   });
 });
 
