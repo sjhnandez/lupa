@@ -84,7 +84,8 @@ is the maintainer's, in real mode).
 Modules that Node scripts import directly (`src/core`, `src/data`, `src/db`) use relative imports
 with `.ts` extensions and no `@/` alias, because Node runs those scripts without a bundler.
 
-Visual, e2e and Lighthouse need `pnpm build` first. WebKit needs system libraries this machine
+Visual, e2e and Lighthouse need `pnpm build` first, and Docker: `scripts/with-test-db.ts` gives each run
+a throwaway Postgres with the data as of 2026-11-18. WebKit needs system libraries this machine
 may lack: if Playwright says so, ask the maintainer to run
 `sudo env "PATH=$PATH" pnpm exec playwright install-deps`.
 
@@ -98,12 +99,12 @@ src/core/              pure TypeScript: spec, dates, period, validate, query, co
                        result, facts, numbers, describe, format, encode, pricing, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
 src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants
-src/server/            answer-query, respond, reason, params, clock, ai-config, cron-auth; M3:
+src/server/            answer-query, explorer-url, respond, reason, params, clock, ai-config, cron-auth; M3:
                        turnstile, rate limit, budget, cache, examples, log, ai-registry
 src/ai-contract/       the AI contract: types, errors, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,
-                       Accessibility); ui/, explorer/, ask/, charts/ later
+                       Accessibility), explorer/ (url-state, explorer-view); ui/, ask/, charts/ later
 src/i18n/              routing, request config, navigation, locale and metadata helpers
 src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
 messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)

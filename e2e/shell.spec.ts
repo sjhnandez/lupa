@@ -1,3 +1,5 @@
+import { encodeSpec } from '../src/core/encode';
+
 import { LOCALES, PAGES, expect, test } from './fixtures';
 
 /** The header's switches and the layout every page shares (plan 4.4, 4.5, 10.2). */
@@ -82,7 +84,8 @@ test.describe('language', () => {
   });
 
   test('switching keeps the query and the question', async ({ page }) => {
-    const query = { ds: 'co', s: 'eyJ2IjoxfQ', q: '¿Cuánto gasté en café & té?' };
+    const s = encodeSpec({ v: 1, filters: { direction: 'in' }, view: { kind: 'list' } });
+    const query = { ds: 'co', s, q: '¿Cuánto gasté en café & té?' };
     await page.goto(`/en?${new URLSearchParams(query).toString()}`);
     await page.getByRole('link', { name: /ES · Spanish/ }).click();
     await expect(page).toHaveURL(/\/es\?/);

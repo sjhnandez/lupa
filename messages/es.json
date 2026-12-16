@@ -37,7 +37,36 @@
   },
   "Explorer": {
     "title": "Explora tus gastos",
-    "intro": "El explorador viene en camino: filtros, una tabla, gráficos y preguntas en español o en inglés."
+    "intro": "Mira cuánto gastaste en cualquier período. Vienen en camino más filtros, gráficos y preguntas en español o en inglés.",
+    "results": "Resultados",
+    "loading": "Cargando…",
+    "error": "No se pudieron cargar los resultados.",
+    "retry": "Intentar de nuevo",
+    "updated": "Actualizado. {summary}",
+    "period": {
+      "label": "Período",
+      "thisMonth": "Este mes",
+      "lastMonth": "El mes pasado",
+      "last30Days": "Últimos 30 días",
+      "last90Days": "Últimos 90 días",
+      "thisYear": "Este año",
+      "last12Months": "Últimos 12 meses",
+      "another": "Otro período"
+    },
+    "summary": {
+      "out": "Dinero que salió",
+      "in": "Dinero que entró",
+      "count": "Movimientos",
+      "empty": "Ningún movimiento coincide.",
+      "notYet": "Esta vista todavía no se dibuja. Estos son sus totales."
+    },
+    "breakdown": {
+      "group": "Grupo",
+      "amount": "Monto",
+      "count": "Movimientos",
+      "share": "Parte",
+      "other": "{label} ({groups})"
+    }
   },
   "Evals": {
     "title": "Qué tan bien funciona la IA",
@@ -50,7 +79,7 @@
   "About": {
     "title": "Cómo funciona",
     "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento.",
-    "status": "Lupa todavía está en construcción. Los filtros, la casilla para preguntar y los resúmenes aún no están.",
+    "status": "Lupa todavía está en construcción. Por ahora solo puedes elegir el período. Los demás filtros, la casilla para preguntar y los resúmenes aún no están.",
     "steps": {
       "title": "De la pregunta a la respuesta",
       "ask": "Preguntas en español o en inglés, o usas los filtros.",
@@ -108,7 +137,7 @@
       "title": "Limitaciones conocidas",
       "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
       "audit": "Ninguna persona experta e independiente la ha revisado.",
-      "unfinished": "Los filtros, la tabla y los gráficos aún no están hechos. Esta página hablará de ellos cuando lo estén."
+      "unfinished": "La mayoría de los filtros, los gráficos y la lista de movimientos aún no están hechos. Esta página hablará de ellos cuando lo estén."
     },
     "contact": {
       "title": "¿Encontraste un problema?",

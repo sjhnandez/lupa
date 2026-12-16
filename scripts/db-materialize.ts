@@ -7,11 +7,12 @@ import { DATASET_IDS } from '../src/data/catalog/index.ts';
 import { ensureDays } from '../src/data/materialize.ts';
 import { createDb } from '../src/db/client.ts';
 import { databaseUrl } from '../src/db/url.ts';
+import { appClock } from '../src/server/clock.ts';
 
 const { db, pool } = createDb(databaseUrl('unpooled'), { max: 1 });
 try {
   for (const datasetId of DATASET_IDS) {
-    const m = await ensureDays(db, datasetId);
+    const m = await ensureDays(db, datasetId, appClock());
     console.log(
       `✓ ${datasetId}: ${m.from} to ${m.to}; inserted ${String(m.insertedDays)} days (${String(m.insertedRows)} transactions), deleted ${String(m.deletedDays)}${m.rebuilt ? ', rebuilt' : ''}.`,
     );

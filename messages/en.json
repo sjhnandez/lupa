@@ -37,7 +37,36 @@
   },
   "Explorer": {
     "title": "Explore your spending",
-    "intro": "The explorer is on its way: filters, a table, charts and questions in plain English or Spanish."
+    "intro": "See what you spent in any period. More filters, charts and questions in plain English or Spanish are on the way.",
+    "results": "Results",
+    "loading": "Loading…",
+    "error": "The results didn't load.",
+    "retry": "Try again",
+    "updated": "Updated. {summary}",
+    "period": {
+      "label": "Period",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "last30Days": "Last 30 days",
+      "last90Days": "Last 90 days",
+      "thisYear": "This year",
+      "last12Months": "Last 12 months",
+      "another": "Another period"
+    },
+    "summary": {
+      "out": "Money out",
+      "in": "Money in",
+      "count": "Transactions",
+      "empty": "No transactions match.",
+      "notYet": "This view isn't drawn yet. These are its totals."
+    },
+    "breakdown": {
+      "group": "Group",
+      "amount": "Amount",
+      "count": "Transactions",
+      "share": "Share",
+      "other": "{label} ({groups})"
+    }
   },
   "Evals": {
     "title": "How well the AI works",
@@ -50,7 +79,7 @@
   "About": {
     "title": "How it works",
     "intro": "Lupa turns a question about your spending into a typed query. Ordinary code checks it, turns it into SQL and runs it. The AI never writes SQL and never sees a transaction.",
-    "status": "Lupa is still being built. The filters, the question box and the summaries aren't here yet.",
+    "status": "Lupa is still being built. So far it only has a period to choose. The other filters, the question box and the summaries aren't here yet.",
     "steps": {
       "title": "From a question to an answer",
       "ask": "You ask in English or Spanish, or you use the filters.",
@@ -108,7 +137,7 @@
       "title": "Known limitations",
       "screenReader": "Nobody has tested Lupa with a screen reader yet. That will happen before the launch.",
       "audit": "No independent expert has reviewed it.",
-      "unfinished": "The filters, the table and the charts aren't built yet. This page will cover them when they are."
+      "unfinished": "Most of the filters, the charts and the list of transactions aren't built yet. This page will cover them when they are."
     },
     "contact": {
       "title": "Found a problem?",

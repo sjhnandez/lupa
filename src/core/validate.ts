@@ -1,4 +1,4 @@
-import { canonicalJson, MAX_SPEC_BYTES } from './encode.ts';
+import { canonicalJson, decodeSpecText, MAX_SPEC_BYTES } from './encode.ts';
 import { QuerySpecSchema, type Period, type QuerySpec } from './spec.ts';
 
 /**
@@ -143,4 +143,15 @@ export function validateSpec(input: unknown, catalog: SpecCatalog): ValidationRe
   }
 
   return errors.length === 0 ? { ok: true, spec } : { ok: false, errors };
+}
+
+/**
+ * The spec in a URL parameter, or null when it isn't one: not decodable, or not matching the
+ * schema. Catalog checks are validateSpec's job.
+ */
+export function decodeSpec(text: string): QuerySpec | null {
+  const decoded = decodeSpecText(text);
+  if (!decoded.ok) return null;
+  const parsed = QuerySpecSchema.safeParse(decoded.value);
+  return parsed.success ? parsed.data : null;
 }

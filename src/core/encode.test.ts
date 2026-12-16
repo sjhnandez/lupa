@@ -5,15 +5,9 @@ import { CATALOGS, CATEGORIES } from '@/data/catalog';
 
 import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
-import {
-  canonicalJson,
-  decodeSpec,
-  decodeSpecText,
-  encodeSpec,
-  hashSpec,
-  MAX_SPEC_BYTES,
-} from './encode';
+import { canonicalJson, decodeSpecText, encodeSpec, hashSpec, MAX_SPEC_BYTES } from './encode';
 import type { QuerySpec } from './spec';
+import { decodeSpec } from './validate';
 
 const arb = querySpecArb({
   categories: CATEGORIES.map((c) => c.id),

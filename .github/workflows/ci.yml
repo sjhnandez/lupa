@@ -94,24 +94,6 @@ jobs:
           - { project: webkit, browser: webkit }
           - { project: pixel-7, browser: chromium }
           - { project: iphone-15, browser: webkit }
-    services:
-      # The explorer reads Postgres from M1 on; the service is here from the start.
-      postgres:
-        image: postgres:17.12-alpine
-        env:
-          POSTGRES_DB: lupa
-          POSTGRES_USER: lupa
-          POSTGRES_PASSWORD: lupa-ci-only
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U lupa -d lupa"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-    env:
-      DATABASE_URL: postgres://lupa:lupa-ci-only@localhost:5432/lupa
-      DATABASE_URL_UNPOOLED: postgres://lupa:lupa-ci-only@localhost:5432/lupa
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -3,7 +3,12 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 import pkg from './package.json' with { type: 'json' };
 
-const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: './src/i18n/request.ts',
+  experimental: {
+    messages: { format: 'json', path: './messages', locales: ['en', 'es'], precompile: true },
+  },
+});
 
 const nextConfig: NextConfig = {
   // Cache Components (and with them Partial Prerendering) stay off. Plan 10.4 needs a

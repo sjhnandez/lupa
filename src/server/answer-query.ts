@@ -1,5 +1,5 @@
 import { compile, compileStats } from '@/core/compile';
-import type { Locale } from '@/core/describe';
+import { describeSpec, type Locale, type SpecDescription } from '@/core/describe';
 import { buildResult, type QueryResult } from '@/core/result';
 import type { QuerySpec } from '@/core/spec';
 import { CATALOGS, describeDataset, queryContext, type DatasetId } from '@/data/catalog';
@@ -8,9 +8,12 @@ import type { PooledDb } from '@/db/client';
 import { runQuery } from '@/db/run-query';
 
 import { reasonFor } from './reason';
+import { within } from './within';
 
 export type QueryAnswer = {
   result: QueryResult;
+  /** The spec in words, and the label of each control, written by code (plan 4.5). */
+  interpretation: SpecDescription;
   /** The statement behind the view, for "How this was answered". The tiles have one of their own. */
   sql: { text: string; params: unknown[] };
   /** False when missing days couldn't be added in time, so the latest ones may not be counted. */
@@ -36,22 +39,12 @@ export const DAYS_TIMEOUT_MS = 4000;
 
 /** Adds missing days; false, with the reason in the log, if that fails or takes too long. */
 async function bringUpToDate(db: PooledDb, datasetId: DatasetId, clock: Clock): Promise<boolean> {
-  let timer: NodeJS.Timeout | undefined;
   try {
-    await Promise.race([
-      ensureDaysThrottled(db, datasetId, clock),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => {
-          reject(new Error(`no answer in ${DAYS_TIMEOUT_MS} ms`));
-        }, DAYS_TIMEOUT_MS);
-      }),
-    ]);
+    await within(ensureDaysThrottled(db, datasetId, clock), DAYS_TIMEOUT_MS);
     return true;
   } catch (error) {
     console.error(`Materializing ${datasetId} before a query failed: ${reasonFor(error)}`);
     return false;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -74,8 +67,10 @@ export async function answerQuery(
     runQuery(db.$client, view),
     runQuery(db.$client, compileStats(spec.filters, ctx)),
   ]);
+  const dataset = describeDataset(datasetId);
   return {
-    result: buildResult(spec, result, stats, locale, describeDataset(datasetId)),
+    result: buildResult(spec, result, stats, locale, dataset),
+    interpretation: describeSpec(spec, locale, dataset),
     sql: { text: view.sql, params: view.params },
     upToDate,
   };

@@ -71,6 +71,36 @@ languages must always be in sync, with amounts and dates formatted for the datas
 - **`src/data/catalog/datasets.ts`** holds what the browser needs about the datasets, so the header
   doesn't load the catalog of merchants.
 
+### As built (M2.2): the explorer's state
+
+- **Packages:** nuqs 2.10.3 and @tanstack/react-query 5.108.7. Measured on the production build, they add
+  5.9 and 9.8 KB of gzipped JavaScript.
+- **Zod stays on the server.** The spec's schema would add 31.6 KB, and the budget had 16 left. The
+  parsers in `src/components/explorer/url-state.ts` are shared, but for `s` they only decode. The server
+  checks it with `validateSpec` before the page renders (`src/server/explorer-url.ts`). `decodeSpec`
+  moved to `validate.ts`, so `encode.ts` doesn't load Zod.
+- **An invalid value redirects** to the same URL without it. The page then shows the default view, as
+  plan 7.11 asks, and the URL says what is on screen. It also means the browser only decodes specs that
+  passed the check or that the app's controls wrote. `/api/query` still checks every one.
+- **The server answers first,** with `answerQuery`, the function behind `/api/query`. If it can't within
+  3 seconds, the page opens anyway and the browser asks. The answer carries its time, so a tab left open
+  overnight doesn't take it for a new one.
+- **An answer on screen stays** when asking for it again fails. The error shows only when there is nothing
+  to show for the query.
+- **Query keys use the spec's encoding, not its hash.** Both are unique, since both start from canonical
+  JSON, but the browser's hash is asynchronous.
+- **Every change is a step in the history,** so Back returns to the view before. Changes less than a
+  second apart count as one, because some browsers change a select at every arrow key.
+- **The default view** is spending this month, by category. On the 1st this month has no data yet, so it
+  is last month. The server works it out, since it depends on the dataset's date.
+- **The answer carries its own sentence and control labels** (`interpretation`). Writing them needs the
+  names of 1,330 merchants, which the browser doesn't have.
+- **Messages are compiled at build time,** with next-intl's `precompile`. It removes the message parser
+  from the page and saves 8.5 KB. The option is experimental: if an update breaks it, removing it from
+  `next.config.ts` is enough. Tests and Storybook use the ordinary parser on the same files.
+- **Browser tests have their own database.** `scripts/with-test-db.ts` starts a throwaway Postgres with
+  the data as of 2026-11-18 for the end-to-end, visual and Lighthouse runs, locally and in CI.
+
 ## Consequences
 
 - Opening a shared link reproduces the view exactly and calls no AI.
