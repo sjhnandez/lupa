@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/sjhnandez/lupa/compare/v0.6.0...v0.7.0) (2026-12-16)
+
+
+### Features
+
+* **core:** results, stat tiles, facts, formatting and the number check (M1.7) ([#72](https://github.com/sjhnandez/lupa/issues/72)) ([9a5fec6](https://github.com/sjhnandez/lupa/commit/9a5fec6ff33b61359557a6e87634c7553c058619))
+
 ## [0.6.0](https://github.com/sjhnandez/lupa/compare/v0.5.0...v0.6.0) (2026-12-16)
 
 
