@@ -69,7 +69,28 @@ deployment, and a free tier next to the functions in iad1.
   setting functions (a property test checks it). Integration tests show Postgres cancelling a slow
   query, and refusing writes, second statements and the bookkeeping tables.
 - **Lost connections:** `createPool` listens for errors on idle connections and on those in use.
-  Without both, a connection that Neon drops is an uncaught exception.
+  Without both, a connection that Neon drops is an uncaught exception. It waits at most 10 seconds
+  for a connection (M1.8); pg's default is to wait forever.
+
+### As built (M1.8): merchant search
+
+- **`findMerchants`** (`src/db/find-merchants.ts`) is one statement, run as `lupa_reader`. It
+  serves `/api/merchants` and will be the AI module's tool (M3). Each match says how it matched:
+  `exact` (its name or an alias), `word` (a word of either starts with the query) or `similar` (a
+  close spelling). That is also the order. Within `word`, named merchants come before the long
+  tail.
+- **Close spellings appear only when nothing else matches.** Beside a real match they were noise:
+  "apple" also suggested Austin Pets Alive!, through its alias "apa".
+- **The score is the trigram similarity to the closest single name or alias,** not to
+  `search_text`, which joins them all. Tried on one typo in every catalog name (about 5,200:
+  a letter dropped, swapped, replaced or doubled), it put the right merchant first 99.4% of the
+  time for named merchants and 99.7% for the long tail, and always in the first five. Against
+  `search_text` the named figure was 97.7%, and 94.6% with `word_similarity`. Suggestions start at
+  0.25; about 1% of the right merchants scored lower.
+- **The trigram index isn't used.** Scoring every name means reading the dataset's merchants, about 665,
+  which takes about 3 ms. The index stays for a catalog large enough to need it.
+- **A suggestion can be another merchant altogether:** "costco" in Barranquilla, which has none,
+  finds "Concesión Costera". Callers must treat `similar` as a guess.
 
 ## Consequences
 

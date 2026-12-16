@@ -5,7 +5,14 @@ import { CATALOGS, CATEGORIES } from '@/data/catalog';
 
 import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
-import { canonicalJson, decodeSpec, encodeSpec, hashSpec, MAX_SPEC_BYTES } from './encode';
+import {
+  canonicalJson,
+  decodeSpec,
+  decodeSpecText,
+  encodeSpec,
+  hashSpec,
+  MAX_SPEC_BYTES,
+} from './encode';
 import type { QuerySpec } from './spec';
 
 const arb = querySpecArb({
@@ -95,6 +102,33 @@ describe('encodeSpec / decodeSpec (plan 7.3)', () => {
     expect(new TextEncoder().encode(fits).length).toBe(MAX_SPEC_BYTES);
     expect(decodeSpec(toBase64Url(fits))).not.toBeNull();
     expect(decodeSpec(toBase64Url(json(MAX_SPEC_BYTES - json(0).length + 1)))).toBeNull();
+  });
+});
+
+describe('decodeSpecText', () => {
+  it('hands over any JSON, leaving the schema to validateSpec', () => {
+    const value = { v: 2, filters: 'none', extra: ['ñ', null] };
+    expect(decodeSpecText(toBase64Url(JSON.stringify(value)))).toEqual({ ok: true, value });
+  });
+
+  it.each([
+    ['not base64url', 'a+b/c='],
+    ['an impossible length', 'abcde'],
+    ['not JSON', toBase64Url('{"v":1,')],
+    ['not UTF-8', 'gA'],
+    ['empty', ''],
+  ])('says invalid_spec for %s', (_, text) => {
+    expect(decodeSpecText(text)).toEqual({ ok: false, code: 'invalid_spec' });
+  });
+
+  it('says too_large from one byte over the limit, before reading the text', () => {
+    const text = (bytes: number) => toBase64Url(`"${'x'.repeat(bytes - 2)}"`);
+    expect(decodeSpecText(text(MAX_SPEC_BYTES))).toMatchObject({ ok: true });
+    expect(decodeSpecText(text(MAX_SPEC_BYTES + 1))).toEqual({ ok: false, code: 'too_large' });
+    expect(decodeSpecText('*'.repeat(MAX_SPEC_BYTES * 2))).toEqual({
+      ok: false,
+      code: 'too_large',
+    });
   });
 });
 

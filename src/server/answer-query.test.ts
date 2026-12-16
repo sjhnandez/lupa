@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { CompiledQuery } from '@/core/compile';
+import type { QuerySpec } from '@/core/spec';
+import type { PooledDb } from '@/db/client';
+
+const mocks = vi.hoisted(() => ({ ensureDaysThrottled: vi.fn(), runQuery: vi.fn() }));
+vi.mock('@/data/materialize', async (original) => ({
+  ...(await original<typeof import('@/data/materialize')>()),
+  ensureDaysThrottled: mocks.ensureDaysThrottled,
+}));
+vi.mock('@/db/run-query', () => ({ runQuery: mocks.runQuery }));
+
+const { answerQuery } = await import('./answer-query');
+
+// What reaches the database, and when. The answers themselves are checked against the reference
+// engine on a real one, in src/app/api/api.int.test.ts.
+const db = { $client: { the: 'pool' } } as unknown as PooledDb;
+/** 23:30 on 30 November in Austin; already 1 December in Barranquilla. */
+const clock = () => new Date('2026-12-01T05:30:00Z');
+const spec: QuerySpec = {
+  v: 1,
+  filters: { period: { type: 'relative', unit: 'month', offset: 0 } },
+  view: { kind: 'list' },
+};
+
+describe('answerQuery', () => {
+  beforeEach(() => {
+    mocks.ensureDaysThrottled.mockResolvedValue(null);
+    mocks.runQuery.mockImplementation((_pool: unknown, query: CompiledQuery<unknown>) =>
+      Promise.resolve(query.decode([])),
+    );
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("reads the date in the dataset's time zone", async () => {
+    const us = await answerQuery(db, { datasetId: 'us', spec, locale: 'en' }, clock);
+    expect(us.result.days).toMatchObject({ from: '2026-11-01', to: '2026-11-29' });
+    const co = await answerQuery(db, { datasetId: 'co', spec, locale: 'en' }, clock);
+    expect(co.result.days).toBeNull(); // the month has only just begun
+  });
+
+  it('runs the view and the tiles on the pool, after bringing the days up to date', async () => {
+    const answer = await answerQuery(db, { datasetId: 'us', spec, locale: 'es', page: 2 }, clock);
+    expect(mocks.ensureDaysThrottled).toHaveBeenCalledExactlyOnceWith(db, 'us', clock);
+    expect(mocks.runQuery).toHaveBeenCalledTimes(2);
+    for (const [pool] of mocks.runQuery.mock.calls) expect(pool).toBe(db.$client);
+    expect(mocks.ensureDaysThrottled.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.runQuery.mock.invocationCallOrder[0] ?? 0,
+    );
+    const view = (mocks.runQuery.mock.calls as [unknown, CompiledQuery][])[0]?.[1];
+    expect(answer.sql).toEqual({ text: view?.sql, params: view?.params });
+    expect(answer.result.view).toMatchObject({ kind: 'list', page: 2, rows: [] });
+    expect(answer.result.days?.label).toContain('nov');
+  });
+
+  it.each([
+    [new Error('disk full'), 'disk full'],
+    ['odd', 'odd'],
+  ])(
+    'goes on without the missing days when adding them fails, and logs it',
+    async (thrown, text) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mocks.ensureDaysThrottled.mockRejectedValueOnce(thrown);
+      const answer = await answerQuery(db, { datasetId: 'us', spec, locale: 'en' }, clock);
+      expect(answer.result.view.kind).toBe('list');
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        `Materializing us before a query failed: ${text}`,
+      );
+      log.mockRestore();
+    },
+  );
+
+  it('fails when a query fails', async () => {
+    mocks.runQuery.mockRejectedValueOnce(new Error('no such table'));
+    await expect(answerQuery(db, { datasetId: 'us', spec, locale: 'en' }, clock)).rejects.toThrow(
+      'no such table',
+    );
+  });
+});

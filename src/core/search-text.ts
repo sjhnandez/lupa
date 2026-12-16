@@ -36,3 +36,20 @@ export function merchantSearchText(name: string, aliases: readonly string[]): st
   const parts = [name, ...aliases].map(foldForSearch).filter((part) => part !== '');
   return [...new Set(parts)].join(' ');
 }
+
+/** The longest merchant query: /api/merchants refuses more, and findMerchants reads no further. */
+export const MAX_MERCHANT_QUERY = 40;
+
+/** A merchant found by `findMerchants` (src/db/find-merchants.ts), for the combobox and the AI. */
+export type MerchantMatch = {
+  id: string;
+  name: string;
+  categoryId: string;
+  /**
+   * `exact`: the query is its name or an alias. `word`: a word of either starts with the query.
+   * `similar`: neither, but the spelling is close, so the merchant may be another one altogether.
+   */
+  match: 'exact' | 'word' | 'similar';
+  /** Trigram similarity (0 to 1) between the query and the closest of its name and aliases. */
+  score: number;
+};
