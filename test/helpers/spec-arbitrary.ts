@@ -1,7 +1,15 @@
 import fc from 'fast-check';
 
 import { addDays, daysBetween } from '@/core/dates';
-import { KINDS, LIMITS, METRICS, PERIOD_UNITS, WEEKDAYS, type QuerySpec } from '@/core/spec';
+import {
+  KINDS,
+  LIMITS,
+  METRICS,
+  PERIOD_UNITS,
+  WEEKDAYS,
+  type Filters,
+  type QuerySpec,
+} from '@/core/spec';
 
 /**
  * fast-check arbitraries for valid QuerySpecs (plan 7.3): every value they produce passes the
@@ -66,8 +74,8 @@ export function querySpecArb(pools: {
   /** Text filters to mix in with random ones, such as pieces of real descriptors. */
   texts?: readonly string[];
   /**
-   * How often each filter is set, out of 100. Unset, each is there half the time, which leaves
-   * few specs that match any transaction.
+   * How often each filter is set, out of 100. Unset, each is there five times in six (fast-check's
+   * own odds), which leaves few specs that match any transaction.
    */
   filterPercent?: number;
 }): fc.Arbitrary<QuerySpec> {
@@ -79,51 +87,47 @@ export function querySpecArb(pools: {
     ...(pools.amounts ? [fc.constantFrom(...pools.amounts)] : []),
   );
   const text = pools.texts ? fc.oneof(fc.constantFrom(...pools.texts), anyText) : anyText;
-  const filters = fc.record(
-    {
-      period: periodArb,
-      categories: fc.record(
-        { include: ids(pools.categories), exclude: ids(pools.categories) },
-        {
-          requiredKeys: [],
-        },
+  const filterArbs = {
+    period: periodArb,
+    categories: fc.record(
+      { include: ids(pools.categories), exclude: ids(pools.categories) },
+      {
+        requiredKeys: [],
+      },
+    ),
+    merchants: fc.record(
+      { include: ids(pools.merchants), exclude: ids(pools.merchants) },
+      {
+        requiredKeys: [],
+      },
+    ),
+    accounts: ids(pools.accounts),
+    kinds: fc.uniqueArray(fc.constantFrom(...KINDS), { minLength: 1 }),
+    direction: fc.constantFrom('out' as const, 'in' as const),
+    amount: fc
+      .tuple(fc.option(amount, { nil: undefined }), fc.option(amount, { nil: undefined }))
+      .map(([a, b]) =>
+        a !== undefined && b !== undefined
+          ? { min: Math.min(a, b), max: Math.max(a, b) }
+          : { min: a, max: b },
       ),
-      merchants: fc.record(
-        { include: ids(pools.merchants), exclude: ids(pools.merchants) },
-        {
-          requiredKeys: [],
-        },
-      ),
-      accounts: ids(pools.accounts),
-      kinds: fc.uniqueArray(fc.constantFrom(...KINDS), { minLength: 1 }),
-      direction: fc.constantFrom('out' as const, 'in' as const),
-      amount: fc
-        .tuple(fc.option(amount, { nil: undefined }), fc.option(amount, { nil: undefined }))
-        .map(([a, b]) =>
-          a !== undefined && b !== undefined
-            ? { min: Math.min(a, b), max: Math.max(a, b) }
-            : { min: a, max: b },
-        ),
-      weekdays: fc.uniqueArray(fc.constantFrom(...WEEKDAYS), { minLength: 1 }),
-      text,
-      includeTransfers: fc.boolean(),
-    },
-    { requiredKeys: [] },
-  );
+    weekdays: fc.uniqueArray(fc.constantFrom(...WEEKDAYS), { minLength: 1 }),
+    text,
+    includeTransfers: fc.boolean(),
+  };
   const percent = pools.filterPercent;
-  const sparse =
+  /** Without fast-check's preference for extreme values, which would skew the odds. */
+  const roll = fc.noBias(fc.integer({ min: 0, max: 99 }));
+  const filters: fc.Arbitrary<Filters> =
     percent === undefined
-      ? filters
+      ? fc.record(filterArbs, { requiredKeys: [] })
       : fc
-          .tuple(
-            filters,
-            fc.array(fc.integer({ min: 0, max: 99 }), { minLength: 10, maxLength: 10 }),
-          )
-          .map(
-            ([all, dice]) =>
-              Object.fromEntries(
-                Object.entries(all).filter((_, i) => (dice[i] ?? 0) < percent * 2),
-              ) as typeof all,
+          .tuple(fc.record(filterArbs), fc.tuple(...Object.keys(filterArbs).map(() => roll)))
+          // High rolls keep a filter, so that a failing case shrinks to fewer of them.
+          .map(([all, rolls]) =>
+            Object.fromEntries(
+              Object.entries(all).filter((_, at) => (rolls[at] ?? 0) >= 100 - percent),
+            ),
           );
   const view = fc.oneof(
     fc.record(
@@ -175,5 +179,5 @@ export function querySpecArb(pools: {
       { requiredKeys: ['kind', 'metric', 'with'] },
     ),
   );
-  return fc.record({ v: fc.constant(1 as const), filters: sparse, view });
+  return fc.record({ v: fc.constant(1 as const), filters, view });
 }

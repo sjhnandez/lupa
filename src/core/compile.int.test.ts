@@ -139,7 +139,7 @@ describe.each(['us', 'co'] as const)('SQL and the reference engine agree on %s',
         '#',
         ...descriptors.slice(0, 40).map((d) => d.slice(0, 4).trim().toLowerCase()),
       ],
-      filterPercent: 15,
+      filterPercent: 25,
     });
     let empty = 0;
     const kinds = new Set<string>();

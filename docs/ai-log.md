@@ -5,6 +5,19 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.6, found after M1.8 · The random questions had twice the filters they asked for
+
+- **What was wrong:** the property test that compares SQL with the reference engine asks for each
+  filter 15% of the time. It got each one about 31% of the time: I assumed fast-check includes an
+  optional field half the time, and it does so five times in six. It also prefers extreme values,
+  which skewed the dice. So four in ten questions matched nothing, where the test allows half.
+- **How it was caught:** CI failed on main by chance, with 204 empty results of 400. Every answer
+  still agreed.
+- **Fix:** the odds no longer depend on fast-check's defaults, and a test counts how often each
+  filter appears. At 25%, a third of the questions are empty, far from the limit.
+- **Lesson:** when a test draws random cases, test the draw. A wrong rate doesn't fail; it makes
+  the property prove less, until a limit happens to trip.
+
 ### 2026-12-16 · M1.8 · The fallback for missing days gave wrong totals a place to stay
 
 - **What was wrong:** when adding the missing days failed, `/api/query` answered from the days it
