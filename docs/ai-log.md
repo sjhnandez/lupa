@@ -5,6 +5,31 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.6 · Two implementations agreed on three wrong answers
+
+- **What was wrong:** comparisons crashed on dates like 0050-01-01 (JavaScript reads those years as
+  1950, since M1.5's alignment), filtering by a merchant that only has transfers always showed
+  nothing, and a text filter made only of accents matched every transaction.
+- **How it was caught:** `/code-review`. The 800-spec property test passed, because all three
+  faults were in definitions the compiler and the reference engine share, and the random specs
+  never produced such inputs.
+- **Fix:** the schema bounds dates to 1900–2199 and refuses text that folds to nothing; naming a
+  transfer merchant asks for transfers. Each has its own test.
+- **Lesson:** comparing two implementations says nothing about what they share. Keep that part
+  small and test it directly, with odd inputs.
+
+### 2026-12-16 · M1.6 · A dropped connection in use would have crashed the function
+
+- **What was wrong:** M1.1 gave the pool an error listener and called lost connections handled.
+  node-postgres only listens on idle connections: one in use emits `error` itself, so a
+  connection that Neon dropped during a query, the cron or a migration would have been an uncaught
+  exception instead of one failed query.
+- **How it was caught:** an integration test for the query runner killed its connection mid-query;
+  the assertions passed, but Vitest reported an unhandled error.
+- **Fix:** `createPool` also listens on every connection it opens, so all callers are covered.
+- **Lesson:** test a failure by causing it. The M1.1 fix was written from the library's
+  documentation and never saw a connection die.
+
 ### 2026-12-14 · M1.5 · Compare alignment counted a day with no data
 
 - **What was wrong:** `alignComparison` clipped the comparison to the days elapsed in the main

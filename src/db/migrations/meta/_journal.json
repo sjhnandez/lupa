@@ -29,6 +29,13 @@
       "when": 1797214149376,
       "tag": "0003_generator_version",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797438294236,
+      "tag": "0004_merchant_sort_name",
+      "breakpoints": true
     }
   ]
 }

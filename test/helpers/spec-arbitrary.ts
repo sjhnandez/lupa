@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 
+import { addDays, daysBetween } from '@/core/dates';
 import { KINDS, LIMITS, METRICS, PERIOD_UNITS, WEEKDAYS, type QuerySpec } from '@/core/spec';
 
 /**
@@ -8,9 +9,8 @@ import { KINDS, LIMITS, METRICS, PERIOD_UNITS, WEEKDAYS, type QuerySpec } from '
  * The 500-spec property test (M1.6) uses them too.
  */
 
-const date = fc
-  .integer({ min: 0, max: 3650 })
-  .map((n) => new Date(Date.UTC(2022, 0, 1) + n * 86_400_000).toISOString().slice(0, 10));
+const dateBetween = (from: string, to: string) =>
+  fc.integer({ min: 0, max: daysBetween(from, to) }).map((n) => addDays(from, n));
 
 /** A relative period never runs past the current unit: offset + span − 1 ≤ 0. */
 const relativeArb = fc.integer({ min: LIMITS.offset.min, max: LIMITS.offset.max }).chain((offset) =>
@@ -26,31 +26,59 @@ const relativeArb = fc.integer({ min: LIMITS.offset.min, max: LIMITS.offset.max 
   ),
 );
 
-export const periodArb = fc.oneof(
-  relativeArb,
-  fc.record({
-    type: fc.constant('last_n_days' as const),
-    n: fc.integer({ min: LIMITS.lastNDays.min, max: LIMITS.lastNDays.max }),
-  }),
-  fc
-    .tuple(date, fc.option(date, { nil: undefined }))
-    .map(([a, b]) =>
-      b === undefined
-        ? { type: 'range' as const, from: a }
-        : { type: 'range' as const, from: a < b ? a : b, to: a < b ? b : a },
-    ),
-);
+const periodBetween = (from: string, to: string) => {
+  const date = dateBetween(from, to);
+  return fc.oneof(
+    relativeArb,
+    fc.record({
+      type: fc.constant('last_n_days' as const),
+      n: fc.integer({ min: LIMITS.lastNDays.min, max: LIMITS.lastNDays.max }),
+    }),
+    fc
+      .tuple(date, fc.option(date, { nil: undefined }))
+      .map(([a, b]) =>
+        b === undefined
+          ? { type: 'range' as const, from: a }
+          : { type: 'range' as const, from: a < b ? a : b, to: a < b ? b : a },
+      ),
+  );
+};
+
+/** Any valid text filter, wildcards and accents included. */
+const anyText = fc
+  .string({ minLength: LIMITS.text.min, maxLength: LIMITS.text.max })
+  .filter((t) => t.trim() === t && t !== '' && !/[\p{Cc}\p{Cf}]/u.test(t));
 
 const ids = (pool: readonly string[]) =>
   fc.uniqueArray(fc.constantFrom(...pool), { minLength: 1, maxLength: Math.min(4, pool.length) });
-const amount = fc.integer({ min: 0, max: 5_000_000 });
 const metric = fc.constantFrom(...METRICS);
 
 export function querySpecArb(pools: {
   categories: readonly string[];
   merchants: readonly string[];
   accounts: readonly string[];
+  /** Ranges fall between these dates. */
+  dates?: { from: string; to: string };
+  /** Amount bounds reach this many major units, with up to 3 decimals. */
+  maxAmount?: number;
+  /** Amount bounds to mix in, such as real transaction amounts, which test the bounds' edges. */
+  amounts?: readonly number[];
+  /** Text filters to mix in with random ones, such as pieces of real descriptors. */
+  texts?: readonly string[];
+  /**
+   * How often each filter is set, out of 100. Unset, each is there half the time, which leaves
+   * few specs that match any transaction.
+   */
+  filterPercent?: number;
 }): fc.Arbitrary<QuerySpec> {
+  const { dates = { from: '2022-01-01', to: '2031-12-29' }, maxAmount = 5_000_000 } = pools;
+  const periodArb = periodBetween(dates.from, dates.to);
+  const amount = fc.oneof(
+    fc.integer({ min: 0, max: maxAmount }),
+    fc.integer({ min: 0, max: maxAmount * 1000 }).map((n) => n / 1000),
+    ...(pools.amounts ? [fc.constantFrom(...pools.amounts)] : []),
+  );
+  const text = pools.texts ? fc.oneof(fc.constantFrom(...pools.texts), anyText) : anyText;
   const filters = fc.record(
     {
       period: periodArb,
@@ -77,13 +105,23 @@ export function querySpecArb(pools: {
             : { min: a, max: b },
         ),
       weekdays: fc.uniqueArray(fc.constantFrom(...WEEKDAYS), { minLength: 1 }),
-      text: fc
-        .string({ minLength: LIMITS.text.min, maxLength: LIMITS.text.max })
-        .filter((t) => t.trim() === t && t !== '' && !/[\p{Cc}\p{Cf}]/u.test(t)),
+      text,
       includeTransfers: fc.boolean(),
     },
     { requiredKeys: [] },
   );
+  const percent = pools.filterPercent;
+  const sparse =
+    percent === undefined
+      ? filters
+      : fc
+          .tuple(filters, fc.infiniteStream(fc.integer({ min: 0, max: 99 })))
+          .map(
+            ([all, dice]) =>
+              Object.fromEntries(
+                Object.entries(all).filter(() => (dice.next().value ?? 0) < percent * 2),
+              ) as typeof all,
+          );
   const view = fc.oneof(
     fc.record(
       {
@@ -134,5 +172,5 @@ export function querySpecArb(pools: {
       { requiredKeys: ['kind', 'metric', 'with'] },
     ),
   );
-  return fc.record({ v: fc.constant(1 as const), filters, view });
+  return fc.record({ v: fc.constant(1 as const), filters: sparse, view });
 }

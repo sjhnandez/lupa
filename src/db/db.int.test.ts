@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -11,7 +13,7 @@ import {
 
 import { createDb, type Db } from './client';
 import { deployDatabase, ProductionDatabaseError, recordedProductionHost } from './deploy';
-import { runMigrations } from './migrate';
+import { MIGRATIONS_FOLDER, runMigrations } from './migrate';
 import { DATA_TABLES } from './schema';
 import { seedCatalog } from './seed';
 import { databaseHost } from './url';
@@ -31,7 +33,7 @@ const TABLES = [
 ];
 const BOOKKEEPING_TABLES = TABLES.filter((t) => !(DATA_TABLES as readonly string[]).includes(t));
 const MERCHANT_COUNT = DATASET_IDS.reduce((n, id) => n + allMerchants(id).length, 0);
-const MIGRATION_COUNT = 4;
+const MIGRATION_COUNT = readdirSync(MIGRATIONS_FOLDER).filter((f) => f.endsWith('.sql')).length;
 
 let container: TestDatabase | undefined;
 let app: pg.Pool | undefined;
@@ -174,6 +176,14 @@ describe('seed', () => {
       [false, MERCHANT_COUNT - 1000],
       [true, 1000],
     ]);
+  });
+
+  it('stores a folded name to sort each merchant by', async () => {
+    const { rows } = await appPool().query<{ sort_name: string }>(
+      "SELECT sort_name FROM merchants WHERE id = 'co_exito'",
+    );
+    expect(rows).toEqual([{ sort_name: 'exito' }]);
+    expect(await count("merchants WHERE sort_name = ''")).toBe(0);
   });
 
   it('stores folded search text that trigram search can rank', async () => {

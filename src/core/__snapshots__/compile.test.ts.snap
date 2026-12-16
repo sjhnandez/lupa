@@ -1,0 +1,288 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`compile: one SQL snapshot per view > breakdown, by every dimension and order 1`] = `
+"with groups as (
+  select coalesce("categories"."parent_id", "categories"."id") as key, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+  from "transactions"
+  join "categories" on "categories"."id" = "transactions"."category_id"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+  group by 1
+), ranked as (
+  select *, row_number() over (order by sum desc, key collate "C") as position
+  from groups
+)
+select case when position <= $4 then key end as key,
+  count(*) as groups, sum(count) as count, sum(sum) as sum, max(max) as max
+from ranked
+group by 1
+order by min(position)
+-- ["us","2025-06-16","2026-12-15",10]"
+`;
+
+exports[`compile: one SQL snapshot per view > breakdown, by every dimension and order 2`] = `
+"with groups as (
+  select "transactions"."merchant_id" as key, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+  from "transactions"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+  group by 1
+), ranked as (
+  select *, row_number() over (order by round(sum / count) asc, key collate "C") as position
+  from groups
+)
+select case when position <= $4 then key end as key,
+  count(*) as groups, sum(count) as count, sum(sum) as sum, max(max) as max
+from ranked
+group by 1
+order by min(position)
+-- ["us","2025-06-16","2026-12-15",3]"
+`;
+
+exports[`compile: one SQL snapshot per view > breakdown, by every dimension and order 3`] = `
+"with groups as (
+  select "transactions"."merchant_id" as key, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+  from "transactions"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+  group by 1
+), ranked as (
+  select *, row_number() over (order by (select "merchants"."sort_name" from "merchants" where "merchants"."id" = key) collate "C", key collate "C") as position
+  from groups
+)
+select case when position <= $4 then key end as key,
+  count(*) as groups, sum(count) as count, sum(sum) as sum, max(max) as max
+from ranked
+group by 1
+order by min(position)
+-- ["us","2025-06-16","2026-12-15",10]"
+`;
+
+exports[`compile: one SQL snapshot per view > breakdown, by every dimension and order 4`] = `
+"with groups as (
+  select "transactions"."account_id" as key, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+  from "transactions"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+  group by 1
+), ranked as (
+  select *, row_number() over (order by array_position($4::text[], key), key collate "C") as position
+  from groups
+)
+select case when position <= $5 then key end as key,
+  count(*) as groups, sum(count) as count, sum(sum) as sum, max(max) as max
+from ranked
+group by 1
+order by min(position)
+-- ["co","2025-06-16","2026-12-15",["co_savings","co_checking","co_credit"],10]"
+`;
+
+exports[`compile: one SQL snapshot per view > breakdown, by every dimension and order 5`] = `
+"with groups as (
+  select extract(isodow from "transactions"."posted_on")::int as key, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+  from "transactions"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+  group by 1
+), ranked as (
+  select *, row_number() over (order by key % 7, key) as position
+  from groups
+)
+select case when position <= $4 then key end as key,
+  count(*) as groups, sum(count) as count, sum(sum) as sum, max(max) as max
+from ranked
+group by 1
+order by min(position)
+-- ["us","2025-06-16","2026-12-15",10]"
+`;
+
+exports[`compile: one SQL snapshot per view > compare, with and without groups 1`] = `
+"with marked as (
+  select abs("transactions"."amount_minor") as size,
+    "transactions"."posted_on" between $1 and $2 as is_current,
+    "transactions"."posted_on" between $3 and $4 as is_previous
+  from "transactions"
+  where "transactions"."dataset_id" = $5
+  and ("transactions"."posted_on" between $6 and $7 or "transactions"."posted_on" between $8 and $9)
+  and "transactions"."kind" <> 'transfer'
+)
+select count(*) filter (where is_current) as current_count,
+    coalesce(sum(size) filter (where is_current), 0) as current_sum,
+    max(size) filter (where is_current) as current_max,
+    count(*) filter (where is_previous) as previous_count,
+    coalesce(sum(size) filter (where is_previous), 0) as previous_sum,
+    max(size) filter (where is_previous) as previous_max
+from marked
+-- ["2026-11-01","2026-11-30","2026-10-01","2026-10-31","us","2026-11-01","2026-11-30","2026-10-01","2026-10-31"]"
+`;
+
+exports[`compile: one SQL snapshot per view > compare, with and without groups 2`] = `
+"with marked as (
+  select "transactions"."merchant_id" as key, abs("transactions"."amount_minor") as size,
+    "transactions"."posted_on" between $1 and $2 as is_current,
+    "transactions"."posted_on" between $3 and $4 as is_previous
+  from "transactions"
+  where "transactions"."dataset_id" = $5
+  and ("transactions"."posted_on" between $6 and $7 or "transactions"."posted_on" between $8 and $9)
+  and "transactions"."kind" <> 'transfer'
+), groups as (
+  select key,
+    count(*) filter (where is_current) as current_count,
+    coalesce(sum(size) filter (where is_current), 0) as current_sum,
+    max(size) filter (where is_current) as current_max,
+    count(*) filter (where is_previous) as previous_count,
+    coalesce(sum(size) filter (where is_previous), 0) as previous_sum,
+    max(size) filter (where is_previous) as previous_max
+  from marked
+  group by key
+), ranked as (
+  select *, row_number() over (order by abs(coalesce(round(current_sum / nullif(current_count, 0)), 0) - coalesce(round(previous_sum / nullif(previous_count, 0)), 0)) desc, key collate "C") as position
+  from groups
+)
+select case when position <= $10 then key end as key, count(*) as groups,
+  sum(current_count) as current_count, sum(current_sum) as current_sum, max(current_max) as current_max,
+  sum(previous_count) as previous_count, sum(previous_sum) as previous_sum, max(previous_max) as previous_max
+from ranked
+group by 1
+order by min(position)
+-- ["2026-11-01","2026-11-30","2026-10-01","2026-10-31","us","2026-11-01","2026-11-30","2026-10-01","2026-10-31",5]"
+`;
+
+exports[`compile: one SQL snapshot per view > list, by amount and by merchant 1`] = `
+"with matching as (
+  select id, posted_on, account_id, merchant_id, descriptor, amount_minor, category_id, kind, ref_txn_id
+  from "transactions"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+), totals as (
+  select count(*) as count,
+    coalesce(sum(-amount_minor) filter (where amount_minor < 0), 0) as money_out,
+    coalesce(sum(amount_minor) filter (where amount_minor > 0), 0) as money_in
+  from matching
+), page as (
+  select *, row_number() over (order by abs(amount_minor) desc, posted_on desc, id desc) as position
+  from matching
+  order by position
+  limit $4 offset $5
+)
+select totals.count, totals.money_out, totals.money_in,
+  page.id, page.posted_on::text as posted_on, page.account_id, page.merchant_id, page.descriptor,
+  page.amount_minor, page.category_id, page.kind, page.ref_txn_id
+from totals
+left join page on true
+order by page.position
+-- ["us","2025-06-16","2026-12-15",10,0]"
+`;
+
+exports[`compile: one SQL snapshot per view > list, by amount and by merchant 2`] = `
+"with matching as (
+  select id, posted_on, account_id, merchant_id, descriptor, amount_minor, category_id, kind, ref_txn_id
+  from "transactions"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+), totals as (
+  select count(*) as count,
+    coalesce(sum(-amount_minor) filter (where amount_minor < 0), 0) as money_out,
+    coalesce(sum(amount_minor) filter (where amount_minor > 0), 0) as money_in
+  from matching
+), page as (
+  select *, row_number() over (order by (select "merchants"."sort_name" from "merchants" where "merchants"."id" = merchant_id) collate "C" asc, posted_on desc, id desc) as position
+  from matching
+  order by position
+  limit $4 offset $5
+)
+select totals.count, totals.money_out, totals.money_in,
+  page.id, page.posted_on::text as posted_on, page.account_id, page.merchant_id, page.descriptor,
+  page.amount_minor, page.category_id, page.kind, page.ref_txn_id
+from totals
+left join page on true
+order by page.position
+-- ["us","2025-06-16","2026-12-15",50,0]"
+`;
+
+exports[`compile: one SQL snapshot per view > list, with every filter 1`] = `
+"with matching as (
+  select id, posted_on, account_id, merchant_id, descriptor, amount_minor, category_id, kind, ref_txn_id
+  from "transactions"
+  where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+  and "transactions"."category_id" = any($4)
+  and "transactions"."category_id" <> all($5)
+  and "transactions"."merchant_id" = any($6)
+  and "transactions"."merchant_id" <> all($7)
+  and "transactions"."account_id" = any($8)
+  and "transactions"."kind" = any($9::transaction_kind[])
+  and "transactions"."amount_minor" < 0
+  and abs("transactions"."amount_minor") >= $10
+  and abs("transactions"."amount_minor") <= $11
+  and extract(isodow from "transactions"."posted_on")::int = any($12::int[])
+  and lower("transactions"."descriptor") like $13
+), totals as (
+  select count(*) as count,
+    coalesce(sum(-amount_minor) filter (where amount_minor < 0), 0) as money_out,
+    coalesce(sum(amount_minor) filter (where amount_minor > 0), 0) as money_in
+  from matching
+), page as (
+  select *, row_number() over (order by posted_on desc, id desc) as position
+  from matching
+  order by position
+  limit $14 offset $15
+)
+select totals.count, totals.money_out, totals.money_in,
+  page.id, page.posted_on::text as posted_on, page.account_id, page.merchant_id, page.descriptor,
+  page.amount_minor, page.category_id, page.kind, page.ref_txn_id
+from totals
+left join page on true
+order by page.position
+-- ["us","2026-11-01","2026-11-30",["streaming","movies_events","games"],["games"],["us_netflix"],["us_hulu"],["us_credit"],["purchase"],500,2050,[6,7],"%100\\\\%\\\\_\\\\\\\\ cafe%",10,50]"
+`;
+
+exports[`compile: one SQL snapshot per view > total 1`] = `
+"select count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+from "transactions"
+where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."amount_minor" > 0
+-- ["us","2025-06-16","2026-12-15"]"
+`;
+
+exports[`compile: one SQL snapshot per view > trend, with each dataset’s weeks 1`] = `
+"select (date_trunc('week', ("transactions"."posted_on" + 1)::timestamp)::date - 1)::text as start, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+from "transactions"
+where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+group by 1
+order by 1
+-- ["us","2026-11-01","2026-11-30"]"
+`;
+
+exports[`compile: one SQL snapshot per view > trend, with each dataset’s weeks 2`] = `
+"select (date_trunc('week', "transactions"."posted_on"::timestamp)::date)::text as start, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+from "transactions"
+where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+group by 1
+order by 1
+-- ["co","2026-11-01","2026-11-30"]"
+`;
+
+exports[`compile: one SQL snapshot per view > trend, with each dataset’s weeks 3`] = `
+"select (date_trunc('month', "transactions"."posted_on"::timestamp)::date)::text as start, count(*) as count, coalesce(sum(abs("transactions"."amount_minor")), 0) as sum, max(abs("transactions"."amount_minor")) as max
+from "transactions"
+where "transactions"."dataset_id" = $1
+  and "transactions"."posted_on" between $2 and $3
+  and "transactions"."kind" <> 'transfer'
+group by 1
+order by 1
+-- ["us","2025-06-16","2026-12-15"]"
+`;

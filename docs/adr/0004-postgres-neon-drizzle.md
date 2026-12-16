@@ -56,12 +56,20 @@ deployment, and a free tier next to the functions in iad1.
   branches copy that row from main, and a build that isn't production stops before migrating if
   the recorded host is its own. Until the first production build after M1.1 records a host, the
   check has nothing to compare with.
-- **The query runner** (M1.6) must send each compiled query as one statement over the extended
-  protocol (node-postgres `queryMode: 'extended'`, or parameters), which rejects a second
-  statement. `SET LOCAL ROLE` holds only until something changes the role: a later statement in
-  the same transaction could `RESET ROLE`. The role guards against compiler mistakes, not against
-  hostile SQL, which could call `set_config('role', …)`; the SQL comes only from the compiler,
-  which emits no role or setting functions.
+- **What happens at the limit** (seen on 2026-12-16, with nine preview branches and main): the
+  deployment fails in the Neon step, before the build, with "Resource provisioning failed". It
+  never got main's variables, so the check above is a second line of defence. Deleting the
+  preview deployments of merged branches frees their Neon branches.
+- **The query runner** (`src/db/run-query.ts`, M1.6) opens a read-only transaction with
+  `SET LOCAL ROLE lupa_reader` and `SET LOCAL statement_timeout = '2s'`, then sends the compiled
+  query over the extended protocol (`queryMode: 'extended'`), which rejects a second statement.
+  `SET LOCAL ROLE` holds only until something changes the role, so a second statement could
+  `RESET ROLE`. The role guards against compiler mistakes, not against hostile SQL, which could
+  call `set_config('role', …)`; the SQL comes only from the compiler, which emits no role or
+  setting functions (a property test checks it). Integration tests show Postgres cancelling a slow
+  query, and refusing writes, second statements and the bookkeeping tables.
+- **Lost connections:** `createPool` listens for errors on idle connections and on those in use.
+  Without both, a connection that Neon drops is an uncaught exception.
 
 ## Consequences
 

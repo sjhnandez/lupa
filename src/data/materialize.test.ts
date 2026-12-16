@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '@/db/client';
 
 import { daysBetween } from '../core/dates';
+import { WINDOW_DAYS } from '../core/period';
 import {
   ENSURE_INTERVAL_MS,
   ensureDaysThrottled,
   localDate,
   resetEnsureThrottle,
-  WINDOW_DAYS,
   windowFor,
 } from './materialize';
 

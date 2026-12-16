@@ -28,7 +28,7 @@ measurement rather than taste.
     touches `src/ai/**` with that trailer. Before that tag exists (it is created at the end of
     M3), the job reports that enforcement hasn't started and passes, because the M0 stub itself
     was committed with the trailer.
-- Commits use the maintainer's name with GitHub's no-reply address. Claude's commits end
+- Commits use the maintainer's GitHub handle with its no-reply address. Claude's commits end
   with the co-author trailer; the maintainer's `src/ai/` commits don't.
 
 **Model selection (plan 9.6).** The latest eval report recommends a model per route by a fixed

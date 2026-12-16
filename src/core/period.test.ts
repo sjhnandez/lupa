@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { periodContext } from '@/data/catalog';
 
 import { addDays, daysBetween, weekday } from './dates';
-import { alignComparison, monthPeriod, resolvePeriod, type PeriodContext } from './period';
+import {
+  alignComparison,
+  bucketStarts,
+  dataWindow,
+  monthPeriod,
+  resolvePeriod,
+  WINDOW_DAYS,
+  type PeriodContext,
+} from './period';
 import type { Period } from './spec';
 
 const us = (today: string) => periodContext('us', today);
@@ -243,6 +251,31 @@ describe('resolvePeriod: every form', () => {
       from: '2026-10-01',
       to: '2026-12-31',
     });
+  });
+});
+
+describe('dataWindow', () => {
+  it('is the 548 days that end yesterday', () => {
+    expect(dataWindow('2026-12-16')).toEqual({ from: '2025-06-16', to: '2026-12-15' });
+    const { from, to } = dataWindow(LEAP);
+    expect(daysBetween(from, to) + 1).toBe(WINDOW_DAYS);
+  });
+});
+
+describe('bucketStarts', () => {
+  const range = { from: '2026-11-25', to: '2026-12-08' }; // a Wednesday to a Tuesday
+
+  it('lists every unit that overlaps the range, from the start of the first', () => {
+    expect(bucketStarts(range, 'month', 'sun')).toEqual(['2026-11-01', '2026-12-01']);
+    expect(bucketStarts(range, 'week', 'sun')).toEqual(['2026-11-22', '2026-11-29', '2026-12-06']);
+    expect(bucketStarts(range, 'week', 'mon')).toEqual(['2026-11-23', '2026-11-30', '2026-12-07']);
+    expect(bucketStarts(range, 'day', 'mon')).toHaveLength(14);
+  });
+
+  it('gives one bucket for one day, even the last day of a unit', () => {
+    const day = { from: LAST, to: LAST };
+    expect(bucketStarts(day, 'month', 'mon')).toEqual(['2026-11-01']);
+    expect(bucketStarts(day, 'day', 'mon')).toEqual([LAST]);
   });
 });
 

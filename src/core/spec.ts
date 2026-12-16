@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { foldCase } from './search-text.ts';
+
 /**
  * The QuerySpec (plan 7.3, ADR 0002): the typed question that the filter controls and the AI
  * module both produce. This schema is the source of truth; the types are inferred from it.
@@ -9,8 +11,13 @@ import { z } from 'zod';
 
 /** An id from the catalog: lower-case letters, digits and underscores. */
 const Id = z.string().regex(/^[a-z0-9_]{1,64}$/);
-/** A local date, YYYY-MM-DD, that exists in the calendar. */
-const LocalDate = z.iso.date();
+/**
+ * A local date, YYYY-MM-DD, that exists in the calendar. Years stay within what date arithmetic
+ * handles: JavaScript reads the years 0 to 99 as 1900 to 1999.
+ */
+const LocalDate = z.iso
+  .date()
+  .refine((date) => date >= '1900-01-01' && date <= '2199-12-31', 'Date out of range');
 /** A non-empty list with no repeats: an empty list or a repeat would mean nothing new. */
 const uniqueList = <T extends z.ZodType>(item: T, max: number) =>
   z
@@ -76,7 +83,8 @@ export const FiltersSchema = z.strictObject({
   weekdays: uniqueList(z.enum(WEEKDAYS), WEEKDAYS.length).optional(),
   /**
    * Descriptor contains this, case and accent insensitive. No space at either end, and no control
-   * or format characters (Postgres refuses NUL in a parameter).
+   * or format characters (Postgres refuses NUL in a parameter). Accents alone are refused:
+   * without them nothing is left to look for, and every descriptor contains nothing.
    */
   text: z
     .string()
@@ -84,6 +92,7 @@ export const FiltersSchema = z.strictObject({
     .max(LIMITS.text.max)
     .regex(/^\S(?:[\s\S]*\S)?$/)
     .regex(/^[^\p{Cc}\p{Cf}]*$/u)
+    .refine((text) => foldCase(text).trim() !== '', 'Nothing to look for')
     .optional(),
   includeTransfers: z.boolean().optional(),
 });

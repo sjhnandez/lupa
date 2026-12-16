@@ -77,6 +77,12 @@ describe('QuerySpecSchema (plan 7.3)', () => {
       { type: 'relative', unit: 'decade', offset: 0 },
     ],
     [
+      'the first year',
+      { type: 'range', from: '1900-01-01' },
+      { type: 'range', from: '0050-01-01' },
+    ],
+    ['the last year', { type: 'range', from: '2199-12-31' }, { type: 'range', from: '2200-01-01' }],
+    [
       'calendar dates',
       { type: 'range', from: '2028-02-29' },
       { type: 'range', from: '2027-02-29' },
@@ -133,6 +139,7 @@ describe('QuerySpecSchema (plan 7.3)', () => {
     ['leading space', { text: 'uber eats' }, { text: ' uber' }],
     ['trailing space', { text: 'x' }, { text: 'uber\n' }],
     ['control characters', { text: 'uber eats' }, { text: 'a\u0000b' }],
+    ['accents alone', { text: 'é' }, { text: '\u0301' }],
     ['format characters', { text: 'uber' }, { text: 'u\u200bber' }],
     ['inner newlines', { text: 'uber eats' }, { text: 'uber\neats' }],
     ['repeated kinds', { kinds: ['fee', 'refund'] }, { kinds: ['fee', 'fee'] }],

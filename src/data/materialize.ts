@@ -1,11 +1,12 @@
 import { and, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 
+import { addDays, datesBetween } from '../core/dates.ts';
+import { dataWindow } from '../core/period.ts';
 import type { Db } from '../db/client.ts';
 import { materializedDays, transactions } from '../db/schema.ts';
 
 import { CATALOGS } from './catalog/index.ts';
 import type { DatasetId } from './catalog/types.ts';
-import { addDays, datesBetween } from '../core/dates.ts';
 import { GENERATOR_VERSION, generateDay } from './generator/generate.ts';
 
 /**
@@ -14,7 +15,6 @@ import { GENERATOR_VERSION, generateDay } from './generator/generate.ts';
  * up to date; it runs in the Vercel build, from the daily cron and, throttled, from /api/query.
  */
 
-export const WINDOW_DAYS = 548;
 /** /api/query checks the window at most this often per instance (plan 6.6). */
 export const ENSURE_INTERVAL_MS = 10 * 60_000;
 const INSERT_CHUNK = 1000;
@@ -37,8 +37,7 @@ export function localDate(timeZone: string, now: Date): string {
 
 /** The window at `now`: from yesterday, local to the dataset, back 547 days. */
 export function windowFor(datasetId: DatasetId, now: Date): { from: string; to: string } {
-  const to = addDays(localDate(CATALOGS[datasetId].dataset.timeZone, now), -1);
-  return { from: addDays(to, -(WINDOW_DAYS - 1)), to };
+  return dataWindow(localDate(CATALOGS[datasetId].dataset.timeZone, now));
 }
 
 export type MaterializeResult = {

@@ -1,0 +1,1 @@
+ALTER TABLE "merchants" ADD COLUMN "sort_name" text DEFAULT '' NOT NULL;

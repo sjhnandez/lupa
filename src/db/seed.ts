@@ -1,7 +1,7 @@
 import { getTableColumns, sql, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 
-import { merchantSearchText } from '../core/search-text.ts';
+import { merchantSearchText, sortName } from '../core/search-text.ts';
 import { allMerchants, CATALOGS, CATEGORIES, DATASET_IDS } from '../data/catalog/index.ts';
 
 import type { Db } from './client.ts';
@@ -40,6 +40,7 @@ export async function seedCatalog(db: Db): Promise<SeedCounts> {
     id: m.id,
     datasetId: m.datasetId,
     name: m.name,
+    sortName: sortName(m.name),
     aliases: m.aliases,
     descriptor: m.descriptor,
     categoryId: m.categoryId,

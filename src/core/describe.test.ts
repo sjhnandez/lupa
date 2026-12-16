@@ -406,8 +406,8 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
         limit: 5,
       },
     },
-    'Average income payment this year, compared with last year, by merchant, the top 5.',
-    'Promedio por ingreso este año, frente al año pasado, por comercio, los 5 mayores.',
+    'Average income payment this year, compared with last year, by merchant, the 5 biggest changes.',
+    'Promedio por ingreso este año, frente al año pasado, por comercio, los 5 mayores cambios.',
   ],
   [
     'a comparison with a week, by none',
@@ -433,8 +433,8 @@ const SENTENCES: [string, 'us' | 'co', QuerySpec, string, string][] = [
       filters: { direction: 'out' },
       view: { kind: 'breakdown', metric: 'sum', by: 'weekday' },
     },
-    'Spending by day of the week across all dates.',
-    'Gastos por día de la semana en todas las fechas.',
+    'Spending by day of the week across all dates, in weekday order.',
+    'Gastos por día de la semana en todas las fechas, en el orden de la semana.',
   ],
   [
     'transactions newest first, limited',
@@ -714,6 +714,36 @@ describe('describeSpec: review cases', () => {
     expect(sentence(spec, 'es')).toBe(
       `Gastos por comercio en todas las fechas${es === null ? '' : `, ${es}`}.`,
     );
+  });
+
+  it('says weekdays run in the order of the week, not the alphabet', () => {
+    const week = (limit?: number): QuerySpec => ({
+      v: 1,
+      filters: { direction: 'out' },
+      view: {
+        kind: 'breakdown',
+        metric: 'sum',
+        by: 'weekday',
+        sort: 'label',
+        ...(limit === undefined ? {} : { limit }),
+      },
+    });
+    expect(sentence(week(), 'en')).toBe(
+      'Spending by day of the week across all dates, in weekday order.',
+    );
+    expect(sentence(week(), 'es')).toBe(
+      'Gastos por día de la semana en todas las fechas, en el orden de la semana.',
+    );
+    expect(sentence(week(3), 'en')).toMatch(/, in weekday order, the first 3\.$/);
+    expect(sentence(week(3), 'es')).toMatch(/, en el orden de la semana, los 3 primeros\.$/);
+  });
+
+  it('says a limited, grouped comparison keeps the biggest changes', () => {
+    const top = (limit: number) =>
+      spending({ kind: 'compare', metric: 'sum', with: lastMonth, by: 'merchant', limit });
+    expect(sentence(top(1), 'en')).toMatch(/, by merchant, the biggest change\.$/);
+    expect(sentence(top(1), 'es')).toMatch(/, por comercio, el mayor cambio\.$/);
+    expect(sentence(top(4), 'en')).toMatch(/, by merchant, the 4 biggest changes\.$/);
   });
 
   it('ends a span of days with yesterday', () => {

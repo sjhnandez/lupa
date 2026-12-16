@@ -1,3 +1,4 @@
+import { groupSort } from './query.ts';
 import type { Filters, Kind, Metric, Period, QuerySpec, View, Weekday } from './spec.ts';
 
 /**
@@ -155,6 +156,10 @@ const ES = {
     if (sort === 'label') return 'en orden alfabético';
     return null;
   },
+  weekOrder: (limit: number | undefined) =>
+    `en el orden de la semana${limit === undefined ? '' : `, los ${String(limit)} primeros`}`,
+  biggestChanges: (limit: number) =>
+    limit === 1 ? 'el mayor cambio' : `los ${String(limit)} mayores cambios`,
   inCategories: (_kind: NounKind, names: string) => `en ${names}`,
   exceptCategories: (names: string) => `excepto ${names}`,
   atMerchants: (names: string) => `en ${names}`,
@@ -257,6 +262,10 @@ const EN: typeof ES = {
     if (sort === 'label') return 'in alphabetical order';
     return null;
   },
+  weekOrder: (limit) =>
+    `in weekday order${limit === undefined ? '' : `, the first ${String(limit)}`}`,
+  biggestChanges: (limit) =>
+    limit === 1 ? 'the biggest change' : `the ${String(limit)} biggest changes`,
   inCategories: (kind, names) =>
     `${kind === 'spending' ? 'on' : kind === 'moneyIn' ? 'from' : 'in'} ${names}`,
   exceptCategories: (names) => `excluding ${names}`,
@@ -534,7 +543,11 @@ function tail(view: View, n: Noun, locale: Locale): string | null {
     if (view.sort?.by === 'merchant') return p.byMerchant(view.sort.dir === 'desc', view.limit, n);
     return view.sort?.dir === 'asc' ? p.oldest(view.limit, n) : p.newest(view.limit, n);
   }
-  if (view.kind === 'breakdown') return p.groupOrder(view.sort ?? 'value_desc', view.limit);
+  if (view.kind === 'breakdown') {
+    const sort = groupSort(view);
+    if (view.by === 'weekday' && sort === 'label') return p.weekOrder(view.limit);
+    return p.groupOrder(sort, view.limit);
+  }
   return null;
 }
 
@@ -597,8 +610,7 @@ export function describeSpec(
     sentence += `, ${p.comparedWith(periodPhrase(view.with, locale, intl, true))}`;
     if (view.by !== undefined && view.by !== 'none') {
       sentence += `, ${p.by(p.breakdownBy[view.by])}`;
-      const top = p.groupOrder('value_desc', view.limit);
-      if (top !== null) sentence += `, ${top}`;
+      if (view.limit !== undefined) sentence += `, ${p.biggestChanges(view.limit)}`;
     }
   }
   const end = tail(view, n, locale);

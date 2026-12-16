@@ -73,7 +73,7 @@ As found on 2026-12-12:
 - **Docker:** 29 works without sudo. Use it for Postgres locally and for Testcontainers.
 - **GitHub CLI:** `gh` 2.45 is signed in as `sjhnandez`, and git pushes over SSH.
 - **Git identity:** none is set globally. Set it per repository:
-  `git config user.name "<the maintainer's name>"` and
+  `git config user.name "sjhnandez"` and
   `git config user.email "64328593+sjhnandez@users.noreply.github.com"` (GitHub's no-reply
   address).
 - **API keys:**
@@ -155,7 +155,7 @@ shows the results.
 | Testing | Vitest, fast-check, Testcontainers, Testing Library, Storybook (a11y and Vitest addons), Playwright with axe, Lighthouse CI, a bundle budget, StrykerJS | Each layer catches a different kind of bug (10.1) |
 | CI | GitHub Actions pinned by commit SHA; Dependabot; CodeQL; gitleaks; OpenSSF Scorecard | Supply-chain hygiene a reviewer can see |
 | Commits | Conventional Commits (commitlint through lefthook), squash merges, release-please, MIT license | Readable history and changelog |
-| Commit identity | The maintainer's name with the GitHub no-reply address; Claude's commits carry the co-author trailer | The email stays private; authorship stays visible |
+| Commit identity | The GitHub handle with its no-reply address; Claude's commits carry the co-author trailer | The email stays private; authorship stays visible |
 | Authorship | `src/ai/` belongs to the maintainer: permission rules, a hook, a CI check and the `ai-handover` tag (11.7) | Makes the README's "who wrote what" verifiable |
 | Production model | Chosen by a written rule from the latest eval report (9.6) | No guesswork; cost and latency count |
 | API keys | Console workspace `lupa-prod` (USD 5/month) for production; `lupa-dev` (USD 25/month) for local work, previews and evals | A runaway eval can't spend the demo's money |
