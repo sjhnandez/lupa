@@ -50,13 +50,15 @@
       "last30Days": "Last 30 days",
       "last90Days": "Last 90 days",
       "thisYear": "This year",
-      "last12Months": "Last 12 months"
+      "last12Months": "Last 12 months",
+      "another": "Another period"
     },
     "summary": {
       "out": "Money out",
       "in": "Money in",
       "count": "Transactions",
-      "empty": "No transactions match."
+      "empty": "No transactions match.",
+      "notYet": "This view isn't drawn yet. These are its totals."
     },
     "breakdown": {
       "group": "Group",

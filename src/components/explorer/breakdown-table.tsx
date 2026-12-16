@@ -1,7 +1,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 
-import { formatCount, formatMoney, formatPercent, type FormatDataset } from '@/core/format';
+import { formatPercent, type FormatDataset } from '@/core/format';
 import type { ViewResult } from '@/core/result';
+
+import { formatMeasure } from './measure';
 
 type Breakdown = Extract<ViewResult, { kind: 'breakdown' }>;
 
@@ -17,12 +19,6 @@ export function BreakdownTable({
 }) {
   const t = useTranslations('Explorer.breakdown');
   const locale = useLocale();
-  const value = (amount: number | null) =>
-    amount === null
-      ? '–'
-      : view.unit === 'money'
-        ? formatMoney(amount, locale, dataset)
-        : formatCount(amount, locale, dataset);
   const rows = [
     ...view.items,
     ...(view.other
@@ -62,7 +58,9 @@ export function BreakdownTable({
             <th scope="row" className="py-2 pe-4 text-start font-normal">
               {row.label}
             </th>
-            <td className="py-2 text-end">{value(row.value)}</td>
+            <td className="py-2 text-end">
+              {formatMeasure(row.value, view.unit, locale, dataset)}
+            </td>
             {hasShares && (
               <td className="py-2 ps-4 text-end text-ink-secondary">
                 {row.share === null ? '–' : formatPercent(row.share, locale, dataset)}

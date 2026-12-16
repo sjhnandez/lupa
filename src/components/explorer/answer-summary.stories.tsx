@@ -48,6 +48,22 @@ export const WithoutShares: Story = {
   },
 };
 
+export const Average: Story = {
+  args: {
+    answer: queryAnswer('us', TODAY, 'en', {
+      v: 1,
+      filters: { categories: { include: ['coffee'] }, direction: 'out' },
+      view: { kind: 'total', metric: 'avg' },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    // The average itself, not only the sum beside it.
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/^Average expense on Coffee/)).toBeVisible();
+    await expect(canvas.getByText(/^\$\d\.\d\d$/)).toBeVisible();
+  },
+};
+
 export const MoneyIn: Story = {
   args: {
     answer: queryAnswer('us', TODAY, 'en', {
@@ -59,6 +75,7 @@ export const MoneyIn: Story = {
   play: async ({ canvasElement }) => {
     const terms = within(canvasElement).getAllByRole('term');
     await expect(terms.map((term) => term.textContent)).toEqual(['Money in', 'Transactions']);
+    await expect(within(canvasElement).getByText(/This view isn't drawn yet/)).toBeVisible();
   },
 };
 

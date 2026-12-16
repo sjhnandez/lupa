@@ -55,6 +55,8 @@ test('a new period changes the URL and the answer, and Back and Forward move bet
   const lastMonth = await total(page, 'Money out').textContent();
   expect(lastMonth).not.toBe(thisMonth);
 
+  // Changes within a second of each other are one step in the history.
+  await page.waitForTimeout(1100);
   await period(page).selectOption({ label: 'This year' });
   await expect(results(page)).toContainText('Jan 1 – Nov 17, 2026');
 
@@ -145,6 +147,7 @@ test.describe('when the answer fails', () => {
     broken = false;
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(results(page)).toContainText('Oct 1 – 31, 2026');
+    await expect(results(page)).toBeFocused();
   });
 });
 

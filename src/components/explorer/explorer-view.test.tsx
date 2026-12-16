@@ -75,7 +75,11 @@ function open({ spec, initial }: { spec?: QuerySpec; initial?: ExplorerProps['in
           defaultSpec={opening}
           initial={
             initial === undefined
-              ? { request: { datasetId: 'us', spec: shown, locale: 'en' }, answer: answerTo(shown) }
+              ? {
+                  request: { datasetId: 'us', spec: shown, locale: 'en' },
+                  answer: answerTo(shown),
+                  answeredAt: Date.now(),
+                }
               : initial
           }
         />
@@ -176,7 +180,7 @@ describe('ExplorerView', () => {
     });
   });
 
-  it('says so when the answer fails, and tries again on request', async () => {
+  it('says so when the answer fails, and tries again without losing the place', async () => {
     open();
     await choose('Last month');
     calls[0]?.fail(504);
@@ -184,11 +188,29 @@ describe('ExplorerView', () => {
     expect(within(results()).queryByText('Money out')).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(results()).toHaveFocus();
     calls[1]?.answer(answerTo(lastMonth));
     await waitFor(() => {
       expect(moneyOut()).toBe(shownFor(lastMonth));
     });
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(results()).toHaveFocus();
+  });
+
+  it('makes quick changes one step in the history', async () => {
+    const { updates } = open();
+    const now = vi.spyOn(Date, 'now');
+    const at = (ms: number) => now.mockReturnValue(1_800_000_000_000 + ms);
+    at(0);
+    await choose('Last month');
+    at(400);
+    await choose('Last 30 days');
+    at(900);
+    await choose('Last 90 days');
+    at(2500);
+    await choose('This year');
+    now.mockRestore();
+    expect(updates.map((u) => u.options.history)).toEqual(['push', 'replace', 'replace', 'push']);
   });
 
   it('asks by itself when the server could not answer', async () => {
@@ -200,11 +222,45 @@ describe('ExplorerView', () => {
     });
   });
 
-  it('asks again when the first answer may lack the latest days', () => {
-    const request = { datasetId: 'us', spec: opening, locale: 'en' } as const;
-    open({ initial: { request, answer: { ...answerTo(opening), upToDate: false } } });
+  const initially = (change: Partial<NonNullable<ExplorerProps['initial']>>) => ({
+    initial: {
+      request: { datasetId: 'us', spec: opening, locale: 'en' } as const,
+      answer: answerTo(opening),
+      answeredAt: Date.now(),
+      ...change,
+    },
+  });
+
+  it('asks again when the first answer may lack the latest days, and keeps it if that fails', async () => {
+    open(initially({ answer: { ...answerTo(opening), upToDate: false } }));
     expect(moneyOut()).toBe(shownFor(opening));
     expect(calls).toHaveLength(1);
+    calls[0]?.fail(500);
+    await waitFor(() => {
+      expect(results()).toHaveAttribute('aria-busy', 'false');
+    });
+    expect(moneyOut()).toBe(shownFor(opening));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it("knows how old the server's answer is", () => {
+    open(initially({ answeredAt: Date.now() - 61_000 }));
+    expect(moneyOut()).toBe(shownFor(opening));
+    expect(calls).toHaveLength(1);
+  });
+
+  it('names a period only once it knows its name', async () => {
+    const august = withPeriod({ type: 'range', from: '2026-08-01', to: '2026-08-31' });
+    open({ spec: august, initial: null });
+    const selected = () =>
+      within(screen.getByRole('combobox', { name: 'Period' })).getByRole('option', {
+        selected: true,
+      }).textContent;
+    expect(selected()).toBe('Another period');
+    calls[0]?.answer(answerTo(august));
+    await waitFor(() => {
+      expect(selected()).toBe(answerTo(august).interpretation.labels.period);
+    });
   });
 
   it('says when nothing matches', () => {

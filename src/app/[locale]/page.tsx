@@ -16,16 +16,23 @@ import { answerQuery } from '@/server/answer-query';
 import { appClock } from '@/server/clock';
 import { readExplorerUrl } from '@/server/explorer-url';
 import { reasonFor } from '@/server/reason';
+import { within } from '@/server/within';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await resolveLocale();
   return pageMetadata({ locale, path: '' });
 }
 
+export const maxDuration = 15;
+
+/** Nothing shows until the first answer, so it can't take long. Neon wakes up in about a second. */
+const FIRST_ANSWER_MS = 3000;
+
 /** The first answer, through the same function as /api/query (plan 7.11). */
 async function firstAnswer(request: AnswerRequest): Promise<ExplorerProps['initial']> {
   try {
-    return { request, answer: await answerQuery(sharedDb(), request, appClock()) };
+    const answer = await within(answerQuery(sharedDb(), request, appClock()), FIRST_ANSWER_MS);
+    return { request, answer, answeredAt: Date.now() };
   } catch (error) {
     // The page still opens: the browser asks again, and shows an error if that fails too.
     console.error(`The explorer's first answer failed: ${reasonFor(error)}`);

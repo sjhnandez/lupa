@@ -82,11 +82,15 @@ languages must always be in sync, with amounts and dates formatted for the datas
 - **An invalid value redirects** to the same URL without it. The page then shows the default view, as
   plan 7.11 asks, and the URL says what is on screen. It also means the browser only decodes specs that
   passed the check or that the app's controls wrote. `/api/query` still checks every one.
-- **The server answers first,** with `answerQuery`, the function behind `/api/query`. If it can't, the
-  page opens anyway and the browser asks.
+- **The server answers first,** with `answerQuery`, the function behind `/api/query`. If it can't within
+  3 seconds, the page opens anyway and the browser asks. The answer carries its time, so a tab left open
+  overnight doesn't take it for a new one.
+- **An answer on screen stays** when asking for it again fails. The error shows only when there is nothing
+  to show for the query.
 - **Query keys use the spec's encoding, not its hash.** Both are unique, since both start from canonical
   JSON, but the browser's hash is asynchronous.
-- **Every change is a step in the history** (`history: 'push'`), so Back returns to the view before.
+- **Every change is a step in the history,** so Back returns to the view before. Changes less than a
+  second apart count as one, because some browsers change a select at every arrow key.
 - **The default view** is spending this month, by category. On the 1st this month has no data yet, so it
   is last month. The server works it out, since it depends on the dataset's date.
 - **The answer carries its own sentence and control labels** (`interpretation`). Writing them needs the
