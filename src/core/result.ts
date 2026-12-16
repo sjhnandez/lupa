@@ -32,6 +32,8 @@ export type Change = { absolute: number; relative: number | null };
 export type Unit = 'money' | 'count';
 
 export type Stats = Flow & {
+  /** The whole period. A comparison's own `days` may be shorter, cut to match the other side. */
+  days: Days | null;
   /**
    * The previous equivalent period, for a period relative to today. Absent when part of it has no
    * data, since comparing with half a period would mislead.
@@ -82,9 +84,11 @@ export type ViewResult =
       unit: Unit;
       currentDays: Days | null;
       previousDays: Days | null;
-      /** One side is still under way, so both were cut to the same stretch: show both ranges. */
+      /** One side is still under way: show both ranges. */
       inProgress: boolean;
-      /** One side starts before the data does, so the two can't be compared fairly. */
+      /** The finished side was cut to the same stretch as the one under way. */
+      aligned: boolean;
+      /** One side has no data, or starts before the data does, so this isn't a fair comparison. */
       partial: boolean;
       change: Change | null;
       items: ChangeItem[] | null;
@@ -113,18 +117,19 @@ function days(range: CoveredRange | null, { locale, dataset }: Naming): Days | n
   return range && { ...range, label: formatDateRange(range, locale, dataset) };
 }
 
-function stats({ current, previous }: StatsResult, naming: Naming): Stats {
+function stats({ range, current, previous }: StatsResult, naming: Naming): Stats {
+  const tiles = { ...current, days: days(range, naming) };
   const ranges = previous?.ranges;
   const before = days(ranges?.comparison ?? null, naming);
   if (!previous || !before || before.truncated || !ranges?.main || ranges.main.truncated) {
-    return { ...current, previous: null };
+    return { ...tiles, previous: null };
   }
   const change = (key: keyof Flow): Change => {
     const absolute = current[key] - previous.flow[key];
     return { absolute, relative: previous.flow[key] === 0 ? null : absolute / previous.flow[key] };
   };
   return {
-    ...current,
+    ...tiles,
     previous: {
       ...previous.flow,
       days: before,
@@ -227,13 +232,19 @@ function viewResult(spec: QuerySpec, result: EngineResult, naming: Naming): View
     };
   }
   if (result.kind === 'compare' && view.kind === 'compare') {
-    const { main, comparison, inProgress } = result.ranges;
-    const partial = main?.truncated === true || comparison?.truncated === true;
-    const sides = ({ current, previous }: Sides) => ({
-      current,
-      previous,
-      change: changeBetween(current.value, previous.value),
-    });
+    const { main, comparison, inProgress, shortened } = result.ranges;
+    const partial =
+      main?.truncated === true ||
+      comparison?.truncated === true ||
+      (main === null) !== (comparison === null);
+    // Days without data have no value. The engines' 0 would read as "nothing was spent".
+    const known = (range: CoveredRange | null, side: Measure): Measure =>
+      range === null ? { value: null, count: 0 } : side;
+    const sides = (item: Sides) => {
+      const current = known(main, item.current);
+      const previous = known(comparison, item.previous);
+      return { current, previous, change: changeBetween(current.value, previous.value) };
+    };
     const name = view.by === undefined || view.by === 'none' ? null : namer(view.by, naming);
     return {
       kind: 'compare',
@@ -241,6 +252,7 @@ function viewResult(spec: QuerySpec, result: EngineResult, naming: Naming): View
       currentDays: days(main, naming),
       previousDays: days(comparison, naming),
       inProgress,
+      aligned: shortened !== null,
       partial,
       ...sides(result.total),
       items:

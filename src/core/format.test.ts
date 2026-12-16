@@ -100,6 +100,13 @@ describe('Colombian Spanish', () => {
 });
 
 describe('rounding for prose', () => {
+  it('rounds a fall as it does an equal rise', () => {
+    expect(formatRoundedMoney(123_450, 'en', us)).toBe('$1,235');
+    expect(formatRoundedMoney(-123_450, 'en', us)).toBe('-$1,235');
+    expect(formatRoundedMoney(-150_000, 'en', co)).toBe('-COP\u00a02,000');
+    expect(formatRoundedMoney(-20, 'en', us, { signed: true })).toBe('$0');
+  });
+
   it('is whole dollars, and thousands of pesos from 1,000', () => {
     expect(formatRoundedMoney(149, 'en', us)).toBe('$1');
     expect(formatRoundedMoney(99_900, 'en', co)).toBe('COP 999');

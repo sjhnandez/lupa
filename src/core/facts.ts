@@ -5,11 +5,12 @@ import {
   formatMoney,
   formatPercent,
   formatRoundedMoney,
+  formatShortDate,
   type Locale,
 } from './format.ts';
-import type { DateRange } from './period.ts';
+import { unitEnd, type DateRange } from './period.ts';
 import type { Change, Days, QueryResult, Unit } from './result.ts';
-import type { Period, QuerySpec } from './spec.ts';
+import type { Metric, Period, QuerySpec } from './spec.ts';
 
 /**
  * `buildFacts(spec, result, locale, dataset)` (plan 7.6, 7.8): everything Explain may say. The
@@ -45,6 +46,8 @@ export type Facts = {
    * periods as asked, and the searched text in its quotes. "7-Eleven", "Dec 6 – 12".
    */
   phrases: string[];
+  /** Days the answer names, besides the ends of its periods. */
+  dates: string[];
   /** What the reader must be told, so a number isn't misread. */
   notes: string[];
 };
@@ -66,7 +69,12 @@ const ES = {
   in: 'Dinero que entró',
   count: 'Movimientos',
   result: 'Resultado',
-  total: 'Total',
+  total: {
+    sum: 'Total',
+    count: 'Total',
+    avg: 'Promedio general por movimiento',
+    max: 'El movimiento más grande de todos',
+  },
   listSum: 'Suma de los movimientos',
   share: (label: string) => `${label}: parte del total`,
   transactionsIn: (label: string) => `${label}: movimientos`,
@@ -81,10 +89,23 @@ const ES = {
   highest: (label: string) => `El más alto: ${label}`,
   lowest: (label: string) => `El más bajo: ${label}`,
   average: { day: 'Promedio por día', week: 'Promedio por semana', month: 'Promedio por mes' },
+  averageOfAverages: {
+    day: 'Promedio de los promedios diarios',
+    week: 'Promedio de los promedios semanales',
+    month: 'Promedio de los promedios mensuales',
+  },
+  averageOfLargest: {
+    day: 'Promedio del movimiento más grande de cada día',
+    week: 'Promedio del movimiento más grande de cada semana',
+    month: 'Promedio del movimiento más grande de cada mes',
+  },
   truncated: (from: string) => `Solo hay datos desde el ${from}: el periodo está incompleto.`,
   partialComparison: (from: string) =>
     `Solo hay datos desde el ${from}: la comparación está incompleta.`,
-  inProgress: 'Uno de los periodos no ha terminado: se comparan los mismos días de cada uno.',
+  aligned: 'Uno de los periodos no ha terminado: se comparan los mismos días de cada uno.',
+  inProgress: 'Uno de los periodos no ha terminado: solo cuentan sus días hasta ahora.',
+  noDataFor: (period: string) => `Sin datos, así que no hay comparación: ${period}.`,
+  noComparison: 'Todavía no hay datos para comparar.',
   partialBuckets: (labels: string) => `Solo cuentan algunos de los días de: ${labels}.`,
   noData: 'No hay datos para este periodo.',
 };
@@ -93,7 +114,12 @@ const EN: typeof ES = {
   in: 'Money in',
   count: 'Transactions',
   result: 'Result',
-  total: 'Total',
+  total: {
+    sum: 'Total',
+    count: 'Total',
+    avg: 'Overall average per transaction',
+    max: 'Largest transaction overall',
+  },
   listSum: 'Sum of the transactions',
   share: (label) => `${label}: share of the total`,
   transactionsIn: (label) => `${label}: transactions`,
@@ -108,9 +134,22 @@ const EN: typeof ES = {
   highest: (label) => `Highest: ${label}`,
   lowest: (label) => `Lowest: ${label}`,
   average: { day: 'Average per day', week: 'Average per week', month: 'Average per month' },
+  averageOfAverages: {
+    day: 'Average of the daily averages',
+    week: 'Average of the weekly averages',
+    month: 'Average of the monthly averages',
+  },
+  averageOfLargest: {
+    day: 'Average of the largest transaction of each day',
+    week: 'Average of the largest transaction of each week',
+    month: 'Average of the largest transaction of each month',
+  },
   truncated: (from) => `Data starts on ${from}: the period is incomplete.`,
   partialComparison: (from) => `Data starts on ${from}: the comparison is incomplete.`,
-  inProgress: 'One period is not over yet: the same days of each are compared.',
+  aligned: 'One period is not over yet: the same days of each are compared.',
+  inProgress: 'One of the periods is not over yet: only its days so far count.',
+  noDataFor: (period) => `No data, so there is no comparison: ${period}.`,
+  noComparison: 'There is no data to compare yet.',
   partialBuckets: (labels) => `Only some of the days count in: ${labels}.`,
   noData: 'There is no data for this period.',
 };
@@ -165,6 +204,7 @@ export function buildFacts(
   const words = LABELS[locale];
   const write = writer(locale, dataset);
   const phrases = new Set<string>();
+  const dates = new Set<string>();
   const notes: string[] = [];
   const periods: FactPeriod[] = [];
   let main: Fact | null = null;
@@ -188,6 +228,7 @@ export function buildFacts(
       : null;
 
   const { view, stats, days } = result;
+  const metric: Metric = spec.view.kind === 'list' ? 'sum' : spec.view.metric;
   addPeriod(days, describePeriod(spec.filters.period, locale, dataset).phrase);
   asked(spec.filters.period);
 
@@ -197,7 +238,9 @@ export function buildFacts(
       write.value(words.listSum, 'money', view.sumMinor);
       for (const row of view.rows.slice(0, MAX_ROWS)) {
         phrases.add(row.merchant).add(row.category);
-        write.value(row.merchant, 'money', Math.abs(row.amountMinor));
+        dates.add(row.postedOn);
+        const day = formatShortDate(row.postedOn, locale, dataset);
+        write.value(`${row.merchant}, ${day}`, 'money', Math.abs(row.amountMinor));
       }
       break;
     }
@@ -206,7 +249,9 @@ export function buildFacts(
       break;
     }
     case 'breakdown': {
-      if (view.total.value !== null) main = write.value(words.total, view.unit, view.total.value);
+      if (view.total.value !== null) {
+        main = write.value(words.total[metric], view.unit, view.total.value);
+      }
       const groups = [
         ...view.items,
         ...(view.other ? [{ ...view.other, label: words.others(view.other.groups) }] : []),
@@ -224,7 +269,15 @@ export function buildFacts(
     }
     case 'trend': {
       if (view.average !== null) {
-        main = write.value(words.average[view.bucket], view.unit, view.average);
+        const label =
+          metric === 'avg'
+            ? words.averageOfAverages
+            : metric === 'max'
+              ? words.averageOfLargest
+              : words.average;
+        const average = write.value(label[view.bucket], view.unit, view.average);
+        // An average of averages answers no question by itself.
+        if (metric === 'sum' || metric === 'count') main = average;
       }
       const filled = view.buckets.flatMap((b) =>
         b.value === null ? [] : [{ ...b, value: b.value }],
@@ -237,6 +290,11 @@ export function buildFacts(
       for (const label of [highest?.label, lowest?.label, ...partial])
         if (label) phrases.add(label);
       if (partial.length > 0) notes.push(words.partialBuckets(partial.join(', ')));
+      const named = view.buckets.length <= MAX_BUCKETS ? filled : [highest, lowest];
+      for (const bucket of named) {
+        if (!bucket || view.bucket === 'month') continue;
+        dates.add(bucket.start).add(unitEnd(bucket.start, view.bucket));
+      }
       if (highest) write.value(words.highest(highest.label), view.unit, highest.value);
       if (lowest) write.value(words.lowest(lowest.label), view.unit, lowest.value);
       if (view.buckets.length <= MAX_BUCKETS) {
@@ -248,9 +306,10 @@ export function buildFacts(
       break;
     }
     case 'compare': {
-      if (spec.view.kind === 'compare') {
-        asked(spec.view.with);
-        addPeriod(view.previousDays, describePeriod(spec.view.with, locale, dataset).noun);
+      const compared = spec.view.kind === 'compare' ? spec.view.with : undefined;
+      if (compared) {
+        asked(compared);
+        addPeriod(view.previousDays, describePeriod(compared, locale, dataset).noun);
       }
       const sides = (label: string, item: Pick<typeof view, 'current' | 'previous' | 'change'>) => {
         const current =
@@ -266,35 +325,46 @@ export function buildFacts(
         phrases.add(item.label);
         sides(item.label, item);
       }
-      if (view.inProgress) notes.push(words.inProgress);
+      if (view.currentDays === null && view.previousDays === null) notes.push(words.noComparison);
+      else if (view.currentDays === null || view.previousDays === null) {
+        const missing = view.currentDays === null ? spec.filters.period : compared;
+        notes.push(words.noDataFor(describePeriod(missing, locale, dataset).noun));
+      } else if (view.aligned) notes.push(words.aligned);
+      else if (view.inProgress) notes.push(words.inProgress);
       const from = start(view.previousDays) ?? start(view.currentDays);
       if (from !== null) notes.push(words.partialComparison(from));
       break;
     }
   }
 
-  // The stat tiles, shown with every answer. A direction the filter leaves out is no fact: its
-  // zero would read as "nothing came in".
-  const { direction } = spec.filters;
-  const tiles = [
-    ...(direction === 'in' ? [] : [{ key: 'outMinor', label: words.out, unit: 'money' } as const]),
-    ...(direction === 'out' ? [] : [{ key: 'inMinor', label: words.in, unit: 'money' } as const]),
-    { key: 'count', label: words.count, unit: 'count' } as const,
-  ];
-  for (const { key, label, unit } of tiles) write.value(label, unit, stats[key]);
-  if (stats.previous) {
-    const { days: before, change } = stats.previous;
-    addPeriod(before, before.label);
-    for (const { key, label, unit } of tiles) {
-      write.value(words.previous(label), unit, stats.previous[key]);
-      addChange(label, unit, change[key]);
+  // The stat tiles, shown with every answer. A direction with nothing in it is no fact: for a
+  // question about refunds, "Money out: $0.00" would read as "nothing was spent". In a comparison,
+  // the tiles' own previous period would be taken for the one compared, and their totals are left
+  // out too when they cover other days.
+  const isComparison = view.kind === 'compare';
+  const before = isComparison ? null : stats.previous;
+  if (!isComparison || (days?.from === stats.days?.from && days?.to === stats.days?.to)) {
+    const tiles = (
+      [
+        { key: 'outMinor', label: words.out, unit: 'money' },
+        { key: 'inMinor', label: words.in, unit: 'money' },
+        { key: 'count', label: words.count, unit: 'count' },
+      ] as const
+    ).filter(({ key }) => key === 'count' || stats[key] !== 0 || (before?.[key] ?? 0) !== 0);
+    for (const { key, label, unit } of tiles) write.value(label, unit, stats[key]);
+    if (before) {
+      addPeriod(before.days, before.days.label);
+      for (const { key, label, unit } of tiles) {
+        write.value(words.previous(label), unit, before[key]);
+        addChange(label, unit, before.change[key]);
+      }
     }
   }
 
   const truncatedFrom = view.kind === 'compare' ? null : start(days);
   // "Every day with data" isn't cut short by the data's start.
   if (truncatedFrom !== null) notes.push(words.truncated(truncatedFrom));
-  if (days === null) notes.push(words.noData);
+  if (days === null && view.kind !== 'compare') notes.push(words.noData);
 
   // What the question itself says, so that repeating it verifies.
   const { amount, text } = spec.filters;
@@ -318,6 +388,7 @@ export function buildFacts(
     numbers: write.numbers,
     periods,
     phrases: [...phrases],
+    dates: [...dates],
     notes,
   };
 }

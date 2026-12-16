@@ -31,6 +31,7 @@ const FACTS: ExplainInput['facts'] = {
   numbers: [],
   periods: [],
   phrases: [],
+  dates: [],
   notes: [],
 };
 

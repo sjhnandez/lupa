@@ -75,7 +75,10 @@ export function formatMoney(
   }).format(minor / 100);
 }
 
-/** A result rounded for prose: whole dollars, or thousands of pesos once it reaches 1,000. */
+/**
+ * A result rounded for prose: whole dollars, or thousands of pesos once it reaches 1,000. Halves
+ * round away from zero, as Intl's do, so a fall reads the same as an equal rise.
+ */
 export function formatRoundedMoney(
   minor: number,
   locale: Locale,
@@ -87,7 +90,7 @@ export function formatRoundedMoney(
   return currency(locale, dataset, {
     ...digits(0),
     signDisplay: signed ? 'exceptZero' : 'negative',
-  }).format(Math.round(major / step) * step);
+  }).format(Math.sign(major) * Math.round(Math.abs(major) / step) * step);
 }
 
 /**

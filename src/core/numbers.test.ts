@@ -36,6 +36,7 @@ const EN: Facts = {
     },
   ],
   phrases: ['7-Eleven', 'Forever 21', 'Groceries', 'Dec 6 – 12'],
+  dates: [],
   notes: [],
 };
 const CO: Facts = {
@@ -98,6 +99,10 @@ describe('checkNumbers: text that passes', () => {
     'It fell 40%, by $80.',
     'One purchase stands out: $5.',
     '($1,235)',
+    'Groceries - $1,235, or 12% of the total.',
+    'The change was –$80.',
+    'In 2026 you spent $5. December, 2026 was quiet.',
+    'On the 15th of December, or 15 December 2026, you spent $5.',
   ])('English: %s', (text) => {
     expect(checkNumbers(text, EN)).toMatchObject({ ok: true, unknown: [] });
   });
@@ -114,8 +119,37 @@ describe('checkNumbers: text that passes', () => {
     'Del 1 al 15 de diciembre de 2026 gastaste $ 20.000.',
     'Pagaste $ 20.000 en Triple A, D1 y Restaurante La 72.',
     'Una compra sobresale: $ 20.000.',
+    'La media de este mes fue de $ 20.000.',
+    'Entre el 1 y el 15 de diciembre gastaste $ 20.000.',
   ])('Spanish: %s', (text) => {
     expect(checkNumbers(text, CO)).toMatchObject({ ok: true, unknown: [] });
+  });
+});
+
+describe('checkNumbers: numbers in words', () => {
+  it.each<['en' | 'es', string, number[]]>([
+    ['en', 'twenty-one purchases', [21]],
+    ['en', 'one hundred and one purchases', [101]],
+    ['en', 'one thousand one hundred dollars', [1100]],
+    ['en', 'two thousand five hundred and ten dollars', [2510]],
+    ['en', 'a million two hundred thousand dollars', [1_200_000]],
+    ['en', 'ten and fifteen purchases', [10, 15]],
+    ['en', 'ten fifteen purchases', [10, 15]],
+    ['en', 'between two thousand and three thousand dollars', [2000, 3000]],
+    ['en', 'two billion three million dollars', [2_003_000_000]],
+    ['en', 'one purchase, a refund', []],
+    ['es', 'treinta y una compras', [31]],
+    ['es', 'treinta y cinco compras', [35]],
+    ['es', 'ciento una compras', [101]],
+    ['es', 'mil doscientas compras', [1200]],
+    ['es', 'diez y quince compras', [10, 15]],
+    ['es', 'dos mil y tres mil pesos', [2000, 3000]],
+    ['es', 'dos mil millones de pesos', [2_000_000_000]],
+    ['es', 'un millón doscientos mil pesos', [1_200_000]],
+    ['es', 'dos millones trescientos cuarenta y un mil pesos', [2_341_000]],
+    ['es', 'una compra y un reembolso', []],
+  ])('%s: %s', (locale, text, values) => {
+    expect(checkNumbers(text, locale === 'en' ? EN : CO).found.map((n) => n.value)).toEqual(values);
   });
 });
 
@@ -155,6 +189,23 @@ describe('checkNumbers: near misses that must fail', () => {
     ['a label cut short', 'The busiest week was Dec 6 – 123.', 'Dec 6'],
     ['a name with another number', 'You went to Forever 22.', '22'],
     ['digits of another script', 'You made ٢٥ purchases.', '٢٥'],
+    ['a word number and one', 'You made twenty-five thousand and one purchases.', 'twenty-five'],
+    ['two counts that add up to a fact', 'You made ten and fifteen purchases.', 'ten'],
+    ['two counts side by side', 'You made ten, fifteen purchases.', 'ten'],
+    ['the right length in another unit', 'In the past 90 months you spent $5.', '90 months'],
+    ['a day of a label as a length', 'Over 18 days you spent $5.', '18 days'],
+    ['a fifth', 'About a fifth was groceries.', 'fifth'],
+    ['a quarter', 'One quarter of it was groceries.', 'One quarter'],
+    ['a quarter of nothing', 'Groceries were over a quarter.', 'a quarter'],
+    ['a multiple with "fold"', 'Spending rose threefold.', 'threefold'],
+    ['a multiple with digits and "fold"', 'Spending rose 25-fold.', '25-fold'],
+    ['a couple', 'You made a couple of purchases.', 'a couple'],
+    ['a count that reads as a day', 'You made 15 December purchases.', '15'],
+    ['an amount that reads as a year', 'You spent USD 2026.', '2026'],
+    ['a count that reads as a year', 'You made 2026 purchases.', '2026'],
+    ['a bare year after a verb', 'You spent 2026.', '2026'],
+    ['a wrong sign typed as a dash', 'The change was –$5.', '$5'],
+    ['a wrong sign after a colon', 'Change: - $5.', '$5'],
   ])('%s', (_, text, unknown) => {
     const check = checkNumbers(text, EN);
     expect(check.ok).toBe(false);
@@ -172,8 +223,17 @@ describe('checkNumbers: near misses that must fail', () => {
     ['a verb for a multiple', 'Tu gasto se duplicó.', 'duplicó'],
     ['a fraction', 'Es la mitad del total.', 'mitad'],
     ['a date outside the periods', 'El 16 de diciembre gastaste $ 20.000.', '16 de diciembre'],
+    ['half a range outside them', 'Entre el 1 y el 16 de diciembre.', '16 de diciembre'],
     ['another length', 'En los últimos 6 meses gastaste $ 20.000.', '6 meses'],
     ['times', 'Fuiste 25 veces.', '25 veces'],
+    ['a fifth', 'Es la quinta parte del total.', 'quinta parte'],
+    ['a fifth, shorter', 'Es un quinto del total.', 'quinto'],
+    ['a quarter', 'Es casi un cuarto del total.', 'un cuarto'],
+    ['four times', 'Tu gasto se cuadruplicó.', 'cuadruplicó'],
+    ['half a million', 'Gastaste medio millón de pesos.', 'medio millón'],
+    ['and a half', 'Gastaste dos millones y medio de pesos.', 'y medio'],
+    ['a pair', 'Hiciste un par de compras.', 'un par'],
+    ['the right length in another unit', 'En los últimos 3 años gastaste $ 20.000.', '3 años'],
   ])('Spanish: %s', (_, text, unknown) => {
     const check = checkNumbers(text, CO);
     expect(check.ok).toBe(false);
@@ -211,6 +271,10 @@ describe('checkNumbers: near misses that must fail', () => {
     expect(ok('En diciembre, hasta el 15 de dic de 2026.', es)).toBe(true);
     // 25 is a number of transactions here, not a day the period ends on.
     expect(ok('It ended on December 25.', en)).toBe(false);
+    expect(ok('It ended on December 5.', { ...en, dates: ['2026-12-05'] })).toBe(true);
+    expect(ok('It peaked on Dec 5, 2026.', { ...en, dates: ['2026-12-05'] })).toBe(true);
+    expect(ok('It peaked on Dec 1, 2026.', en)).toBe(true);
+    expect(ok('It peaked on Dec 1, 2025.', en)).toBe(false);
     expect(ok('It covers Dec 1 – 25.', en)).toBe(false);
     expect(ok('It ended on 25 Dec 2026.', en)).toBe(false);
     expect(ok('Terminó el 25 de diciembre.', es)).toBe(false);

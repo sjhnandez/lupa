@@ -55,6 +55,7 @@ describe('the stat tiles', () => {
       outMinor: 6000,
       inMinor: 20000,
       count: 3,
+      days: expect.objectContaining({ from: '2026-12-01', to: '2026-12-15' }) as object,
       previous: {
         outMinor: 4000, // the 20th is past the 15 days compared
         inMinor: 0,
@@ -184,6 +185,47 @@ describe('buildResult', () => {
     });
     const plain = viewOf('compare', {}, { kind: 'compare', metric: 'sum', with: lastMonth });
     expect(plain.items).toBeNull();
+  });
+
+  it('compares nothing with a period that has no data', () => {
+    const april = (year: number) => ({
+      type: 'range' as const,
+      from: `${String(year)}-04-01`,
+      to: `${String(year)}-04-30`,
+    });
+    const rows = [txn('2026-04-10', -5000)];
+    const view: View = { kind: 'compare', metric: 'sum', with: april(2025), by: 'category' };
+    expect(viewOf('compare', { period: april(2026) }, view, 'en', rows)).toMatchObject({
+      partial: true,
+      previousDays: null,
+      current: { value: 5000, count: 1 },
+      previous: { value: null, count: 0 },
+      change: null,
+      items: [{ label: 'Groceries', previous: { value: null }, change: null }],
+    });
+    const reversed: View = { ...view, with: april(2026) };
+    expect(viewOf('compare', { period: april(2025) }, reversed, 'en', rows)).toMatchObject({
+      partial: true,
+      current: { value: null },
+      previous: { value: 5000 },
+      change: null,
+    });
+  });
+
+  it('keeps the tiles’ own days when the comparison is cut shorter', () => {
+    const view: View = { kind: 'compare', metric: 'sum', with: thisMonth };
+    const { days, stats, view: compare } = result({ period: lastMonth }, view);
+    expect(days).toMatchObject({ from: '2026-11-01', to: '2026-11-15' });
+    expect(stats.days).toMatchObject({ from: '2026-11-01', to: '2026-11-30' });
+    expect(stats.outMinor).toBe(13900);
+    expect(compare).toMatchObject({ current: { value: 4000 }, inProgress: true, aligned: true });
+  });
+
+  it('is in progress without being aligned when both periods contain today', () => {
+    const week = { type: 'relative' as const, unit: 'week' as const, offset: 0, toDate: true };
+    expect(
+      result({ period: week }, { kind: 'compare', metric: 'sum', with: thisMonth }).view,
+    ).toMatchObject({ inProgress: true, aligned: false, partial: false });
   });
 
   it('says when one side of a comparison starts before the data', () => {

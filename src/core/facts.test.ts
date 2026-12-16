@@ -8,7 +8,7 @@ import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
 import { addDays } from './dates';
 import type { Facts } from './facts';
-import { checkNumbers } from './numbers';
+import { checkNumbers, parseLocaleNumber } from './numbers';
 import type { Period, QuerySpec, View } from './spec';
 
 const TODAY = '2026-12-16';
@@ -76,6 +76,114 @@ describe('buildFacts (plan 7.6)', () => {
     expect(empty.notes).toEqual(['There is no data for this period.']);
     expect(empty.main).toBeNull();
     expect(facts({ filters: {}, view }).notes).toEqual([]);
+  });
+
+  it('says so when one side of a comparison has no data, or both', () => {
+    const april = (year: number): Period => ({
+      type: 'range',
+      from: `${String(year)}-04-01`,
+      to: `${String(year)}-04-30`,
+    });
+    const view: View = { kind: 'compare', metric: 'sum', with: april(2025) };
+    const f = facts({ filters: { direction: 'out', period: april(2026) }, view });
+    expect(f.notes).toEqual([
+      'No data, so there is no comparison: the period from April 1 to April 30, 2025.',
+    ]);
+    expect(f.numbers.map((n) => n.label)).toEqual(['Result', 'Money out', 'Transactions']);
+    const spanish = facts(
+      { filters: { period: april(2025) }, view: { ...view, with: april(2026) } },
+      'es',
+    );
+    expect(spanish.notes[0]).toMatch(
+      /^Sin datos, así que no hay comparación: el periodo del 1 de abril/,
+    );
+    const neither = { type: 'last_n_days' as const, n: 1 };
+    expect(facts({ filters: { period: neither }, view }).notes).toEqual([
+      'There is no data to compare yet.',
+    ]);
+  });
+
+  it('says the same days are compared only when they are', () => {
+    const week: Period = { type: 'relative', unit: 'week', offset: 0, toDate: true };
+    const view: View = { kind: 'compare', metric: 'sum', with: thisMonth };
+    expect(facts({ filters: { period: week }, view }).notes).toEqual([
+      'One of the periods is not over yet: only its days so far count.',
+    ]);
+  });
+
+  it('never calls an average or the largest transaction a total', () => {
+    const labels = (view: View) =>
+      facts({ filters: { direction: 'out', period: lastMonth }, view });
+    const avg = labels({ kind: 'breakdown', metric: 'avg', by: 'category' });
+    expect(avg.main?.label).toBe('Overall average per transaction');
+    const max = labels({ kind: 'trend', metric: 'max', bucket: 'month' });
+    expect(max.main).toBeNull();
+    expect(max.numbers[0]?.label).toBe('Average of the largest transaction of each month');
+    const averages = labels({ kind: 'trend', metric: 'avg', bucket: 'week' });
+    expect(averages.numbers[0]?.label).toBe('Average of the weekly averages');
+    expect(labels({ kind: 'trend', metric: 'count', bucket: 'day' }).main?.label).toBe(
+      'Average per day',
+    );
+  });
+
+  it('has one previous period in a comparison: the one compared', () => {
+    const yearAgo: Period = { type: 'relative', unit: 'month', offset: -12 };
+    const f = facts({
+      filters: { direction: 'out', period: thisMonth },
+      view: { kind: 'compare', metric: 'sum', with: yearAgo },
+    });
+    expect(f.numbers.filter((n) => n.label.includes('previous'))).toHaveLength(1);
+    expect(f.periods.map((p) => p.from)).toEqual(['2026-12-01', '2025-12-01']);
+  });
+
+  it('leaves the tiles out of a comparison that was cut shorter than them', () => {
+    const f = facts({
+      filters: { period: lastMonth },
+      view: { kind: 'compare', metric: 'sum', with: thisMonth },
+    });
+    expect(f.numbers.map((n) => n.label)).not.toContain('Money out');
+  });
+
+  it('does not say "Money out: $0.00" of refunds', () => {
+    const f = facts({
+      filters: { kinds: ['refund'], period: { type: 'last_n_days', n: 90 } },
+      view: { kind: 'total', metric: 'count' },
+    });
+    expect(f.numbers.map((n) => n.label)).toContain('Money in');
+    expect(f.numbers.map((n) => n.label)).not.toContain('Money out');
+  });
+
+  it('knows the days it names, written any way', () => {
+    const trend = facts({
+      filters: { period: thisMonth },
+      view: { kind: 'trend', metric: 'sum', bucket: 'day' },
+    });
+    expect(trend.dates).toContain('2026-12-05');
+    expect(checkNumbers('It peaked on December 5, 2026.', trend).ok).toBe(true);
+    const list = facts({ filters: { period: lastMonth }, view: { kind: 'list', limit: 1 } });
+    const [day = ''] = list.dates;
+    expect(list.numbers.map((n) => n.label)).toContainEqual(
+      expect.stringMatching(/, Nov \d+, 2026$/),
+    );
+    expect(checkNumbers(`The last was on November ${String(Number(day.slice(8)))}.`, list).ok).toBe(
+      true,
+    );
+  });
+
+  it('holds the numbers of the question itself', () => {
+    const f = facts({
+      filters: {
+        amount: { min: 25, max: 80.5 },
+        text: '5',
+        period: { type: 'range', from: '2027-01-01' },
+      },
+      view: { kind: 'list', limit: 7 },
+    });
+    expect(written(f, 'Filter: smallest amount')).toBe('$25');
+    expect(written(f, 'Filter: largest amount')).toBe('$80.50');
+    expect(written(f, 'Most results asked for')).toBe('7');
+    expect(checkNumbers(f.question, f).unknown).toEqual([]);
+    expect(checkNumbers('You spent $5.', f).ok).toBe(false);
   });
 
   it('signs changes and gives them as amounts and percentages', () => {
@@ -209,20 +317,12 @@ describe('the facts and the numbers check agree', () => {
           const digit = (Number(fact.formatted[at]) + by) % 10;
           const wrong = `${fact.formatted.slice(0, at)}${String(digit)}${fact.formatted.slice(at + 1)}`;
           // Skip the rare change that lands on another fact.
-          const bare = (text: string) =>
-            text
-              .replace(/^[+-]/, '')
-              .replace(/[^\d%]/g, '')
-              .replace(/^0+(?=\d)/, '');
-          const decimals = (text: string) => /[.,]\d{1,2}(?=%|$)/.exec(text)?.[0] ?? '';
+          const valueOf = (text: string) =>
+            parseLocaleNumber(/\d[\d.,]*/.exec(text)?.[0] ?? '', locale === 'es' && id === 'co');
           const same = f.numbers.some(
             (n) =>
               n.kind === fact.kind &&
-              [n.formatted, n.rounded].some(
-                (s) =>
-                  bare(s) === bare(wrong) ||
-                  Number(bare(s)) === Number(bare(wrong.replace(decimals(wrong), ''))),
-              ),
+              [n.formatted, n.rounded].some((s) => valueOf(s) === valueOf(wrong)),
           );
           if (same) return;
           changed += 1;

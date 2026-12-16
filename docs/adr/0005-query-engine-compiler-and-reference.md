@@ -94,19 +94,27 @@ provably the same query in both.
 - **Shares** exist only for sums and counts, since averages and maxima aren't parts of a whole.
   They are of all matches, so with "Other" they add up to 1.
 - **Trends** mark the buckets the period only partly covers. The average is over whole buckets, or
-  over all of them when none is whole. A partial bucket can be the highest, never the lowest.
+  over all of them when none is whole; for averages and maxima it is an average of averages, so it
+  is no main number. A partial bucket can be the highest, never the lowest.
 - **Changes** have no ratio when the previous value is 0, and none at all when a side has no value.
+  In a comparison, a side whose days have no data has no value (the engines' 0 would read as a
+  100% rise or fall), and the comparison is `partial`.
+- **Tiles in a comparison** cover the whole period, while the comparison may be cut shorter to match
+  the other side, so the tiles carry their own `days`.
 - **Facts** hold every number Explain may use as ready-made strings; the limits and amounts in the
   question are included, so restating it verifies. `phrases` lists wording that may hold digits
   without being a result ("7-Eleven", "Dec 6 – 12"). `notes` say what would otherwise be misread:
-  data that starts late, periods still in progress, buckets cut short, no data. The direction a
-  filter leaves out is no fact, because its 0 would read as "nothing came in". Their labels live in
-  code, in both languages, like the phrases of `describeSpec` (ADR 0002).
+  data that starts late, periods still in progress, buckets cut short, no data. What could be
+  misread stays out: a direction with nothing in it (for refunds, "Money out: $0.00"), and in a
+  comparison the tiles' own previous period, which isn't the one compared. Labels follow the
+  metric, so an average is never called a total. They live in code, in both languages, like the
+  phrases of `describeSpec` (ADR 0002).
 - **The number check is strict:** it reads digits and number words in the reader's language and
   matches each to a fact of the same kind, so "13 transactions" doesn't pass because a period ends
   on the 13th. Amounts need their currency, separators must be the locale's, and an explicit sign
-  must be right. "Twice", "half" and the like never pass. A correct sentence it can't read is hidden
-  too, which costs less than a wrong number shown.
+  must be right. Lengths match with their unit, and days must be the ends of a period or named in
+  the answer. "Twice", "a fifth" and the like never pass. A correct sentence it can't read is
+  hidden too, which costs less than a wrong number shown.
 - **What it can't catch:** it checks numbers, not claims. A right number on the wrong merchant, or
   "more" for "less", passes; so do "one" and "un", which are usually articles. The Explain evals
   have to cover those (plan 9).

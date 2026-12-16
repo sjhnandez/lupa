@@ -10,7 +10,7 @@ import type { Locale } from './format.ts';
  *
  * It is strict on purpose: text it can't verify is hidden, which costs less than a wrong number
  * on screen. An amount needs its currency, separators must be the locale's, and an explicit sign
- * must be right. Comparisons the facts don't state ("twice", "half", "3x") never pass.
+ * must be right. Comparisons the facts don't state ("twice", "a fifth", "3x") never pass.
  *
  * It checks numbers, not claims: "more" for "less", a right number on the wrong merchant, and
  * "one" or "un", which are usually articles, are beyond it.
@@ -80,9 +80,16 @@ const CURRENCIES: Record<string, Currency> = {
 const END = String.raw`(?![\p{L}\p{N}])`;
 const CURRENCY_WORD = String.raw`(?:\s*(?:de\s+)?(?<after>USD|COP|dollars?|dólar(?:es)?|pesos?)${END})?`;
 const PERCENT = String.raw`(?:\s*(?<percent>%|percent${END}|per\s+cent${END}|por\s+ciento${END}))?`;
-const DURATION = String.raw`(?:[\s-]+(?<duration>days?|weeks?|months?|quarters?|years?|días?|semanas?|mes(?:es)?|trimestres?|años?)${END})?`;
+/** How each unit of time starts, in either language. */
+const UNITS = { day: 'da|dí', week: 'we|se', month: 'mo|me', quarter: 'qu|tr', year: 'ye|añ' };
+const UNIT_WORD = String.raw`(?:days?|weeks?|months?|quarters?|years?|días?|semanas?|mes(?:es)?|trimestres?|años?)${END}`;
+const DURATION = String.raw`(?:[\s-]+(?<duration>${UNIT_WORD}))?`;
+/** "30 days" and "30-day" are both "30 day". */
+const lengthKey = (value: number, word: string) =>
+  `${String(value)} ${Object.entries(UNITS).find(([, starts]) => new RegExp(`^(?:${starts})`, 'iu').test(word))?.[0] ?? word}`;
+const LENGTHS = new RegExp(String.raw`(\d+)[\s-]+(${UNIT_WORD})`, 'giu');
 /** "3x", "3 times", "3 veces", "1/3", "2nd": comparisons and ranks the facts never state. */
-const TIMES = String.raw`(?:(?<times>\s*(?:[x×](?![\p{L}])|times${END}|veces${END}|/\s*\d+)|\p{L}+|\s*-?fold${END}))?`;
+const TIMES = String.raw`(?:(?<times>\s*(?:[x×](?![\p{L}])|times${END}|veces${END}|/\s*\d+)|\p{L}+))?`;
 
 const IN_DIGITS = new RegExp(
   String.raw`(?<before>(?:US|COL|COP)\$|(?:USD|COP)(?=[\s$\d])\s?\$?|\p{Sc})?\s?(?<digits>\d(?:[.,]?\d)*)` +
@@ -102,8 +109,13 @@ const WORDS: Record<
   {
     add: Record<string, number>;
     multiply: Record<string, number>;
+    /** Numbers only inside or before another one: alone, they are usually articles. */
     one: string[];
-    joins: string[];
+    /** Only before a multiplier: "a thousand". */
+    articles: string[];
+    /** The word that joins a number, and whether it can, between these two values. */
+    join: [string, (before: number, after: number) => boolean];
+    /** Fractions and multiples, which the facts never state, and vague amounts. */
     never: RegExp;
   }
 > = {
@@ -117,10 +129,12 @@ const WORDS: Record<
       zero: 0,
     },
     multiply: { hundred: 100, thousand: 1e3, million: 1e6, billion: 1e9 },
-    one: ['a', 'an', 'one'],
-    joins: ['and'],
+    one: ['one'],
+    articles: ['a', 'an'],
+    // "one hundred and five", but "ten and fifteen" are two numbers.
+    join: ['and', (before) => before >= 100],
     never:
-      /\b(?:half|halved|twice|double[ds]?|doubling|triple[ds]?|tripling|thrice|quadrupled?|thirds?|a quarter of|quarters of|dozens?|hundreds|thousands|millions)\b/giu,
+      /(?<!\p{L})(?:hal(?:f|ves|ved|ving)|twice|thrice|(?:doubl|tripl|quadrupl|quintupl)\p{L}+|(?:two|three|four|five|six|seven|eight|nine|ten|hundred|\d+)[\s-]?fold|thirds?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?|(?:a|one)\s+quarter|quarters\s+of|a\s+(?:couple|pair)|dozens?|hundreds|thousands|millions|billions)(?!\p{L})/giu,
   },
   es: {
     add: {
@@ -147,21 +161,34 @@ const WORDS: Record<
     },
     multiply: { mil: 1e3, millón: 1e6, millones: 1e6 },
     one: ['un', 'uno', 'una'],
-    joins: ['y'],
+    articles: [],
+    // "treinta y cinco", but "diez y quince" are two numbers.
+    join: ['y', (before, after) => before % 100 >= 30 && after < 10],
     never:
-      /(?<![\p{L}])(?:mitad|dobles?|triples?|duplic\p{L}+|triplic\p{L}+|cuádruple|tercios?|tercera parte|cuarta parte|un cuarto de|tres cuartos|docenas?|cientos|miles)(?![\p{L}])/giu,
+      /(?<!\p{L})(?:mitad(?:es)?|dobles?|triples?|cuádruples?|quíntuples?|(?:duplic|triplic|cuadruplic|quintuplic)\p{L}+|(?:tercera|cuarta|quinta|sexta|séptima|octava|novena|décima)s?\s+partes?|(?:un|dos|tres|cuatro)\s+(?:cuarto|quinto|sexto|séptimo|octavo|noveno|décimo)s?|tercios?|medi[oa]\s+(?:millón|mil|docena|centenar)|y\s+medi[oa]|un\s+par|docenas?|decenas?|centenar(?:es)?|cientos|millar(?:es)?|miles)(?!\p{L})/giu,
   },
 };
 
-/**
- * The numbers written in words, as [start, end, value]. A lone "a", "one" or "un" isn't counted:
- * it needs a multiplier after it ("a thousand").
- */
+/** Whether "five" can follow "twenty", as "fifteen" can't: each word fills empty places. */
+function fits(value: number, part: number): boolean {
+  if (value >= 100 || value === 0) return part === 0;
+  return value >= 10 ? part % 100 === 0 : part % 10 === 0 && part % 100 !== 10;
+}
+
+// Maps, because any word can be looked up: `'constructor' in {}` is true.
+const wordMaps = (locale: Locale) => ({
+  ...WORDS[locale],
+  add: new Map([
+    ...Object.entries(WORDS[locale].add),
+    ...WORDS[locale].one.map((word): [string, number] => [word, 1]),
+  ]),
+  multiply: new Map(Object.entries(WORDS[locale].multiply)),
+});
+const READERS = { en: wordMaps('en'), es: wordMaps('es') };
+
+/** The numbers written in words, as [start, end, value]. A lone "one" or "un" isn't counted. */
 function wordNumbers(text: string, locale: Locale): [number, number, number][] {
-  // Maps, because any word can be looked up: `'constructor' in {}` is true.
-  const add = new Map(Object.entries(WORDS[locale].add));
-  const multiply = new Map(Object.entries(WORDS[locale].multiply));
-  const { one, joins } = WORDS[locale];
+  const { add, multiply, one, articles, join } = READERS[locale];
   const words = [...text.matchAll(/\p{L}+/gu)].map((m) => ({
     word: m[0].toLowerCase(),
     start: m.index,
@@ -169,25 +196,50 @@ function wordNumbers(text: string, locale: Locale): [number, number, number][] {
   }));
   const found: [number, number, number][] = [];
   for (let i = 0; i < words.length; i += 1) {
+    /** Up to the last thousand or million, and what has been read since. */
     let total = 0;
     let part = 0;
     let last = -1;
+    let whole = { total: 0, last: -1 };
+    /** "and" came right after a thousand or million, so a new number may have started. */
+    let loose = false;
     for (let j = i; j < words.length; j += 1) {
       const { word, start } = words[j] ?? { word: '', start: 0 };
       const previous = words[j - 1];
       if (j > i && !/^[\s-]*$/.test(text.slice(previous?.end, start))) break;
       const next = words[j + 1]?.word ?? '';
-      const added = add.get(word);
+      const value = add.get(word);
       const factor = multiply.get(word);
-      if (added !== undefined) part += added;
-      else if (factor === 100) part = (part || 1) * 100;
-      else if (factor !== undefined) {
-        // "dos mil millones" multiplies everything so far; "two thousand five" starts anew.
-        total = factor >= 1e6 ? (total + part || 1) * factor : total + (part || 1) * factor;
+      if (value !== undefined) {
+        if (j === i && one.includes(word) && !multiply.has(next)) break;
+        if (!fits(value, part) || (value === 0 && j > i)) break;
+        part += value;
+      } else if (factor === 100) {
+        if (part >= 100) break;
+        part = (part || 1) * 100;
+      } else if (factor !== undefined) {
+        if (total < factor && !(loose && total > 0)) {
+          total = (total + part || 1) * factor; // "dos mil millones"
+        } else if (total % (factor * 1000) === 0) {
+          total += (part || 1) * factor; // "a million two hundred thousand"
+        } else {
+          // "two thousand and three thousand": the second number starts after the first multiplier.
+          ({ total, last } = whole);
+          part = 0;
+          break;
+        }
         part = 0;
-      } else if (one.includes(word) && multiply.has(next) && j === i) part = 1;
-      else if (j > i && joins.includes(word) && add.has(next)) continue;
-      else break;
+        loose = false;
+        whole = { total, last: j };
+      } else if (j === i && articles.includes(word) && multiply.has(next)) {
+        part = 1;
+      } else {
+        const after = add.get(next);
+        const before = part || total;
+        if (j === i || word !== join[0] || after === undefined || !join[1](before, after)) break;
+        loose = part === 0;
+        continue;
+      }
       last = j;
     }
     if (last < 0) continue;
@@ -204,14 +256,17 @@ const AFTER_WORDS = new RegExp(
 
 // Dates.
 
+const COUNTED =
+  '(?:transactions?|purchases?|expenses?|payments?|refunds?|times|movimientos?|transacciones|compras?|gastos?|pagos?|reembolsos?|veces)';
+
 const DAY = String.raw`(\d{1,2})(?:st|nd|rd|th)?`;
-const TO = String.raw`(?:\s*(?:[–-]|to|and|through|al|a|y)\s*)`;
+const TO = String.raw`(?:\s*(?:[–-]|to|and|through|al|a|y)\s*(?:(?:the|el)\s+)?)`;
 
 /**
  * One language's dates, with its months as each of `tags` shortens them ("sep", "sept"). Not both
  * languages at once: "ago" is August in Spanish.
  */
-function datePatterns(tags: string[]) {
+function datePatterns(tags: string[], dayFirstNeeds = '') {
   const months = new Map(
     tags.flatMap((tag) =>
       (['long', 'short'] as const).flatMap((month) =>
@@ -238,7 +293,15 @@ function datePatterns(tags: string[]) {
     ),
     /** "del 1 al 13 de diciembre de 2026" */
     dayFirst: new RegExp(
-      String.raw`(?<![\p{N}.,])${DAY}(?:${TO}${DAY})?\s+(?:de\s+)?(${month})\.?${END}(?:\s+(?:del?\s+)?(\d{4})${END})?`,
+      String.raw`(?<![\p{N}.,])${dayFirstNeeds}${DAY}(?:${TO}${DAY})?\s+(?:(?:de|of)\s+)?(${month})\.?${END}(?:\s+(?:del?\s+)?(\d{4})${END})?`,
+      'giu',
+    ),
+    /**
+     * A bare year, only where one is expected: "in 2026", "December, 2026", "2025 and 2026". Any
+     * other "2026" is an amount or a count.
+     */
+    year: new RegExp(
+      String.raw`(?<=(?:^|[(\u0000.!?]|\u0000,|(?<!\p{L})(?:${month}[.,]?|in|(?<!total\s)(?:of|de)|since|during|from|until|year|en|del|desde|hasta|durante|año|(?:19|20|21)\d{2}\s+(?:to|and|through|a|al|y)))\s*)(?:19|20|21)\d{2}(?![\p{L}\p{N}%]|[.,]\d|\s*(?:%|${COUNTED}|percent|por\s+ciento|dollars?|dólares|pesos|USD|COP))`,
       'giu',
     ),
     /** Phrases that start or end with part of a date, so that a longer one may contain them. */
@@ -247,14 +310,15 @@ function datePatterns(tags: string[]) {
   };
 }
 const DATES: Record<Locale, ReturnType<typeof datePatterns>> = {
-  en: datePatterns(['en']),
+  // "15 December purchases" isn't a date; "15th December", "15 of December" and "15 December 2026" are.
+  en: datePatterns(
+    ['en'],
+    String.raw`(?=\d{1,2}(?:st|nd|rd|th|\s+of\s|${TO}\d|\s+\p{L}+\.?,?\s+\d{4}))`,
+  ),
   es: datePatterns(['es', 'es-419', 'es-US', 'es-CO']),
 };
 const NO_DAY_BEFORE = String.raw`(?<!\p{N}(?:${TO}|\s+)(?:de\s+)?)`;
 const NO_DAY_AFTER = String.raw`(?!(?:${TO}|\s+)\p{N})`;
-const YEAR =
-  /(?<![\p{Sc}\p{N}.,]\s?)(?:19|20|21)\d{2}(?![\p{L}\p{N}%]|[.,]\d|\s*(?:%|percent|por ciento|dollars?|dólares|pesos|USD|COP|transactions?|movimientos|compras|purchases))/giu;
-
 // The check.
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
@@ -263,9 +327,9 @@ const normalize = (text: string) =>
   text.normalize('NFC').replace(/\s/gu, ' ').replace(/[−‐‑]/g, '-');
 
 export function checkNumbers(original: string, facts: Facts): NumberCheck {
-  const { locale, currency, numbers, periods } = facts;
+  const { locale, currency, numbers, periods, dates } = facts;
   const decimalComma = locale === 'es' && currency === 'COP';
-  const { months, monthFirst, dayFirst, opens, closes } = DATES[locale];
+  const { months, monthFirst, dayFirst, year: bareYear, opens, closes } = DATES[locale];
   const found: (FoundNumber & { ok: boolean })[] = [];
   let text = normalize(original);
 
@@ -300,8 +364,8 @@ export function checkNumbers(original: string, facts: Facts): NumberCheck {
       blank(match.index, match.index + match[0].length);
   }
 
-  // Days must be the ends of a period, and years must be in one.
-  const edges = periods.flatMap((p) => [p.from, p.to]);
+  // Days must be the ends of a period or in the answer, and years must have one of those days.
+  const edges = [...periods.flatMap((p) => [p.from, p.to]), ...dates];
   const isEdge = (month: string, day: string, year: string | undefined) => {
     const end = `-${String(months.get(month.toLowerCase())).padStart(2, '0')}-${day.padStart(2, '0')}`;
     return edges.some(
@@ -315,7 +379,7 @@ export function checkNumbers(original: string, facts: Facts): NumberCheck {
   });
   scan(monthFirst, ([, month, first, second, year]) => date(month, first, second, year));
   scan(dayFirst, ([, first, second, month, year]) => date(month, first, second, year));
-  scan(YEAR, ([year]) => ({
+  scan(bareYear, ([year]) => ({
     kind: 'year',
     value: Number(year),
     ok: edges.some((edge) => edge.startsWith(year)),
@@ -340,13 +404,12 @@ export function checkNumbers(original: string, facts: Facts): NumberCheck {
         Math.abs(fact.value - value) < 1e-6 &&
         (sign === '' || (sign === '-' ? fact.raw < 0 : fact.raw > 0)),
     );
-  // "30 days" may repeat a period's length, or a number in how it was asked.
-  const lengths = new Set(
-    periods.flatMap((p) => [
-      daysBetween(p.from, p.to) + 1,
-      ...[...p.phrase.matchAll(/\d+/g)].map(Number),
-    ]),
-  );
+  // "30 days" may repeat a period's length, or how it was asked.
+  const asked = [...facts.phrases, ...periods.map((p) => p.phrase)].join('; ');
+  const lengths = new Set([
+    ...periods.map((p) => lengthKey(daysBetween(p.from, p.to) + 1, 'day')),
+    ...[...asked.matchAll(LENGTHS)].map(([, n, word = '']) => lengthKey(Number(n), word)),
+  ]);
   /** Classifies a number by what surrounds it, and checks it. */
   const judge = (
     value: number | null,
@@ -371,23 +434,33 @@ export function checkNumbers(original: string, facts: Facts): NumberCheck {
     if (around.percent !== undefined)
       return { kind: 'percent', value, ok: isFact('percent', value, sign) };
     if (around.duration !== undefined) {
-      return { kind: 'duration', value, ok: value !== null && lengths.has(value) };
+      const ok = value !== null && lengths.has(lengthKey(value, around.duration));
+      return { kind: 'duration', value, ok };
     }
     return { kind: 'count', value, ok: isFact('count', value, sign) };
   };
-  /** A sign counts as one only where it can't be a dash between words or numbers. */
-  const signBefore = (index: number) =>
-    /(?:^|[\s(\u0000])([+-])\s?$/u.exec(text.slice(0, index))?.[1] ?? '';
+  /**
+   * The sign right before a number. A dash after a word is punctuation ("Groceries - $5"), so one
+   * with a space after it counts only at the start, after a bracket or after a colon.
+   */
+  const signBefore = (index: number) => {
+    const before = text.slice(0, index);
+    const sign =
+      /(?:^|[\s(\u0000])([+–-])$/u.exec(before)?.[1] ??
+      /(?:^|[(:])\s*([+–-])\s$/u.exec(before)?.[1];
+    return sign === '–' ? '-' : (sign ?? '');
+  };
 
+  scan(WORDS[locale].never, () => ({ kind: 'unsupported', value: null, ok: false }));
   scan(IN_DIGITS, (match) => {
     const around = match.groups ?? {};
     const factor = around.multiplier
       ? (MULTIPLIERS[around.multiplier.toLowerCase().replace(/\s+/g, ' ')] ?? NaN)
       : 1;
     const digits = parseLocaleNumber(around.digits ?? '', decimalComma);
-    return judge(digits === null ? null : digits * factor, around, signBefore(match.index ?? 0));
+    const start = (match.index ?? 0) + match[0].search(/\S/);
+    return judge(digits === null ? null : digits * factor, around, signBefore(start));
   });
-  scan(WORDS[locale].never, () => ({ kind: 'unsupported', value: null, ok: false }));
   for (const [start, end, value] of wordNumbers(text, locale)) {
     const around = AFTER_WORDS.exec(text.slice(end));
     const length = around?.[0].length ?? 0;
