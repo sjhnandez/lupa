@@ -105,6 +105,10 @@ describe.each(DATASET_IDS)('named merchants of %s (plan 6.3)', (datasetId) => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  it('prints descriptors in ASCII, which text search relies on', () => {
+    for (const m of merchants) expect(m.descriptor, m.id).toMatch(/^[\x20-\x7e]+$/);
+  });
+
   it('files every merchant under a child category, with a positive typical amount', () => {
     for (const m of merchants) {
       expect(CHILD_IDS, m.id).toContain(m.categoryId);

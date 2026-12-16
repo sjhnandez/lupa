@@ -36,7 +36,7 @@ Also:
 - Every UI change passes axe and the keyboard checks (Storybook tests and the e2e suite).
 - The interpretation rules (docs/interpretation-rules.md) change only together with the eval
   cases that depend on them.
-- Commits use the identity set in this repository (the maintainer's name and GitHub no-reply address)
+- Commits use the identity set in this repository (the GitHub handle and its no-reply address)
   and end with the `Co-Authored-By: Claude …` trailer. The maintainer's own `src/ai/` commits carry
   no trailer.
 - Log every substantive AI mistake in docs/ai-log.md (`/ai-log`).
@@ -94,9 +94,9 @@ src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root
 src/app/api/           route handlers: cron/daily (M1.3); query, merchants, health (M1.8); M3
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, dates, period, validate, compile, engine, facts,
-                       describe, encode, format, pricing, numbers, contrast
+                       query, describe, encode, format, pricing, numbers, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
-src/db/                Drizzle schema, client, migrations, seed, url (M1)
+src/db/                Drizzle schema, client, migrations, seed, url, run-query (M1)
 src/server/            cron-auth; guards (M3): turnstile, rate limit, budget, cache, examples, log,
                        ai-registry
 src/ai-contract/       the AI contract: types, errors, the fake (ours)

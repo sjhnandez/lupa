@@ -7,14 +7,20 @@ import { databaseUrl } from './url.ts';
 export type Db = NodePgDatabase<typeof schema>;
 
 /**
- * A node-postgres pool that survives losing an idle connection. Neon closes connections when it
- * scales to zero, and the pool emits 'error' for an idle client it loses; with no listener that
- * is an uncaught exception. The pool drops the client and opens a new one on the next query.
+ * A node-postgres pool that survives losing a connection, as when Neon scales to zero. Both
+ * losses below are uncaught exceptions without a listener:
+ *
+ * - an idle connection: the pool emits 'error', drops the client and opens a new one later;
+ * - one in use: the pool isn't listening then, so the client emits 'error' itself. The running
+ *   query already rejects with the reason, so there is nothing more to do.
  */
 export function createPool(connectionString: string, max: number): pg.Pool {
   const pool = new pg.Pool({ connectionString, max });
   pool.on('error', (error) => {
     console.error(`Idle database connection lost: ${error.message}`);
+  });
+  pool.on('connect', (client) => {
+    client.on('error', () => undefined);
   });
   return pool;
 }

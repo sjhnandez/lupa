@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { foldForSearch, merchantSearchText } from './search-text';
+import { foldCase, foldForSearch, merchantSearchText, sortName } from './search-text';
 
 describe('foldForSearch', () => {
   it.each([
@@ -28,6 +28,23 @@ describe('foldForSearch', () => {
   it('gives the same result for a query typed without accents or in capitals', () => {
     expect(foldForSearch('EXITO')).toBe(foldForSearch('Éxito'));
     expect(foldForSearch('cafe')).toBe(foldForSearch('Café'));
+  });
+});
+
+describe('foldCase', () => {
+  it('lowercases and drops accents, and keeps everything else', () => {
+    expect(foldCase('Café MÜLLER #12')).toBe('cafe muller #12');
+    expect(foldCase("50% off_it's")).toBe("50% off_it's");
+  });
+});
+
+describe('sortName', () => {
+  it('puts accented names with their letter', () => {
+    expect(['Frisby', 'Éxito', 'D1'].sort((a, b) => (sortName(a) < sortName(b) ? -1 : 1))).toEqual([
+      'D1',
+      'Éxito',
+      'Frisby',
+    ]);
   });
 });
 

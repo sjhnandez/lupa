@@ -5,6 +5,18 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M1.6 · A dropped connection in use would have crashed the function
+
+- **What was wrong:** M1.1 gave the pool an error listener and called lost connections handled.
+  node-postgres only listens on idle connections: one in use emits `error` itself, so a
+  connection that Neon dropped during a query, the cron or a migration would have been an uncaught
+  exception instead of one failed query.
+- **How it was caught:** an integration test for the query runner killed its connection mid-query;
+  the assertions passed, but Vitest reported an unhandled error.
+- **Fix:** `createPool` also listens on every connection it opens, so all callers are covered.
+- **Lesson:** test a failure by causing it. The M1.1 fix was written from the library's
+  documentation and never saw a connection die.
+
 ### 2026-12-14 · M1.5 · Compare alignment counted a day with no data
 
 - **What was wrong:** `alignComparison` clipped the comparison to the days elapsed in the main

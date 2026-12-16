@@ -76,6 +76,8 @@ export const merchants = pgTable(
       .notNull()
       .references(() => datasets.id),
     name: text('name').notNull(),
+    /** The name folded by `sortName` in src/core/search-text.ts, for ordering by merchant. */
+    sortName: text('sort_name').notNull().default(''),
     aliases: text('aliases')
       .array()
       .notNull()

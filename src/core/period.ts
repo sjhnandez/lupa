@@ -17,10 +17,19 @@ export type PeriodContext = {
 
 export type DateRange = { from: string; to: string };
 
+/** The rolling window of days with data (plan 6.6). */
+export const WINDOW_DAYS = 548;
+
+/** The days with data when the dataset's date is `today`: yesterday, back 547 days. */
+export function dataWindow(today: string): DateRange {
+  const to = addDays(today, -1);
+  return { from: addDays(to, -(WINDOW_DAYS - 1)), to };
+}
+
 type Unit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 /** The first day of the unit that contains `date`. */
-function unitStart(date: string, unit: Unit, weekStart: 'sun' | 'mon'): string {
+export function unitStart(date: string, unit: Unit, weekStart: 'sun' | 'mon'): string {
   const { year, month } = parseDate(date);
   switch (unit) {
     case 'day':
@@ -51,6 +60,26 @@ function shiftUnit(start: string, unit: Unit, count: number): string {
 function monthStart(year: number, month: number, months: number): string {
   const index = year * 12 + (month - 1) + months;
   return formatDate({ year: Math.floor(index / 12), month: (index % 12) + 1, day: 1 });
+}
+
+/**
+ * The first day of every unit that overlaps the range, in order. The first one can start before
+ * the range does (a range that begins mid-week).
+ */
+export function bucketStarts(
+  range: DateRange,
+  unit: 'day' | 'week' | 'month',
+  weekStart: 'sun' | 'mon',
+): string[] {
+  const starts: string[] = [];
+  for (
+    let start = unitStart(range.from, unit, weekStart);
+    start <= range.to;
+    start = shiftUnit(start, unit, 1)
+  ) {
+    starts.push(start);
+  }
+  return starts;
 }
 
 /**

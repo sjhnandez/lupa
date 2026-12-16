@@ -48,6 +48,40 @@ provably the same query in both.
   any period that contains today, which keeps its intent (plan 0.1).
 - The date helpers moved from `src/data/generator/` to `src/core/dates.ts`, since core uses them.
 
+### As built (M1.6)
+
+- **Files:** `src/core/query.ts` (shared definitions), `compile.ts` (SQL), `engine.ts` (in memory)
+  and `src/db/run-query.ts` (the runner). `queryContext(datasetId, today, locale)` builds what
+  both need.
+- **What the two share, and what they don't:** they share definitions (the days a query covers,
+  when transfers count, amount bounds, how a metric is read from an aggregate). Filtering,
+  grouping, ranking and bucketing are written twice, or the property test would compare code with
+  itself.
+- **The test** (`compile.int.test.ts`) runs 800 random specs, 400 per dataset, plus a fixed sweep
+  of every view, metric, order and language, and hand-made rows with written-out answers. Random
+  specs draw on real merchants, amounts and descriptors, because most specs must match something:
+  the test fails if half of them match nothing. Planting a dozen bugs in the SQL, one at a time,
+  confirmed that the tests catch each one.
+- **One statement per query.** Every view is a single `SELECT`; `decode` reads its rows into the
+  shape `execute` returns. Results hold keys and minor units only; M1.7 adds labels, shares and
+  stat tiles.
+- **Days:** every query is cut to the window of days with data. `truncated` says when the period
+  starts before it: "last year" is only partly covered by a 548-day window, so a year-over-year
+  comparison must say so.
+- **Transfers** are left out unless the spec asks for them: with `includeTransfers`, or by naming
+  them as a kind or a category. Otherwise choosing the Transfers category would always show
+  nothing.
+- **Measures:** averages round to a whole minor unit, so both sides rank ties the same way. With no
+  transactions, the sum and the count are 0, but there is no average or maximum (null).
+- **Groups:** largest first, 10 by default, then one "Other" group measured over its own
+  transactions. An unlimited weekday breakdown keeps the dataset's week order, and grouped
+  comparisons rank by absolute change (plan 7.12). Ties go by key.
+- **Order by name:** Postgres and JavaScript sort accents differently, so merchants store a folded
+  `sort_name` (migration 0004, filled by the seed), compared by code point. Category and account
+  names are few, so their order goes in as a parameter.
+- **Text search** folds case and accents in the searched text only: descriptors are ASCII, which a
+  catalog test checks.
+
 ## Consequences
 
 - Evals don't need a database and compare results, not spec text.
