@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import { defaultSpec } from '@/core/default-spec';
 import { decodeSpecText } from '@/core/encode';
@@ -30,7 +30,8 @@ const meta = {
   component: Explorer,
   args: opened('us', 'en'),
   parameters: { layout: 'padded' },
-  // Answers the filters and the views too, so the story can be used and not only looked at.
+  // An answer older than a minute is asked for again. The controls change nothing here: Storybook's
+  // router doesn't follow the URL, where the explorer keeps its state. e2e/journeys.spec.ts uses them.
   beforeEach: () => {
     const { fetch } = globalThis;
     globalThis.fetch = (input) => {
@@ -62,15 +63,6 @@ export const English: Story = {
     await expect(canvas.getByRole('figure', { name: 'Breakdown by category' })).toBeVisible();
     // Nothing to announce yet, but the region is there for the next answer.
     await expect(canvas.getAllByRole('status').length).toBeGreaterThan(0);
-  },
-};
-export const AnotherView: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('tab', { name: 'Trend' }));
-    await expect(
-      await canvas.findByRole('figure', { name: 'Trend by day' }, { timeout: 5000 }),
-    ).toBeVisible();
   },
 };
 export const Spanish: Story = { globals: { locale: 'es' }, args: opened('co', 'es') };
