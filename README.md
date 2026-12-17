@@ -85,7 +85,7 @@ Then http://localhost:3100/api/merchants?ds=us&q=starbux finds Starbucks.
 | ----------------------- | ------------------------------------------------------------------ |
 | `pnpm check`            | Every local gate, in the order CI runs them                        |
 | `pnpm test`             | Unit and component tests (Vitest, Testing Library)                 |
-| `pnpm test:storybook`   | Every component story in a real browser, with axe                  |
+| `pnpm test:storybook`   | Every component story in a real browser, in both themes, with axe  |
 | `pnpm test:integration` | Postgres tests in throwaway containers (Testcontainers)            |
 | `pnpm test:e2e`         | Playwright with axe: Chromium, Firefox, WebKit, Pixel 7, iPhone 15 |
 | `pnpm test:visual`      | Screenshot tests inside the official Playwright image              |

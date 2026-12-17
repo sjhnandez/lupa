@@ -14,6 +14,16 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
   `/code-review` caught.
 - **Lesson:** try a gate on a change it must stop. A tolerance chosen by feel is a guess.
 
+### 2026-12-16 · M2.3, found in M2.7 · The same bug, fixed in one place only
+
+- **What was wrong:** with the focus on a view tab, Alt and the left arrow moved to the next tab instead of
+  going back. The code review of M2.4 had found exactly this in the charts. It was fixed there, and nobody
+  looked for the other places that handle arrow keys.
+- **How it was caught:** by reading the tabs' code to write a keyboard journey.
+- **Fix:** one shared check (`src/components/has-modifier.ts`) for the charts, the tabs and the lists of
+  options, which had it too, with tests.
+- **Lesson:** a finding is about a pattern, not a line. Search for its siblings before closing it.
+
 ### 2026-12-16 · M2.3, found in M2.5 · Every tab looked open in a contrast theme
 
 - **What was wrong:** the open view has a line under its tab, and the others have a transparent one. Forced

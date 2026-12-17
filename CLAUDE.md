@@ -64,7 +64,7 @@ ADR 0001.
 | `pnpm check`                                                    | Every local gate, in CI order; stops at the first failure. `pnpm check:fast` for static + unit |
 | `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm i18n:check` | Static checks                                                                                  |
 | `pnpm test`                                                     | Unit and component tests (`test:unit`, `test:component`, `test:coverage`)                      |
-| `pnpm test:storybook`                                           | Every story in Chromium, with axe failing on any violation                                     |
+| `pnpm test:storybook`                                           | Every story in Chromium, in both themes, with axe failing on any violation                     |
 | `pnpm test:integration`                                         | Testcontainers Postgres 17 (Docker)                                                            |
 | `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 170 KB gzipped)                                      |
 | `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build             |

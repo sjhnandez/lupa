@@ -14,14 +14,16 @@ import { FilterBar } from './filter-bar';
 import { PERIOD_PRESETS } from './period-presets';
 import { ViewBar } from './view-bar';
 
-const client = new QueryClient();
-
 /** The filters and the view's controls over a spec held in state, in place of the URL. */
 function Controls({ start }: { start: QuerySpec }) {
   const locale = useLocale();
   const id = locale === 'es' ? 'co' : 'us';
   const [spec, setSpec] = useState(start);
   const [names, setNames] = useState<Record<string, string>>({});
+  // One for each story, so that none finds another's merchants.
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   const ctx = { today: '2026-11-18', weekStart: DATASETS[id].weekStart };
   const catalog = explorerCatalog(id, locale);
   const { labels } = describeSpec(spec, locale, describeDataset(id));
@@ -72,7 +74,6 @@ type Story = StoryObj<typeof meta>;
 
 export const English: Story = {};
 export const Spanish: Story = { globals: { locale: 'es' } };
-export const Dark: Story = { globals: { theme: 'dark' } };
 
 /** Everything a link or, later, a question can set. */
 export const ManyFilters: Story = {
@@ -103,19 +104,90 @@ const openMenu =
   };
 
 export const PeriodOpen: Story = { play: openMenu('Period', 'listbox') };
-export const PeriodOpenDark: Story = {
-  globals: { theme: 'dark' },
-  play: openMenu('Period', 'listbox'),
-};
 export const CategoryOpen: Story = {
   args: { start: { ...opening, filters: { categories: { include: ['coffee', 'housing'] } } } },
   play: openMenu('Category', 'combobox'),
 };
-export const CategoryOpenDark: Story = {
-  ...CategoryOpen,
-  globals: { theme: 'dark' },
-};
 export const MerchantOpen: Story = { play: openMenu('Merchant', 'combobox') };
+export const MerchantOpenSpanish: Story = {
+  globals: { locale: 'es' },
+  play: openMenu('Comercio', 'combobox'),
+};
+
+/** Types into the merchant search with the server's answer given. */
+const searching = (text: string, respond: () => Promise<Response>, message: string): Story => ({
+  beforeEach: () => {
+    const { fetch } = globalThis;
+    globalThis.fetch = respond;
+    return () => {
+      globalThis.fetch = fetch;
+    };
+  },
+  play: async (context) => {
+    await openMenu('Merchant', 'combobox')(context);
+    await userEvent.keyboard(text);
+    const panel = within(within(context.canvasElement).getByRole('dialog', { name: 'Merchant' }));
+    await waitFor(() => expect(panel.getByText(message)).toBeVisible(), { timeout: 3000 });
+  },
+});
+const found = (...names: [string, 'exact' | 'similar'][]) =>
+  Promise.resolve(
+    Response.json({
+      merchants: names.map(([name, match]) => ({ id: name.toLowerCase(), name, match })),
+    }),
+  );
+export const MerchantFound: Story = searching(
+  'star',
+  () => found(['Starbucks', 'exact'], ['Star Cleaners', 'exact']),
+  'Star Cleaners',
+);
+export const MerchantSimilar: Story = searching(
+  'starbux',
+  () => found(['Starbucks', 'similar']),
+  'Similar names',
+);
+export const MerchantNothing: Story = searching('zzz', () => found(), 'Nothing matches.');
+export const MerchantSearching: Story = searching(
+  'star',
+  () => new Promise(() => undefined),
+  'Searching…',
+);
+export const MerchantFailed: Story = searching(
+  'star',
+  () => Promise.resolve(new Response(null, { status: 500 })),
+  "The search didn't work. Try again.",
+);
+
+export const CategoryNothing: Story = {
+  play: async (context) => {
+    await openMenu('Category', 'combobox')(context);
+    await userEvent.keyboard('zzz');
+    await expect(within(context.canvasElement).getByText('Nothing matches.')).toBeVisible();
+  },
+};
+
+export const PeriodWrong: Story = {
+  play: async (context) => {
+    await openMenu('Period', 'listbox')(context);
+    const canvas = within(context.canvasElement);
+    const from = canvas.getByLabelText('From');
+    await userEvent.clear(from);
+    await userEvent.type(from, '2020-01-01');
+    await userEvent.click(canvas.getByRole('button', { name: 'Apply' }));
+    await expect(canvas.getByRole('alert')).toHaveTextContent(/^Choose dates from /);
+  },
+};
+
+export const AmountOutOfOrder: Story = {
+  play: async (context) => {
+    await openMenu('Amount', 'textbox')(context);
+    await userEvent.keyboard('50{Tab}20{Enter}');
+    await expect(within(context.canvasElement).getByRole('alert')).toHaveTextContent(
+      'The first amount has to be the smaller one.',
+    );
+  },
+};
+
 export const AmountWrong: Story = {
   play: async (context) => {
     await openMenu('Amount', 'textbox')(context);
@@ -124,6 +196,16 @@ export const AmountWrong: Story = {
   },
 };
 
+export const PhoneSheetSpanish: Story = {
+  globals: { locale: 'es', viewport: { value: 'mobile1' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Filtros (2)' }));
+    await expect(
+      await canvas.findByRole('dialog', { name: 'Filtros' }, { timeout: 5000 }),
+    ).toBeVisible();
+  },
+};
 export const PhoneSheet: Story = {
   globals: { viewport: { value: 'mobile1' } },
   play: async ({ canvasElement }) => {

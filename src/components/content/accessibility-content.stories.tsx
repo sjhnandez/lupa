@@ -24,5 +24,3 @@ export const Spanish: Story = {
     await expect(within(canvasElement).getByText(/Última revisión: \d+ de/)).toBeVisible();
   },
 };
-
-export const Dark: Story = { globals: { theme: 'dark' } };

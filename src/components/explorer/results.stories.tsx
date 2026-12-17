@@ -11,7 +11,7 @@ import { Results } from './results';
 const TODAY = '2026-11-18';
 const opening = defaultSpec(TODAY);
 const nothing = { ...opening, filters: { ...opening.filters, text: 'nothing like this' } };
-const spanishDark = { globals: { locale: 'es', theme: 'dark' } };
+const spanish = { globals: { locale: 'es' } };
 
 /** Every state of the results that isn't an answer to look at (plan 4.6, 7.11). */
 const meta = {
@@ -62,8 +62,8 @@ export const Failed: Story = {
     await expect(args.onRetry).toHaveBeenCalledOnce();
   },
 };
-export const FailedSpanishDark: Story = {
-  ...spanishDark,
+export const FailedSpanish: Story = {
+  ...spanish,
   args: { answer: undefined, hasFailed: true },
 };
 
@@ -77,8 +77,8 @@ export const Empty: Story = {
     await expect(widen.go).toHaveBeenCalledOnce();
   },
 };
-export const EmptySpanishDark: Story = {
-  ...spanishDark,
+export const EmptySpanish: Story = {
+  ...spanish,
   args: {
     answer: queryAnswer('co', TODAY, 'es', nothing),
     dataset: DATASETS.co,

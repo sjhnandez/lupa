@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
+import { hasModifier } from '../has-modifier';
+
 /**
  * The marks of a chart as one tab stop (plan 7.12): the arrow keys, Home and End move between them, and
  * the one with the focus or under the pointer shows its tooltip. Escape hides it, or a touch elsewhere.
@@ -46,9 +48,7 @@ export function useMarks(count: number, start: number) {
       Home: 0,
       End: count - 1,
     }[event.key];
-    // Alt and the left arrow is the browser's Back.
-    const { altKey, ctrlKey, metaKey, shiftKey } = event;
-    if (to === undefined || altKey || ctrlKey || metaKey || shiftKey) return;
+    if (to === undefined || hasModifier(event)) return;
     event.preventDefault();
     if (to < 0 || to >= count || to === current) return;
     moved.current = true;
