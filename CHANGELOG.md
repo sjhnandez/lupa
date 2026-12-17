@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/sjhnandez/lupa/compare/v0.11.0...v0.12.0) (2026-12-17)
+
+
+### Features
+
+* **explorer:** every view as a chart and a table, and the list of transactions (M2.4) ([#87](https://github.com/sjhnandez/lupa/issues/87)) ([2b21e35](https://github.com/sjhnandez/lupa/commit/2b21e354efc0707bdd8b71a1da110794ff9c21ad))
+
 ## [0.11.0](https://github.com/sjhnandez/lupa/compare/v0.10.0...v0.11.0) (2026-12-17)
 
 
