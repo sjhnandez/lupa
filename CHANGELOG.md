@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/sjhnandez/lupa/compare/v0.14.0...v0.15.0) (2026-12-17)
+
+
+### Features
+
+* **server:** the guards between a question and the AI (M3.2) ([#96](https://github.com/sjhnandez/lupa/issues/96)) ([303a6eb](https://github.com/sjhnandez/lupa/commit/303a6ebb08ac2666016f9d274166a48a161cc56e))
+
 ## [0.14.0](https://github.com/sjhnandez/lupa/compare/v0.13.0...v0.14.0) (2026-12-17)
 
 
