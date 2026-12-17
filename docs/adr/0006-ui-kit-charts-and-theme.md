@@ -46,6 +46,28 @@ screen-reader-accessible with a table view.
 - **Every filter has a control or a name.** Those without a control, such as weekdays from a link, are
   shown as buttons that remove them, so nothing narrows the results unseen.
 
+### As built (M2.4): the charts
+
+- **Packages:** d3-array 3.2.5, d3-scale 4.0.3 and d3-shape 3.2.1, with their types. Only the trend uses
+  them, for its scale and its line, and its file loads on demand.
+- **Positions are percentages, and nothing is measured.** A chart fits any width, also in the server's
+  HTML, and nothing moves once the scripts run. The SVG holds only what can stretch: the line, its wash
+  and the average. Bars, columns, dots and text are HTML.
+- **The first view's chart is in the first load,** the bars, so it is there without JavaScript. The other
+  charts, the list and the tables load on demand, inside `LoadBoundary`, which keeps a slow or missing
+  file from taking the page with it. They use `React.lazy`: without a fallback, `next/dynamic` has no
+  boundary of its own, and its code is 1.4 KB. The page is at 168.6 of 170 KB.
+- **The value of the last day and the average are written above the plot,** beside a dot and a dashed
+  line, and not on it, as plan 7.12 has them. On the plot they covered other marks.
+- **Tooltips open below their mark,** where there are no controls to cover. They stay while the pointer is
+  on them (WCAG 1.4.13), and close with Escape or a touch elsewhere.
+- **A long trend keeps three marks in the page for screen readers,** the current one and its neighbours,
+  since a year and a half has 548 days. The arrow keys bring the rest, and the table has them all.
+- **A change shows its direction in words and an arrow.** Only the arrow has the colour: the red of the
+  palette doesn't reach 4.5 to 1 as text. A percentage that can't be worked out, or rounds to zero, gives
+  way to the amount.
+- **An ungrouped comparison leaves out the tile with the number it already shows.**
+
 ## Consequences
 
 - Full control of chart marks and accessibility, in a small bundle; but every chart behaviour

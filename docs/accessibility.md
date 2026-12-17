@@ -6,15 +6,17 @@ behind it.
 
 ## What runs on every pull request
 
-| Check                                                                                    | Where                             |
-| ---------------------------------------------------------------------------------------- | --------------------------------- |
-| axe finds no violations on any page, in both languages and both themes, in five browsers | `e2e/skeleton.spec.ts`            |
-| axe finds no violations in any component's stories                                       | Storybook (`pnpm test:storybook`) |
-| The skip link comes first, and the header can be walked with Tab                         | `e2e/skeleton.spec.ts`            |
-| What is seen in the header follows the tab order, from 320 to 1,280 pixels               | `e2e/shell.spec.ts`               |
-| No page scrolls sideways at 320 pixels, the same as 400% zoom at 1,280                   | `e2e/shell.spec.ts`               |
-| Text has a contrast of at least 4.5 to 1, and controls at least 3 to 1                   | `src/styles/tokens.test.ts`       |
-| Lighthouse gives accessibility 100                                                       | `pnpm lighthouse`                 |
+| Check                                                                                           | Where                                                        |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| axe finds no violations on any page, in both languages and both themes, in five browsers        | `e2e/skeleton.spec.ts`                                       |
+| axe finds no violations in any component's stories                                              | Storybook (`pnpm test:storybook`)                            |
+| The skip link comes first, and the header can be walked with Tab                                | `e2e/skeleton.spec.ts`                                       |
+| What is seen in the header follows the tab order, from 320 to 1,280 pixels                      | `e2e/shell.spec.ts`                                          |
+| No page scrolls sideways at 320 pixels, the same as 400% zoom at 1,280                          | `e2e/shell.spec.ts`                                          |
+| Every view passes axe at its own size and at 320 pixels, as a chart and as a table              | `e2e/views.spec.ts`                                          |
+| The arrow keys read every chart, and its tooltip stays under the pointer and closes with Escape | `e2e/views.spec.ts`, `src/components/charts/charts.test.tsx` |
+| Text has a contrast of at least 4.5 to 1, and controls at least 3 to 1                          | `src/styles/tokens.test.ts`                                  |
+| Lighthouse gives accessibility 100                                                              | `pnpm lighthouse`                                            |
 
 ## What was checked by hand
 
@@ -25,7 +27,7 @@ behind it.
 ## Not done yet
 
 - **Screen readers:** NVDA with Firefox and VoiceOver on iOS, in M5.
-- **The explorer:** its filters, table and charts arrive during M2, each with its own checks.
+- **The explorer:** forced colours, and its empty, loading and error states, come later in M2.
 
 When something here changes, change the statement too, and the review date in
 `src/components/content/accessibility-content.tsx`.

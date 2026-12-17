@@ -32,7 +32,16 @@ const darkByChoice = blockAfter(":root[data-theme='dark']");
 const themes = { light, dark: darkByChoice };
 const surfaces = ['--surface-page', '--surface-card'];
 const textTokens = ['--ink', '--ink-secondary'];
-const nonTextTokens = ['--border-control', '--accent', '--focus-ring'];
+const nonTextTokens = [
+  '--border-control',
+  '--accent',
+  '--focus-ring',
+  '--chart-muted',
+  '--chart-previous',
+  '--chart-current',
+  '--change-worse',
+  '--change-better',
+];
 
 function pairs(foregrounds: string[]) {
   return Object.entries(themes).flatMap(([theme, block]) =>

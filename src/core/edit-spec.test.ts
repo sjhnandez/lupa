@@ -17,6 +17,7 @@ import {
   withFilters,
   withoutFilters,
   withPeriod,
+  withSort,
   withView,
 } from './edit-spec';
 import { resolvePeriod } from './period';
@@ -297,6 +298,37 @@ describe('withView', () => {
   });
 });
 
+describe('withSort', () => {
+  const list = (view: Omit<Extract<View, { kind: 'list' }>, 'kind'> = {}) =>
+    spec({}, { kind: 'list', ...view });
+  const sorted = (from: QuerySpec, by: 'date' | 'amount' | 'merchant') => withSort(from, by).view;
+
+  it('starts each column the way people mean it, and then turns it around', () => {
+    expect(sorted(list(), 'amount')).toEqual({ kind: 'list', sort: { by: 'amount', dir: 'desc' } });
+    expect(sorted(list(), 'merchant')).toEqual({
+      kind: 'list',
+      sort: { by: 'merchant', dir: 'asc' },
+    });
+    expect(sorted(list(), 'date')).toEqual({ kind: 'list', sort: { by: 'date', dir: 'asc' } });
+    expect(sorted(list({ sort: { by: 'amount', dir: 'desc' } }), 'amount')).toMatchObject({
+      sort: { by: 'amount', dir: 'asc' },
+    });
+    expect(sorted(list({ sort: { by: 'merchant', dir: 'asc' } }), 'merchant')).toMatchObject({
+      sort: { by: 'merchant', dir: 'desc' },
+    });
+  });
+
+  it('writes the usual order as none, and keeps the limit', () => {
+    const oldest = list({ sort: { by: 'date', dir: 'asc' }, limit: 25 });
+    expect(sorted(oldest, 'date')).toEqual({ kind: 'list', limit: 25 });
+  });
+
+  it('leaves other views alone', () => {
+    const total = spec({}, { kind: 'total', metric: 'sum' });
+    expect(withSort(total, 'amount')).toBe(total);
+  });
+});
+
 describe('categories', () => {
   const toggle = (chosen: string[], id: string) => toggleCategory(chosen, id, CATEGORIES);
   const food = ['groceries', 'restaurants', 'coffee', 'delivery', 'bars'];
@@ -378,6 +410,7 @@ it('every edit of a valid spec is a valid spec', () => {
           withPeriod(start, undefined, ctx),
           withView(start, kind, ctx, parents),
           withoutFilters(start, ctx),
+          withSort(start, 'merchant'),
           withComparison(start, 'yearBefore', ctx),
           withFilters(start, { categories: { include: [] }, accounts: [] }),
         ]) {

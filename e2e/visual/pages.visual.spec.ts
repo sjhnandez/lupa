@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { encodeSpec } from '../../src/core/encode';
+import type { QuerySpec } from '../../src/core/spec';
+
+/**
+ * The footer shows the app version, which every release pull request changes. A mask isn't
+ * enough: a longer or wider version moves the links beside it. So the screenshots replace the
+ * version with 0.0.0 first; the e2e and Storybook tests cover the real footer text.
+ */
+async function normalizeVersion(page: Page): Promise<void> {
+  const link = page.getByRole('contentinfo').getByRole('link', { name: /^(Version|Versión) / });
+  await expect(link).toBeVisible();
+  await link.evaluate((element) => {
+    element.textContent = element.textContent.replace(/\d+\.\d+\.\d+\S*/, '0.0.0');
+  });
+}
+
+const thisMonth = { type: 'relative', unit: 'month', offset: 0, toDate: true } as const;
+const lastMonth = { type: 'relative', unit: 'month', offset: -1 } as const;
+const thisYear = { type: 'relative', unit: 'year', offset: 0, toDate: true } as const;
+
+/** The explorer's other views (plan 10.1). The list is short, to keep its picture so. */
+const VIEWS: Record<string, Omit<QuerySpec, 'v'>> = {
+  days: {
+    filters: { period: thisMonth, direction: 'out' },
+    view: { kind: 'trend', metric: 'sum', bucket: 'day' },
+  },
+  months: {
+    filters: { period: thisYear, direction: 'out' },
+    view: { kind: 'trend', metric: 'sum', bucket: 'month' },
+  },
+  total: {
+    filters: { period: thisMonth, direction: 'out' },
+    view: { kind: 'total', metric: 'sum' },
+  },
+  comparison: {
+    filters: { period: thisMonth, direction: 'out' },
+    view: { kind: 'compare', metric: 'sum', with: lastMonth },
+  },
+  'comparison-grouped': {
+    filters: { period: thisMonth, direction: 'out' },
+    view: { kind: 'compare', metric: 'sum', with: lastMonth, by: 'parent_category' },
+  },
+  list: {
+    filters: { period: thisMonth, categories: { include: ['coffee'] } },
+    view: { kind: 'list' },
+  },
+};
+
+for (const [name, spec] of Object.entries(VIEWS)) {
+  for (const [locale, ds, colorScheme] of [
+    ['en', 'us', 'light'],
+    ['es', 'co', 'dark'],
+  ] as const) {
+    test(`${name}, ${locale}, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto(`/${locale}?ds=${ds}&s=${encodeSpec({ v: 1, ...spec })}`);
+      await page.evaluate(() => document.fonts.ready);
+      await normalizeVersion(page);
+      await expect(page).toHaveScreenshot(`${name}-${locale}-${colorScheme}.png`, {
+        fullPage: true,
+      });
+    });
+  }
+}
+
+// The explorer as it opens, in both languages and both themes, and the two content pages.
+for (const locale of ['en', 'es'] as const) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`explorer, ${locale}, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto(`/${locale}`);
+      await page.evaluate(() => document.fonts.ready);
+      await normalizeVersion(page);
+      await expect(page).toHaveScreenshot(`explorer-${locale}-${colorScheme}.png`, {
+        fullPage: true,
+      });
+    });
+  }
+}
+
+for (const [path, locale, colorScheme] of [
+  ['about', 'en', 'light'],
+  ['accessibility', 'es', 'dark'],
+] as const) {
+  test(`${path}, ${locale}, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto(`/${locale}/${path}`);
+    await page.evaluate(() => document.fonts.ready);
+    await normalizeVersion(page);
+    await expect(page).toHaveScreenshot(`${path}-${locale}-${colorScheme}.png`, {
+      fullPage: true,
+    });
+  });
+}

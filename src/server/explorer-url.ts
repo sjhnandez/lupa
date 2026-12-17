@@ -9,6 +9,8 @@ export type ExplorerUrl = {
   /** Null when the URL has none: the default view. */
   spec: QuerySpec | null;
   question: string | null;
+  /** The page of a list, from 0. */
+  page: number;
   /**
    * The query string without its invalid values, or null when all of them are valid. The page
    * redirects there, so the URL always says what is on screen (plan 7.11).
@@ -24,9 +26,9 @@ export function readExplorerUrl(params: SearchParams, locale: Locale): ExplorerU
   const url = readUrl({ get: (name) => [params[name]].flat()[0] ?? null });
   const datasetId = datasetFrom(url.ds, locale);
   const valid = url.s === null ? null : validateSpec(url.s, specCatalog(datasetId));
-  const read = { ds: url.ds, s: valid?.ok ? valid.spec : null, q: url.q };
+  const read = { ds: url.ds, s: valid?.ok ? valid.spec : null, q: url.q, page: url.page };
 
-  const invalid = (['ds', 's', 'q'] as const).filter(
+  const invalid = (['ds', 's', 'q', 'page'] as const).filter(
     (name) => params[name] !== undefined && read[name] === null,
   );
   const kept = Object.entries(params).flatMap(([name, value]) =>
@@ -38,6 +40,7 @@ export function readExplorerUrl(params: SearchParams, locale: Locale): ExplorerU
     datasetId,
     spec: read.s,
     question: read.q,
+    page: read.page ?? 0,
     corrected: invalid.length > 0 ? new URLSearchParams(kept).toString() : null,
   };
 }

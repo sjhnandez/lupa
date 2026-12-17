@@ -92,8 +92,8 @@ export function formatRoundedMoney(
 }
 
 /**
- * A short amount for chart axes: "$1.2K", "$1,2 M". CLDR's es-CO mixes "1 K" and "12 k", which
- * would show on one axis, so the K is always a capital.
+ * A short amount for chart axes: "$1.2K", "$1,2 M". CLDR's es-CO mixes "1 K" with "12 k", and "$ 0"
+ * with "$5 M", which would show on one axis. So the K is always a capital, and the sign has no space.
  */
 export function formatCompactMoney(minor: number, locale: Locale, dataset: FormatDataset): string {
   return currency(locale, dataset, {
@@ -102,7 +102,8 @@ export function formatCompactMoney(minor: number, locale: Locale, dataset: Forma
     maximumFractionDigits: 1,
   })
     .format(minor / 100)
-    .replace(/k$/, 'K');
+    .replace(/k$/, 'K')
+    .replace(/^\$\s/, '$');
 }
 
 /** "1,234.50" or "1.234,50" as a number, or null if the separators aren't the locale's. */

@@ -15,14 +15,14 @@ export function SiteFooter({ version }: { version: string }) {
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-ink-secondary">
         <p>{t('privacy')}</p>
         <p>{t('merchants')}</p>
-        <p className="flex flex-wrap gap-x-4">
-          <a href={`${REPOSITORY_URL}/blob/main/CHANGELOG.md`} className="text-ink-secondary">
+        <p className="-mt-1 flex flex-wrap gap-x-4">
+          <a href={`${REPOSITORY_URL}/blob/main/CHANGELOG.md`} className="py-1 text-ink-secondary">
             {t('version', { version })}
           </a>
-          <a href={REPOSITORY_URL} className="text-ink-secondary">
+          <a href={REPOSITORY_URL} className="py-1 text-ink-secondary">
             {t('repository')}
           </a>
-          <SiteLink href="/accessibility" className="text-ink-secondary">
+          <SiteLink href="/accessibility" className="py-1 text-ink-secondary">
             {t('accessibility')}
           </SiteLink>
         </p>

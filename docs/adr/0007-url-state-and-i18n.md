@@ -115,6 +115,14 @@ languages must always be in sync, with amounts and dates formatted for the datas
 - **The server sends the names the filters need** with the page: categories and accounts, in the reader's
   language. Merchants are searched for, and an answer brings the names of those it filters by.
 
+### As built (M2.4): the page of a list
+
+- **`page` joins `ds`, `s` and `q`,** so Back, a reload and a shared link keep the place in a long list.
+  People count from 1, so the URL does too; `/api/query` counts from 0. It isn't part of the query,
+  because the same question has it at any page.
+- **Any change to the query goes back to the first page.** A page past the last one says so and offers the
+  first. One that isn't a number is dropped from the URL like any invalid value.
+
 ## Consequences
 
 - Opening a shared link reproduces the view exactly and calls no AI.

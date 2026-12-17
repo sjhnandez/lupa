@@ -11,6 +11,13 @@
   --color-control: var(--border-control);
   --color-accent: var(--accent);
   --color-focus: var(--focus-ring);
+  --color-grid: var(--chart-grid);
+  --color-axis: var(--chart-axis);
+  --color-muted: var(--chart-muted);
+  --color-previous: var(--chart-previous);
+  --color-current-period: var(--chart-current);
+  --color-worse: var(--change-worse);
+  --color-better: var(--change-better);
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
 }
 

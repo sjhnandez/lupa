@@ -4,8 +4,8 @@ Lupa turns a question about spending into a typed query, and ordinary code answe
 writes SQL and never sees a transaction. This page shows the parts, how a request moves through them,
 and where each rule is enforced. The reasons are in the [decision records](adr/README.md).
 
-**Built so far:** the data, the query engine, the read routes (M1), and the start of the explorer, which
-grows during M2. The question box and the summaries come in M3. Parts that don't exist yet are dashed
+**Built so far:** the data, the query engine, the read routes (M1), and the explorer with its filters
+and views (M2). The question box and the summaries come in M3. Parts that don't exist yet are dashed
 below.
 
 ## The parts

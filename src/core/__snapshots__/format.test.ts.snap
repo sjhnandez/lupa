@@ -183,14 +183,14 @@ exports[`formatting in es, COP > is pinned 1`] = `
 {
   "money": [
     {
-      "compact": "$⍽0",
+      "compact": "$0",
       "exact": "$⍽0",
       "minor": 0,
       "rounded": "$⍽0",
       "signed": "$⍽0",
     },
     {
-      "compact": "$⍽0,1",
+      "compact": "$0,1",
       "exact": "$⍽0",
       "minor": 5,
       "rounded": "$⍽0",

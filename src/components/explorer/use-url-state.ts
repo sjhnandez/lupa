@@ -6,6 +6,13 @@ import type { QuerySpec } from '@/core/spec';
 
 import { readUrl, type UrlState } from './url-state';
 
+export type UrlChange = {
+  /** The query, or null for the default view. Left out, it stays. */
+  s?: QuerySpec | null;
+  /** The page of a list, from 0. Left out, it goes back to the first. */
+  page?: number;
+};
+
 /**
  * The explorer's URL as state. Next.js follows `history.pushState`, so the page isn't asked for again.
  * Its hooks see the new URL a moment later, in a transition; until then the optimistic value stands in,
@@ -13,15 +20,17 @@ import { readUrl, type UrlState } from './url-state';
  */
 export function useUrlState(): [
   UrlState,
-  (spec: QuerySpec | null, history: 'push' | 'replace') => void,
+  (change: UrlChange, history: 'push' | 'replace') => void,
 ] {
   const current = useSearchParams().toString();
   const [query, setQuery] = useOptimistic(current);
 
-  const setSpec = (spec: QuerySpec | null, history: 'push' | 'replace') => {
+  const change = ({ s, page = 0 }: UrlChange, history: 'push' | 'replace') => {
     const next = new URLSearchParams(query);
-    if (spec === null) next.delete('s');
-    else next.set('s', encodeSpec(spec));
+    if (s === null) next.delete('s');
+    else if (s !== undefined) next.set('s', encodeSpec(s));
+    if (page === 0) next.delete('page');
+    else next.set('page', String(page + 1));
     startTransition(() => {
       setQuery(next.toString());
       const url = next.size > 0 ? `?${next.toString()}` : window.location.pathname;
@@ -29,5 +38,5 @@ export function useUrlState(): [
       else window.history.replaceState(null, '', url);
     });
   };
-  return [readUrl(new URLSearchParams(query)), setSpec];
+  return [readUrl(new URLSearchParams(query)), change];
 }

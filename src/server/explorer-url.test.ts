@@ -14,7 +14,7 @@ const base64Url = (value: unknown) => Buffer.from(JSON.stringify(value)).toStrin
 
 describe('readExplorerUrl', () => {
   it('means the default view of the language when empty', () => {
-    const empty = { spec: null, question: null, corrected: null };
+    const empty = { spec: null, question: null, page: 0, corrected: null };
     expect(readExplorerUrl({}, 'en')).toEqual({ datasetId: 'us', ...empty });
     expect(readExplorerUrl({}, 'es')).toEqual({ datasetId: 'co', ...empty });
   });
@@ -27,6 +27,7 @@ describe('readExplorerUrl', () => {
       datasetId: 'co',
       spec: asked,
       question: '¿Cuánto en el Éxito?',
+      page: 0,
       corrected: null,
     });
   });
@@ -56,6 +57,19 @@ describe('readExplorerUrl', () => {
     const s = encodeSpec(spec({ merchants: { include: ['co_exito'] } }));
     expect(readExplorerUrl({ s }, 'es')).toMatchObject({ datasetId: 'co', corrected: null });
     expect(readExplorerUrl({ s }, 'en')).toMatchObject({ datasetId: 'us', corrected: '' });
+  });
+
+  it('counts pages from 1 in the URL and from 0 in the code', () => {
+    expect(readExplorerUrl({ page: '1' }, 'en')).toMatchObject({ page: 0, corrected: null });
+    expect(readExplorerUrl({ page: '3' }, 'en')).toMatchObject({ page: 2, corrected: null });
+    expect(readExplorerUrl({ page: '1001' }, 'en')).toMatchObject({ page: 1000, corrected: null });
+  });
+
+  it.each(['0', '-1', '1.5', 'two', '1002', '01', ''])('drops page %j', (page) => {
+    expect(readExplorerUrl({ ds: 'co', page }, 'en')).toMatchObject({
+      page: 0,
+      corrected: 'ds=co',
+    });
   });
 
   it('keeps every value of a repeated parameter it does not know', () => {

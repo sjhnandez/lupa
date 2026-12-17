@@ -22,6 +22,7 @@ export function AccessibilityContent() {
           <li>{t('features.keyboard')}</li>
           <li>{t('features.contrast')}</li>
           <li>{t('features.zoom')}</li>
+          <li>{t('features.charts')}</li>
           <li>{t('features.motion')}</li>
           <li>{t('features.language')}</li>
         </ul>
@@ -36,7 +37,6 @@ export function AccessibilityContent() {
         <ul className={bulletListClass}>
           <li>{t('limitations.screenReader')}</li>
           <li>{t('limitations.audit')}</li>
-          <li>{t('limitations.unfinished')}</li>
         </ul>
       </Section>
 

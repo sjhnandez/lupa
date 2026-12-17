@@ -1,4 +1,5 @@
 import { decodeSpecText } from '@/core/encode';
+import { MAX_PAGE } from '@/core/query';
 import { cleanQuestion } from '@/core/question';
 import type { QuerySpec } from '@/core/spec';
 import { DATASET_IDS } from '@/data/catalog/datasets';
@@ -12,7 +13,14 @@ export type UrlState = {
   s: QuerySpec | null;
   /** `q`, the question behind it. */
   q: string | null;
+  /** `page`, of a list. People count from 1, so the URL does too; the code counts from 0. */
+  page: number | null;
 };
+
+function readPage(text: string | null): number | null {
+  const page = text !== null && /^[1-9]\d{0,3}$/.test(text) ? Number(text) - 1 : null;
+  return page !== null && page <= MAX_PAGE ? page : null;
+}
 
 /**
  * Reads the explorer's URL, on the server and in the browser.
@@ -29,5 +37,6 @@ export function readUrl(params: Pick<URLSearchParams, 'get'>): UrlState {
     ds: DATASET_IDS.find((id) => id === ds) ?? null,
     s: decoded.ok ? (decoded.value as QuerySpec) : null,
     q: q === null ? null : cleanQuestion(q),
+    page: readPage(params.get('page')),
   };
 }

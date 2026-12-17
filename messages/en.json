@@ -37,7 +37,7 @@
   },
   "Explorer": {
     "title": "Explore your spending",
-    "intro": "Filter your transactions and look at them in different ways. Charts and questions in plain English or Spanish are on the way.",
+    "intro": "Filter your transactions and look at them in different ways. Questions in plain English or Spanish are on the way.",
     "results": "Results",
     "loading": "Loading…",
     "error": "The results didn't load.",
@@ -64,21 +64,16 @@
       "in": "Money in",
       "count": "Transactions",
       "empty": "No transactions match.",
-      "notYet": "This view isn't drawn yet. These are its totals."
-    },
-    "breakdown": {
-      "group": "Group",
-      "amount": "Amount",
-      "count": "Transactions",
-      "share": "Share",
-      "other": "{label} ({groups})"
+      "more": "{size} more than {period}",
+      "less": "{size} less than {period}",
+      "same": "Same as {period}"
     },
     "filters": {
       "title": "Filters",
       "button": "Filters ({count})",
       "clear": "Clear filters",
       "loading": "Loading…",
-      "failed": "This filter didn't load. Lupa may have been updated.",
+      "failed": "This part didn't load. Lupa may have been updated.",
       "reload": "Reload the page",
       "category": "Category",
       "anyCategory": "All",
@@ -176,6 +171,69 @@
       "limit": "How many",
       "top": "Top {count}",
       "all": "All"
+    },
+    "list": {
+      "date": "Date",
+      "merchant": "Merchant",
+      "category": "Category",
+      "account": "Account",
+      "amount": "Amount",
+      "descriptor": "On the statement",
+      "details": "Details",
+      "detailsOf": "Details of {merchant}, {date}",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "range": "{from}–{to}, page {page} of {pages}",
+      "noSuchPage": "There are no transactions on this page.",
+      "first": "Go to the first page"
+    }
+  },
+  "Charts": {
+    "asTable": "Show as table",
+    "bars": "Bars. Use the arrow keys to move between them.",
+    "line": "Line by day. Use the arrow keys to move between days.",
+    "columns": "Columns. Use the arrow keys to move between them.",
+    "dumbbells": "Changes. Use the arrow keys to move between them.",
+    "legend": "Legend",
+    "other": "{label} ({groups})",
+    "transactions": "{count, plural, one {# transaction} other {# transactions}}",
+    "mark": "{label}: {value}, {transactions}.",
+    "markCount": "{label}: {transactions}.",
+    "markEmpty": "{label}: no transactions.",
+    "markChange": "{label}: {current}, and {previous} before. {change}.",
+    "share": "{share} of the total",
+    "partial": "not the whole period",
+    "average": "Average {value}",
+    "noData": "No data",
+    "aligned": "One of the periods is still going, so the other is cut to the same number of days.",
+    "unfair": "The data doesn't cover one of the periods in full, so this isn't a fair comparison.",
+    "change": {
+      "same": "No change",
+      "more": "{amount} more",
+      "less": "{amount} less",
+      "morePercent": "{amount} more ({percent})",
+      "lessPercent": "{amount} less ({percent})"
+    },
+    "caption": {
+      "breakdown": "{label} comes first, with {value}.",
+      "breakdownShare": "{label} comes first, with {value}, {share} of the total.",
+      "trend": "The highest is {label}, with {value}.",
+      "compare": "{label} changed the most: {change}.",
+      "compareSame": "Nothing changed."
+    },
+    "table": {
+      "group": "Group",
+      "amount": "Amount",
+      "transactions": "Transactions",
+      "share": "Share",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "average": "Average",
+      "current": "This period",
+      "previous": "Before",
+      "change": "Change"
     }
   },
   "Evals": {
@@ -189,7 +247,7 @@
   "About": {
     "title": "How it works",
     "intro": "Lupa turns a question about your spending into a typed query. Ordinary code checks it, turns it into SQL and runs it. The AI never writes SQL and never sees a transaction.",
-    "status": "Lupa is still being built. The filters work. The charts, the question box and the summaries aren't here yet.",
+    "status": "Lupa is still being built. The filters and the charts work. The question box and the summaries aren't here yet.",
     "steps": {
       "title": "From a question to an answer",
       "ask": "You ask in English or Spanish, or you use the filters.",
@@ -234,7 +292,8 @@
       "title": "What to expect",
       "keyboard": "Every page works with the keyboard alone, and you can always see where the focus is.",
       "contrast": "Text has a contrast of at least 4.5 to 1, in the light theme and the dark one.",
-      "zoom": "Pages fit a window 320 pixels wide, the same as 400% zoom on a screen of 1,280. You never scroll sideways.",
+      "zoom": "Pages fit a window 320 pixels wide, the same as 400% zoom on a screen of 1,280. Only a wide table scrolls sideways, inside its own box.",
+      "charts": "You can read a chart with the arrow keys, or show it as a table.",
       "motion": "Nothing moves beyond short fades, and those stop if your device asks for less motion.",
       "language": "Every page comes in English and Spanish, and tells screen readers which one it is in."
     },
@@ -246,8 +305,7 @@
     "limitations": {
       "title": "Known limitations",
       "screenReader": "Nobody has tested Lupa with a screen reader yet. That will happen before the launch.",
-      "audit": "No independent expert has reviewed it.",
-      "unfinished": "The charts and the list of transactions aren't built yet. This page will cover them when they are."
+      "audit": "No independent expert has reviewed it."
     },
     "contact": {
       "title": "Found a problem?",

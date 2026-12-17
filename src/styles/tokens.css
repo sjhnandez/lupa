@@ -6,7 +6,7 @@
  * [data-theme='dark'] when they have. The two dark blocks must stay identical:
  * src/styles/tokens.test.ts fails if they drift, and checks every contrast pair.
  *
- * M2 adds the status colours and the chart chrome from the dataviz palette (plan 7.12, 7.14).
+ * The chart colours are steps of the dataviz palette (plan 7.12). M2.5 adds the rest of them.
  */
 
 :root {
@@ -29,6 +29,19 @@
 
   /* Focus ring: 2 px with a 2 px offset, at least 3:1 against both surfaces */
   --focus-ring: #257de0;
+
+  /* Charts. The grid and the axis are decorative. The rest are marks, at least 3:1 on both surfaces. */
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  /* "Other": the groups that aren't the point */
+  --chart-muted: #8a8a8a;
+  /* The two periods of a comparison: steps 400 and 650 of the sequential blue */
+  --chart-previous: #338ced;
+  --chart-current: #0f4a96;
+
+  /* A change for the worse or the better. For icons: as text, critical is under 4.5:1 */
+  --change-worse: #dc3c3d;
+  --change-better: #006c10;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -42,6 +55,13 @@
     --border-control: #6e6e6e;
     --accent: #338ced;
     --focus-ring: #338ced;
+    --chart-grid: #303030;
+    --chart-axis: #474747;
+    --chart-muted: #6e6e6e;
+    --chart-previous: #257de0;
+    --chart-current: #b6d5f8;
+    --change-worse: #dc3c3d;
+    --change-better: #53c556;
   }
 }
 
@@ -55,4 +75,11 @@
   --border-control: #6e6e6e;
   --accent: #338ced;
   --focus-ring: #338ced;
+  --chart-grid: #303030;
+  --chart-axis: #474747;
+  --chart-muted: #6e6e6e;
+  --chart-previous: #257de0;
+  --chart-current: #b6d5f8;
+  --change-worse: #dc3c3d;
+  --change-better: #53c556;
 }
