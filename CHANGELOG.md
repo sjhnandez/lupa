@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/sjhnandez/lupa/compare/v0.10.0...v0.11.0) (2026-12-17)
+
+
+### Features
+
+* **explorer:** every filter and view control, with a sheet on phones (M2.3) ([#84](https://github.com/sjhnandez/lupa/issues/84)) ([02c2e47](https://github.com/sjhnandez/lupa/commit/02c2e473147c05059e824863ca86d56c9763acd6))
+
 ## [0.10.0](https://github.com/sjhnandez/lupa/compare/v0.9.0...v0.10.0) (2026-12-16)
 
 
