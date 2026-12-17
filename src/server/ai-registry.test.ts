@@ -50,6 +50,17 @@ describe('registeredAi', () => {
   });
 });
 
+it('switches the AI off when the module cannot be created, and says why in the log', () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const broken = () => {
+    throw new Error('no prompt file');
+  };
+  expect(registeredAi({ ANTHROPIC_API_KEY: 'a-key' }, broken)).toEqual({ off: 'failed' });
+  expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('no prompt file'));
+  expect(String(log.mock.calls[0])).not.toContain('a-key');
+  log.mockRestore();
+});
+
 describe('aiStatus', () => {
   it.each([
     ['the fake, locally or in CI', { AI_IMPL: 'fake' }, 'fake', true],
@@ -58,11 +69,12 @@ describe('aiStatus', () => {
     ['the real one without a key', { AI_IMPL: 'real' }, 'real', false],
     ['nothing at all', {}, 'real', false],
   ])('reads %s', (_, env, implementation, configured) => {
-    expect(aiStatus(env, createReal())).toEqual({ implementation, configured });
+    expect(aiStatus(registeredAi(env, createReal()), env)).toEqual({ implementation, configured });
   });
 
   it('never repeats the key', () => {
-    const status = aiStatus({ AI_IMPL: 'real', ANTHROPIC_API_KEY: 'a-secret-value' }, createReal());
+    const env = { AI_IMPL: 'real', ANTHROPIC_API_KEY: 'a-secret-value' };
+    const status = aiStatus(registeredAi(env, createReal()), env);
     expect(JSON.stringify(status)).not.toContain('a-secret-value');
   });
 });

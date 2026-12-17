@@ -79,11 +79,14 @@ const trace = (since: number): Trace => ({
   repairs: 0,
 });
 
+const aborted = (signal: AbortSignal) =>
+  new AiError('aborted', 'The request was aborted.', { cause: signal.reason });
+
 function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     const stop = () => {
       clearTimeout(timer);
-      reject(new AiError('aborted', 'The request was aborted.', { cause: signal.reason }));
+      reject(aborted(signal));
     };
     const timer = setTimeout(() => {
       signal.removeEventListener('abort', stop);
@@ -143,6 +146,7 @@ export function createFakeAi(
         await wait(WORD_MS, signal);
         yield { type: 'delta', text: word };
       }
+      if (signal.aborted) throw aborted(signal);
       yield { type: 'done', text, verified: true, trace: trace(start) };
     },
   };

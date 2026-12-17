@@ -45,18 +45,36 @@ function findPeriod(text: string): Period | undefined {
 }
 
 /** "Compras" and "ingresos" are words of their own in the rules, and transfers need a filter more. */
-const NOT_BY_NAME = new Set(['shopping', 'income', 'transfers']);
+const NOT_BY_NAME = new Set([
+  'shopping',
+  'income',
+  'transfers',
+  'card_payment',
+  'savings_transfer',
+]);
 
-function findCategories(text: string, { categories }: CatalogContext): string[] {
-  const found = categories.filter(
-    ({ id, parentId, en, es }) =>
-      !NOT_BY_NAME.has(id) &&
-      !NOT_BY_NAME.has(parentId ?? '') &&
-      [en, es].some((name) => text.includes(` ${foldForSearch(name)} `)),
-  );
-  // A parent already includes its children.
-  const ids = new Set(found.map((category) => category.id));
-  return found.filter(({ parentId }) => !ids.has(parentId ?? '')).map(({ id }) => id);
+/** Not "menos de", which is about an amount. */
+const EXCEPT = / (?:except|excluding|without|but|excepto|menos(?! de )|sin) /;
+
+/** The categories named, and the ones named after "except". */
+function findCategories(text: string, { categories }: CatalogContext): Filters['categories'] {
+  const turn = EXCEPT.exec(text)?.index ?? text.length;
+  const named = (part: string) => {
+    const found = categories.filter(
+      ({ id, en, es }) =>
+        !NOT_BY_NAME.has(id) && [en, es].some((name) => part.includes(` ${foldForSearch(name)} `)),
+    );
+    // A parent already includes its children.
+    const ids = new Set(found.map((category) => category.id));
+    return found.filter(({ parentId }) => !ids.has(parentId ?? '')).map(({ id }) => id);
+  };
+  const include = named(`${text.slice(0, turn)} `);
+  const exclude = named(text.slice(turn));
+  if (include.length + exclude.length === 0) return undefined;
+  return {
+    ...(include.length > 0 ? { include } : {}),
+    ...(exclude.length > 0 ? { exclude } : {}),
+  };
 }
 
 export function guess(question: string, context: CatalogContext): QuerySpec | null {
@@ -66,25 +84,27 @@ export function guess(question: string, context: CatalogContext): QuerySpec | nu
   const byCategory = / (?:by category|por categoria) /.test(text);
   const top = / (?:top|los|las) (\d{1,3}) /.exec(text)?.[1];
   const biggest = / (?:top|biggest|largest|mas grandes) /.test(text);
-  if (!period && categories.length === 0 && !byCategory && !biggest) return null;
+  if (!period && !categories && !byCategory && !biggest) return null;
 
   const spending = / (?:spen[dt]|spending|paid|gast\p{L}*|pagado) /u.test(text);
   const filters: Filters = {
     ...(period ? { period } : {}),
-    ...(categories.length > 0 ? { categories: { include: categories } } : {}),
+    ...(categories ? { categories } : {}),
     ...(spending ? { direction: 'out' } : {}),
     ...(/ (?:purchases|compras) /.test(text) ? { kinds: ['purchase'] } : {}),
   };
 
   const limit = Math.min(Math.max(Number(top ?? 10), 1), LIMITS.listLimit.max);
-  const [only] = categories;
-  const isParent = context.categories.some(({ id, parentId }) => id === only && parentId === null);
+  const [only, another] = categories?.include ?? [];
+  const isOneParent =
+    another === undefined &&
+    context.categories.some(({ id, parentId }) => id === only && parentId === null);
   let view: View = { kind: 'list' };
   if (byCategory) {
     view = {
       kind: 'breakdown',
       metric: 'sum',
-      by: categories.length === 1 && isParent ? 'category' : 'parent_category',
+      by: isOneParent ? 'category' : 'parent_category',
     };
   } else if (biggest) {
     view = { kind: 'list', sort: { by: 'amount', dir: 'desc' }, limit };

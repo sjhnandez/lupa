@@ -168,6 +168,27 @@ describe("the fake's Explain", () => {
     expect(explainProblems(events, input)).toEqual([]);
   });
 
+  it('stops even when its signal fires at the last word', async () => {
+    const input = inputFor('us', 'en');
+    const words = explainFacts(input).split(' ').length;
+    const controller = new AbortController();
+    const events: ExplainEvent[] = [];
+    const work = (async () => {
+      const stream = createFakeAi({ apiKey: '' }).explain(input, {
+        ...opts,
+        signal: controller.signal,
+      });
+      for await (const event of stream) {
+        events.push(event);
+        if (events.length === words) controller.abort();
+      }
+    })();
+    const stopped = expect(work).rejects.toMatchObject({ code: 'aborted' });
+    await vi.runAllTimersAsync();
+    await stopped;
+    expect(events.every((event) => event.type === 'delta')).toBe(true);
+  });
+
   it('only uses numbers from the facts, for every example', () => {
     for (const datasetId of DATASET_IDS) {
       for (const locale of ['en', 'es'] as const) {

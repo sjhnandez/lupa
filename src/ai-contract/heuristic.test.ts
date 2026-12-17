@@ -58,6 +58,26 @@ describe('guess', () => {
       },
       { kind: 'total', metric: 'avg' },
     ],
+    [
+      'How much did I spend on clothing?',
+      { categories: { include: ['clothing'] }, direction: 'out' },
+      sum,
+    ],
+    [
+      'Everything except rent and coffee this month',
+      { period: thisMonth, categories: { exclude: ['coffee', 'rent'] } },
+      { kind: 'list' },
+    ],
+    [
+      'Gastos en vivienda sin el arriendo, por categoría',
+      { categories: { include: ['housing'], exclude: ['rent'] }, direction: 'out' },
+      { kind: 'breakdown', metric: 'sum', by: 'category' },
+    ],
+    [
+      'Café de menos de 20 mil este mes',
+      { period: thisMonth, categories: { include: ['coffee'] } },
+      { kind: 'list' },
+    ],
     ['Show my streaming', { categories: { include: ['streaming'] } }, { kind: 'list' }],
   ])('reads %s', (question, filters, view) => {
     expect(guess(question, context)).toEqual({ v: 1, filters, view });

@@ -27,6 +27,8 @@ describe('normalizeQuestion', () => {
     ['$1.200 o más', '$1.200 o mas'],
     ['"H-E-B" last month', 'h-e-b" last month'],
     ['más del 50%', 'mas del 50%'],
+    ['Purchases over 50€', 'purchases over 50€'],
+    ['¿Cuánto pago en Disney+?', 'cuanto pago en disney+'],
     ['#slow Coffee', '#slow coffee'],
     ['¿?', ''],
   ])('makes %j into %j', (question, key) => {

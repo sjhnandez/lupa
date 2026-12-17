@@ -120,6 +120,11 @@ describe('explainProblems', () => {
       [delta, { ...done, text: 'You spent $1.' }],
       /^verified, with numbers that aren't in the facts: \$1$/,
     ],
+    [
+      'a right text called unverified',
+      [delta, { ...done, verified: false }],
+      /^not verified, though every number is in the facts$/,
+    ],
     ['three sentences', [delta, { ...done, text: 'So. Much. Money.' }], /^3 sentences/],
     ['too many words', [delta, { ...done, text: 'so '.repeat(61) }], /^61 words/],
     [
@@ -142,5 +147,13 @@ describe('counting', () => {
     expect(countSentences('Gastaste $ 1.200.000 en mercado. Es menos que antes.', 'es')).toBe(2);
     expect(countSentences('You spent $3,563.95 this month.', 'en')).toBe(1);
     expect(countSentences('', 'en')).toBe(0);
+  });
+
+  it('keeps names and abbreviations inside theirs', () => {
+    expect(countSentences("You spent most at P. Terry's this month. It was $20.", 'en')).toBe(2);
+    expect(countSentences("St. David's Medical Center vs. CVS.", 'en')).toBe(1);
+    expect(countSentences('Primero, Dr. Nora. Pagaste $ 20.000.', 'es')).toBe(2);
+    const name = 'Walmart.com Inc. Online';
+    expect(countSentences(`Most went to ${name}.`, 'en', [name])).toBe(1);
   });
 });

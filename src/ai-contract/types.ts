@@ -1,7 +1,7 @@
 /**
  * The AI contract (plan 7.9): the boundary between the app and the maintainer's module in src/ai/. The
- * app calls an AiModule through src/server/ai-registry.ts, and checks what comes back with schemas.ts and
- * checks.ts. docs/ai-contract.md explains it.
+ * app calls an AiModule through src/server/ai-registry.ts, and checks what comes back with schemas.ts.
+ * checks.ts lists the limits it must keep (plan 8.2), and ADR 0002 has the reasons.
  */
 import type { Facts } from '../core/facts.ts';
 import type { MerchantMatch } from '../core/search-text.ts';
@@ -41,7 +41,7 @@ export interface AiModule {
   readonly version: string;
   /** Rejects only with an AiError (errors.ts). */
   parse(input: ParseInput, opts: CallOptions): Promise<ParseOutcome>;
-  /** Any number of deltas, then exactly one `done`. Throws only an AiError. */
+  /** One or more deltas, then exactly one `done`. Throws only an AiError. */
   explain(input: ExplainInput, opts: CallOptions): AsyncIterable<ExplainEvent>;
 }
 

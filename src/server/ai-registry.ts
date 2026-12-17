@@ -2,13 +2,16 @@ import { createAi } from '@/ai';
 import { createFakeAi } from '@/ai-contract/fake';
 import type { AiModule, CreateAi } from '@/ai-contract/types';
 
+import { reasonFor } from './reason';
+
 type Env = Record<string, string | undefined>;
 
 /**
  * Why there is no AI to call: `no_key`, the real module without its key; `fake`, the fake where only the
- * real one may answer. The stub in src/ai/ counts as the fake, since it is one.
+ * real one may answer; `failed`, a module that can't be created. The stub in src/ai/ counts as the fake,
+ * since it is one.
  */
-export type AiOff = 'no_key' | 'fake';
+export type AiOff = 'no_key' | 'fake' | 'failed';
 
 export type Registered = { ai: AiModule } | { off: AiOff };
 
@@ -20,17 +23,31 @@ export function registeredAi(env: Env = process.env, create: CreateAi = createAi
   const wantsFake = env.AI_IMPL === 'fake';
   const apiKey = env.ANTHROPIC_API_KEY ?? '';
   if (!wantsFake && apiKey === '') return { off: 'no_key' };
-  const ai = wantsFake ? createFakeAi({ apiKey: '' }) : create({ apiKey });
+  let ai: AiModule;
+  try {
+    ai = wantsFake ? createFakeAi({ apiKey: '' }) : create({ apiKey });
+  } catch (error) {
+    // The explorer works without the AI, so this only switches the AI off.
+    console.error(`The AI module can't be created: ${reasonFor(error)}`);
+    return { off: 'failed' };
+  }
   const isFake = ai.version.startsWith('fake');
   return isFake && env.VERCEL_ENV === 'production' ? { off: 'fake' } : { ai };
+}
+
+let current: Registered | undefined;
+
+/** This process's module, created once. */
+export function currentAi(): Registered {
+  return (current ??= registeredAi());
 }
 
 export type AiStatus = { implementation: 'fake' | 'real'; configured: boolean };
 
 /** For /api/health: which module this deployment asks for, and whether it has one to call. */
-export function aiStatus(env: Env = process.env, create: CreateAi = createAi): AiStatus {
+export function aiStatus(registered = currentAi(), env: Env = process.env): AiStatus {
   return {
     implementation: env.AI_IMPL === 'fake' ? 'fake' : 'real',
-    configured: 'ai' in registeredAi(env, create),
+    configured: 'ai' in registered,
   };
 }

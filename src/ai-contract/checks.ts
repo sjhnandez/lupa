@@ -55,9 +55,20 @@ export function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
 
-/** Reads "$1.200.000" and "a.m." as part of their sentence. */
-export function countSentences(text: string, locale: ExplainInput['locale']): number {
-  const sentences = new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(text);
+/** Initials and the abbreviations that can come before a capital: "P. Terry's", "St. David's". */
+const ABBREVIATION = /(?<![\p{L}\p{N}])(\p{Lu}|St|Dr|Dra|Mr|Mrs|Ms|Sr|Sra|Sta|vs|Av|No)\./gu;
+
+/** A period inside a number, a name from the facts or an abbreviation doesn't end a sentence. */
+export function countSentences(
+  text: string,
+  locale: ExplainInput['locale'],
+  names: readonly string[] = [],
+): number {
+  const plain = names
+    .filter((name) => name.includes('.'))
+    .reduce((all, name) => all.replaceAll(name, name.replaceAll('.', '')), text)
+    .replace(ABBREVIATION, '$1');
+  const sentences = new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(plain);
   return [...sentences].filter(({ segment }) => /[\p{L}\p{N}]/u.test(segment)).length;
 }
 
@@ -86,7 +97,13 @@ export function explainProblems(
     ...(done.verified && !ok
       ? [`verified, with numbers that aren't in the facts: ${unknown.join(', ')}`]
       : []),
-    ...tooMany('sentences', countSentences(done.text, locale), EXPLAIN_LIMITS.sentences),
+    // The interface hides a text that isn't verified.
+    ...(!done.verified && ok ? ['not verified, though every number is in the facts'] : []),
+    ...tooMany(
+      'sentences',
+      countSentences(done.text, locale, facts.phrases),
+      EXPLAIN_LIMITS.sentences,
+    ),
     ...tooMany('words', countWords(done.text), EXPLAIN_LIMITS.words),
     ...callProblems(done.trace, EXPLAIN_LIMITS.calls),
   ];

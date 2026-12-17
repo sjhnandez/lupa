@@ -17,11 +17,11 @@ export function cleanQuestion(text: string): string | null {
 
 /**
  * A question as a key (plan 7.8), so that "¿Cuánto gasté en café?" and "cuanto gaste en cafe" are the
- * same: lowercase, without accents, outer punctuation or repeated spaces. What is inside stays, since
- * "$1.200" and "$1,200" can differ.
+ * same: lowercase, without accents, outer punctuation or repeated spaces. What can change the meaning
+ * stays: anything inside, as in "$1.200" and "$1,200", and the signs of "50€" and "Disney+" at the ends.
  */
 export function normalizeQuestion(question: string): string {
   return foldCase(question)
     .replace(/\s+/g, ' ')
-    .replace(/^[^\p{L}\p{N}$#]+|[^\p{L}\p{N}%$]+$/gu, '');
+    .replace(/^[^\p{L}\p{N}\p{Sc}#+]+|[^\p{L}\p{N}\p{Sc}%+]+$/gu, '');
 }

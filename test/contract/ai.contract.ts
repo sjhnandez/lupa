@@ -156,6 +156,7 @@ describe(`the AI contract, ${isReal ? `src/ai with ${model}` : 'the fake'}`, () 
       const input = explainInput(datasetId, locale);
       const { value, ms } = await timed(collect(ai.explain(input, options())));
       expect(explainProblems(value, input)).toEqual([]);
+      expect(value.at(-1)).toMatchObject({ type: 'done', verified: true });
       expect(ms).toBeLessThan(EXPLAIN_LIMITS.ms);
     });
 
