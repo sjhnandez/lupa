@@ -5,6 +5,12 @@ const { chromium } = require('playwright');
 const PORT = 3102;
 const origin = `http://localhost:${PORT}`;
 
+/** A link to a view. Its code loads on demand, unlike the first one's. */
+const view = (locale, value) => {
+  const spec = { v: 1, filters: { direction: 'out' }, view: value };
+  return `${origin}/${locale}?s=${Buffer.from(JSON.stringify(spec)).toString('base64url')}`;
+};
+
 const median = (minScore) => ['error', { minScore, aggregationMethod: 'median' }];
 
 module.exports = {
@@ -17,6 +23,9 @@ module.exports = {
       url: [
         `${origin}/en`,
         `${origin}/es`,
+        // Every day of the data as a line, and a full page of transactions.
+        view('en', { kind: 'trend', metric: 'sum', bucket: 'day' }),
+        view('es', { kind: 'list' }),
         `${origin}/en/evals`,
         `${origin}/en/stats`,
         `${origin}/en/about`,
@@ -32,6 +41,12 @@ module.exports = {
         'categories:accessibility': median(1),
         'categories:best-practices': median(0.95),
         'categories:seo': median(0.9),
+        // The field budgets of plan 10.3 that a lab can measure. Scores could hide one.
+        'largest-contentful-paint': [
+          'error',
+          { maxNumericValue: 2500, aggregationMethod: 'median' },
+        ],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
       },
     },
     // Reports stay on disk (CI uploads them as an artifact); nothing goes to public storage.

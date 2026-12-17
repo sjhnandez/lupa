@@ -5,6 +5,15 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M0, found in M2.5 · Screenshots that let a line of text change
+
+- **What was wrong:** a picture could differ in 0.1% of its pixels and still pass. That sounds strict, but a
+  short text on a full page is less. "0% más" became "$ 300 más" in the Spanish list, and the test passed.
+- **How it was caught:** recording all the pictures again changed two that nobody had touched.
+- **Fix:** no pixel may differ. The first attempt still allowed each pixel's colour to shift, which
+  `/code-review` caught.
+- **Lesson:** try a gate on a change it must stop. A tolerance chosen by feel is a guess.
+
 ### 2026-12-16 · M2.3, found in M2.7 · The same bug, fixed in one place only
 
 - **What was wrong:** with the focus on a view tab, Alt and the left arrow moved to the next tab instead of
