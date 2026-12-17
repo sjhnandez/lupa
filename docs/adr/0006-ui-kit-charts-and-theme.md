@@ -78,7 +78,7 @@ screen-reader-accessible with a table view.
 - **Forced colours are a third set of tokens.** In a contrast theme each token becomes one of the visitor's
   own colours, so a mark needs no rule of its own. Where only a colour told things apart, a shape does it
   now: "Other" is a hollow bar, and the closed tabs lose their line.
-- **The average line has a gap around it,** in every theme. Its gray on the blue columns had a contrast of
+- **The average line has a gap around it where it crosses a column,** in every theme. Its gray on the blue columns had a contrast of
   about 1.4 to 1, and in forced colours the two are the same colour.
 
 ## Consequences

@@ -206,17 +206,32 @@ describe('Trend', () => {
   it('names the average beside a dashed line, and says which month is not over', async () => {
     renderWithIntl(<Trend view={months} dataset={us} />);
     expect(screen.getByText(/^Average \$[\d,.]+$/)).toBeInTheDocument();
-    // A line in the card's colour, and the dashes on it.
-    const [gap, dashes] = document.querySelectorAll('svg line');
-    expect(gap).not.toHaveAttribute('stroke-dasharray');
-    expect(dashes).toHaveAttribute('stroke-dasharray');
-    expect(dashes).toHaveAttribute('y1', gap?.getAttribute('y1'));
+    expect(document.querySelector('svg line')).toHaveAttribute('stroke-dasharray');
     await userEvent.tab();
     expect(tooltip()?.textContent).toMatch(
       /^\$[\d,.]+November\d+ transactionsnot the whole period/,
     );
     await userEvent.keyboard('{ArrowLeft}');
     expect(tooltip()).not.toHaveTextContent('not the whole period');
+  });
+
+  it('has a gap for the average only in the columns that rise clearly past it', () => {
+    const [bucket] = months.buckets;
+    if (!bucket) throw new Error('no months');
+    const gaps = (values: number[], average: number) => {
+      const buckets = values.map((value, i) => ({ ...bucket, start: String(i), value }));
+      const { container, unmount } = renderWithIntl(
+        <Trend view={{ ...months, average, buckets }} dataset={us} />,
+      );
+      const columns = [...container.querySelectorAll('.bg-accent')].map((bar) => bar.parentElement);
+      const found = columns.map((column) => column?.querySelector('[data-gap]') != null);
+      unmount();
+      return found;
+    };
+    // The scale ends at 10,000: one far past the average, one just past it, one under it.
+    expect(gaps([10_000, 5_100, 2_000], 5_000)).toEqual([true, false, false]);
+    // An average close to zero would hide the axis.
+    expect(gaps([10_000, 5_000, 0], 100)).toEqual([false, false, false]);
   });
 
   it('follows the pointer to the nearest mark', () => {

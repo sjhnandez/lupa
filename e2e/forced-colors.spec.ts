@@ -66,9 +66,7 @@ test('the two periods of a comparison are a ring and a dot', async ({ page }) =>
 
 test('the average line is clear of the columns it crosses', async ({ page }) => {
   await page.goto(link({ kind: 'trend', metric: 'sum', bucket: 'week' }));
-  const lines = results(page).locator('svg line');
-  await expect(lines).toHaveCount(2);
   const canvas = await css(page.locator('body'), 'background-color');
-  expect(await css(lines.nth(0), 'stroke')).toBe(canvas);
-  expect(await css(lines.nth(1), 'stroke')).not.toBe(canvas);
+  expect(await css(results(page).locator('svg line'), 'stroke')).not.toBe(canvas);
+  expect(await css(results(page).locator('[data-gap]').first(), 'background-color')).toBe(canvas);
 });

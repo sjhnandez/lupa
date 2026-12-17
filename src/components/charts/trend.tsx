@@ -28,6 +28,15 @@ const COMPACT_FROM = 10_000;
 /** "nov de 2025" fits under a chart three times on a phone. "18 de nov de 2025" does not. */
 const LONG_NAME = 11;
 
+/** A column: at most 24 px, and 2 px from the next. */
+const COLUMN = 'min(24px, calc(100% - 2px))';
+
+/**
+ * How far past the average a column must rise, and the average above zero, for a gap where they cross.
+ * In hundredths of the height, about 7 px: closer, the gap would hide the column's end or the axis.
+ */
+const CLEAR = 3;
+
 /** At most `most` positions, evenly spread, with the first and the last. */
 function spread(count: number, most: number): Set<number> {
   if (count <= most) return new Set(range(count));
@@ -168,11 +177,20 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
                   shown === index ? 'outline-2 outline-offset-1 outline-ink' : ''
                 }`}
                 style={{
-                  width: 'min(24px, calc(100% - 2px))',
+                  width: COLUMN,
                   height: `${y(value)}%`,
                   minHeight: value > 0 ? 2 : 0,
                 }}
               />
+              {average !== null && Math.min(y(average), y(value) - y(average)) > CLEAR && (
+                // The dashes show in this gap. Their gray is close to the column's colour, and in forced
+                // colours it is the same.
+                <div
+                  data-gap
+                  className="absolute left-1/2 h-[4.5px] -translate-x-1/2 translate-y-1/2 bg-card"
+                  style={{ width: COLUMN, bottom: `${y(average)}%` }}
+                />
+              )}
             </div>
           ))}
 
@@ -196,24 +214,18 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
               />
             </>
           )}
-          {!isLine &&
-            average !== null &&
-            // First a wider line in the card's colour, so the dashes show where they cross a column,
-            // which can have their colour.
-            [
-              { className: 'stroke-card', strokeWidth: 4.5 },
-              { className: 'stroke-ink-secondary', strokeWidth: 1.5, strokeDasharray: '6 4' },
-            ].map((stroke) => (
-              <line
-                key={stroke.className}
-                x1={0}
-                x2={100}
-                y1={100 - y(average)}
-                y2={100 - y(average)}
-                vectorEffect="non-scaling-stroke"
-                {...stroke}
-              />
-            ))}
+          {!isLine && average !== null && (
+            <line
+              x1={0}
+              x2={100}
+              y1={100 - y(average)}
+              y2={100 - y(average)}
+              className="stroke-ink-secondary"
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </svg>
 
         {isLine && shown !== null && (
