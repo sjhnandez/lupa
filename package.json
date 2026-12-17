@@ -1,6 +1,6 @@
 {
   "name": "lupa",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Ask about your spending in English or Spanish. An AI turns the question into a typed query spec; ordinary code validates and runs it.",
   "license": "MIT",
