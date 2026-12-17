@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/sjhnandez/lupa/compare/v0.13.0...v0.14.0) (2026-12-17)
+
+
+### Features
+
+* **ai:** the AI contract's schemas, registry, fake and contract tests (M3.1) ([#94](https://github.com/sjhnandez/lupa/issues/94)) ([ea91be8](https://github.com/sjhnandez/lupa/commit/ea91be80f6772a5994415f74d255a17d66d9e2ab))
+
 ## [0.13.0](https://github.com/sjhnandez/lupa/compare/v0.12.0...v0.13.0) (2026-12-17)
 
 
