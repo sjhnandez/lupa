@@ -123,6 +123,20 @@ languages must always be in sync, with amounts and dates formatted for the datas
 - **Any change to the query goes back to the first page.** A page past the last one says so and offers the
   first. One that isn't a number is dropped from the URL like any invalid value.
 
+### As built (M2.6): when there is nothing to show
+
+- **"Widen the date range" goes to all dates at once,** and keeps the other filters. If there is still
+  nothing, the dates aren't why, and the button clears the filters instead. It is gone when nothing is left
+  to change. Each press is a step of its own in the history, so Back returns to what found nothing.
+- **A comparison widens to the last 90 days against the 90 before,** if they include its own. All dates can't
+  be compared with anything, and a year has too little data before it.
+- **"Loading…" shows only when there is no answer to keep,** which is when the server couldn't give the first
+  one. Otherwise the last answer stays in place, dimmed, also an empty one.
+- **Screen readers hear what an answer is about, not only its totals.** Two answers in a row with the same
+  totals, or both empty, would otherwise read the same, and then nothing is announced.
+- **The focus moves to the results** when a button goes away with its answer, so the keyboard keeps its
+  place.
+
 ## Consequences
 
 - Opening a shared link reproduces the view exactly and calls no AI.

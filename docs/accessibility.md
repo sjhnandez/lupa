@@ -26,10 +26,16 @@ behind it.
 | ---------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | 2026-12-16 | Text spacing of WCAG 1.4.12 on the explorer, About and Accessibility, at five widths, in both languages | Nothing overflows or is cut off |
 
+## Known exception
+
+While an answer loads, the one before stays in place at 60% opacity (plan 7.11), and its secondary text is
+then at about 2.5 to 1. It keeps the place and shows that the numbers are about to change. The region is
+also marked as busy, and it lasts as long as the request, with an error if it fails. The story that shows it
+is the only one without axe's contrast rule.
+
 ## Not done yet
 
 - **Screen readers:** NVDA with Firefox and VoiceOver on iOS, in M5.
-- **The explorer:** its empty, loading and error states come next in M2.
 
 When something here changes, change the statement too, and the review date in
 `src/components/content/accessibility-content.tsx`.

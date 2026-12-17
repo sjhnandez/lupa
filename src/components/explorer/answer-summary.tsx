@@ -7,6 +7,7 @@ import type { QueryAnswer } from '@/server/answer-query';
 import { toneOf } from '../charts/change';
 
 import { BreakdownFigure } from './breakdown-figure';
+import { buttonClass } from './field';
 import { LoadBoundary } from './load-boundary';
 import { formatMeasure } from './measure';
 import { StatTiles } from './stat-tiles';
@@ -31,11 +32,16 @@ export function preloadView(kind: string): void {
   if (kind in importers) importers[kind as keyof typeof importers]().catch(() => undefined);
 }
 
+/** What to do about an answer with nothing in it: look at more days, or without the filters. */
+export type WayOut = { kind: 'widen' | 'clear'; go: () => void };
+
 /** An answer: what it is about, the figures every view has, and the view itself (plan 4.5, 7.12). */
+// i18n-keys: Explorer.summary.widen, Explorer.summary.clear
 export function AnswerSummary({
   answer,
   dataset,
   isPending,
+  wayOut,
   sort,
   onSort,
   onPage,
@@ -44,6 +50,8 @@ export function AnswerSummary({
   dataset: FormatDataset;
   /** Another answer is on its way, and this one stands in for it. */
   isPending: boolean;
+  /** Null when nothing is left to change. */
+  wayOut: WayOut | null;
   /** A list's order, and what its table can ask for. */
   sort: ListSort | null;
   onSort: (by: ListSort['by']) => void;
@@ -58,7 +66,20 @@ export function AnswerSummary({
     <>
       <h2 className="text-lg font-medium">{sentence}</h2>
       {isEmpty(answer) ? (
-        <p className="mt-4">{t('empty')}</p>
+        <>
+          <p className="mt-4">{t('empty')}</p>
+          {(wayOut || isPending) && (
+            <button
+              type="button"
+              onClick={wayOut?.go}
+              // While the next answer loads this one only keeps its place: the button is already the
+              // next one's.
+              className={`${buttonClass} mt-3 ${isPending ? 'invisible' : ''}`}
+            >
+              {t(wayOut?.kind ?? 'widen')}
+            </button>
+          )}
+        </>
       ) : (
         <>
           <p className="mt-1 text-ink-secondary">{stats.days?.label}</p>

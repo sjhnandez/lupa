@@ -64,6 +64,8 @@
       "in": "Dinero que entró",
       "count": "Movimientos",
       "empty": "Ningún movimiento coincide.",
+      "widen": "Ampliar las fechas",
+      "clear": "Quitar filtros",
       "more": "{size} más que el período anterior ({period})",
       "less": "{size} menos que el período anterior ({period})",
       "same": "Igual que el período anterior ({period})"
@@ -308,6 +310,7 @@
     },
     "limitations": {
       "title": "Limitaciones conocidas",
+      "dimmed": "Mientras cargan resultados nuevos, los anteriores se ven atenuados, con menos contraste.",
       "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
       "audit": "Ninguna persona experta e independiente la ha revisado."
     },

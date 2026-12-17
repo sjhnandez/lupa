@@ -63,12 +63,18 @@ export function useTotals(answer: QueryAnswer | undefined, dataset: FormatDatase
   ];
 }
 
-/** What a screen reader hears of a new answer: the totals, or a comparison's two sides. */
+/**
+ * What a screen reader hears of a new answer: what it is about, and the totals or a comparison's two
+ * sides. Without the sentence, two answers with the same totals would read the same, and a text that
+ * doesn't change isn't announced.
+ */
 export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: FormatDataset): string {
   const t = useTranslations('Explorer.summary');
   const locale = useLocale();
   const totals = useTotals(answer, dataset);
-  if (!answer || isEmpty(answer)) return t('empty');
+  if (!answer) return '';
+  const { sentence } = answer.interpretation;
+  if (isEmpty(answer)) return `${sentence} ${t('empty')}`;
   const { view } = answer.result;
   const parts =
     view.kind === 'compare'
@@ -81,5 +87,5 @@ export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: Format
             : [],
         )
       : totals;
-  return parts.map(({ label, value }) => `${label}: ${value}`).join('. ');
+  return `${sentence} ${parts.map(({ label, value }) => `${label}: ${value}`).join('. ')}`;
 }

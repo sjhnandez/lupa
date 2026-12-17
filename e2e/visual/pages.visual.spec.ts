@@ -42,6 +42,10 @@ const VIEWS: Record<string, Omit<QuerySpec, 'v'>> = {
     filters: { period: thisMonth, direction: 'out' },
     view: { kind: 'compare', metric: 'sum', with: lastMonth, by: 'parent_category' },
   },
+  empty: {
+    filters: { period: thisMonth, text: 'nothing like this' },
+    view: { kind: 'total', metric: 'sum' },
+  },
   list: {
     filters: { period: thisMonth, categories: { include: ['coffee'] } },
     view: { kind: 'list' },
