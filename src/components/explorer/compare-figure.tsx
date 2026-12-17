@@ -31,14 +31,20 @@ export function CompareFigure({
 
   const size = (item: (typeof items)[number]) => Math.abs(item.change?.absolute ?? 0);
   const { items } = view;
-  const most = items.length > 0 ? items.reduce((a, b) => (size(b) > size(a) ? b : a)) : null;
+  const most = items.reduce<(typeof items)[number] | undefined>(
+    (a, b) => (a && size(a) >= size(b) ? a : b),
+    undefined,
+  );
+  const isKnown = items.every((item) => item.change !== null);
   return (
     <ChartFigure
       title={title}
       caption={
         most?.change && most.change.absolute !== 0
           ? t('compare', { label: most.label, change: changeText(most.change) })
-          : t('compareSame')
+          : isKnown
+            ? t('compareSame')
+            : t('compareUnknown')
       }
       chart={<Dumbbells view={view} dataset={dataset} />}
       table={<CompareTable view={view} caption={title} dataset={dataset} />}

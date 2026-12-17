@@ -30,6 +30,7 @@ export function TransactionsTable({
   days,
   caption,
   dataset,
+  isPending,
   sort,
   onSort,
   onPage,
@@ -39,6 +40,8 @@ export function TransactionsTable({
   days: DateRange;
   caption: string;
   dataset: FormatDataset;
+  /** These rows stand in for others on their way, so their pages lead nowhere. */
+  isPending: boolean;
   sort: ListSort | null;
   onSort: (by: ListSort['by']) => void;
   onPage: (page: number) => void;
@@ -54,7 +57,7 @@ export function TransactionsTable({
   const crossesYear = days.from.slice(0, 4) !== days.to.slice(0, 4);
 
   const turnTo = (to: number) => {
-    if (to < 0 || to >= pages) return;
+    if (isPending || to < 0 || to >= pages) return;
     onPage(to);
     // Reading goes on from the top of the new page.
     top.current?.focus({ preventScroll: true });
@@ -68,12 +71,13 @@ export function TransactionsTable({
 
   if (rows.length === 0) {
     return (
-      <div>
+      // The same element as the list's, so the focus stays when the first page takes its place.
+      <div ref={top} tabIndex={-1} role="group" aria-label={caption} className="scroll-mt-4">
         <p>{t('noSuchPage')}</p>
         <button
           type="button"
           onClick={() => {
-            onPage(0);
+            turnTo(0);
           }}
           className={`${buttonClass} mt-3`}
         >
@@ -197,14 +201,14 @@ export function TransactionsTable({
         <nav aria-label={t('pages')} className="mt-4 flex flex-wrap items-center gap-3">
           <PageButton
             label={t('previous')}
-            off={page === 0}
+            off={isPending || page === 0}
             onClick={() => {
               turnTo(page - 1);
             }}
           />
           <PageButton
             label={t('next')}
-            off={page >= pages - 1}
+            off={isPending || page >= pages - 1}
             onClick={() => {
               turnTo(page + 1);
             }}

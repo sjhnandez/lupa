@@ -216,11 +216,14 @@
       "lessPercent": "{amount} less ({percent})"
     },
     "caption": {
-      "breakdown": "{label} comes first, with {value}.",
-      "breakdownShare": "{label} comes first, with {value}, {share} of the total.",
-      "trend": "The highest is {label}, with {value}.",
+      "first": "{label} comes first, with {value}.",
+      "firstShare": "{label} comes first, with {value}, {share} of the total.",
+      "highest": "The highest is {label}, with {value}.",
+      "highestShown": "The highest of these is {label}, with {value}.",
+      "lowest": "The lowest is {label}, with {value}.",
       "compare": "{label} changed the most: {change}.",
-      "compareSame": "Nothing changed."
+      "compareSame": "Nothing changed.",
+      "compareUnknown": "One side has no data, so there is no change to show."
     },
     "table": {
       "group": "Group",

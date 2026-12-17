@@ -117,8 +117,6 @@ export function Dumbbells({ view, dataset }: { view: Compare; dataset: FormatDat
         {rows.map((row, index) => {
           const { current, previous } = row;
           const change = row.change && changeText(row.change);
-          const low = Math.min(current.value ?? 0, previous.value ?? 0);
-          const high = Math.max(current.value ?? 0, previous.value ?? 0);
           return (
             <div key={row.key} {...area(index)} className="relative">
               <div
@@ -134,10 +132,15 @@ export function Dumbbells({ view, dataset }: { view: Compare; dataset: FormatDat
               >
                 <span className="truncate">{row.label}</span>
                 <span className="relative order-last col-span-2 mx-1.5 h-6 sm:order-none sm:col-span-1">
-                  <span
-                    className="absolute top-1/2 border-t border-control"
-                    style={{ left: `${at(low)}%`, width: `${at(high) - at(low)}%` }}
-                  />
+                  {current.value !== null && previous.value !== null && (
+                    <span
+                      className="absolute top-1/2 border-t border-control"
+                      style={{
+                        left: `${at(Math.min(current.value, previous.value))}%`,
+                        width: `${at(Math.abs(current.value - previous.value))}%`,
+                      }}
+                    />
+                  )}
                   {previous.value !== null && <Ring left={at(previous.value)} />}
                   {current.value !== null && <Filled left={at(current.value)} />}
                 </span>

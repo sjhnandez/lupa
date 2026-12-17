@@ -26,16 +26,27 @@ export function BreakdownFigure({
 }) {
   const t = useTranslations('Charts.caption');
   const locale = useLocale();
-  const first = view.items.reduce((a, b) => ((b.value ?? 0) > (a.value ?? 0) ? b : a));
-  const value = formatMeasure(first.value, view.unit, locale, dataset);
+  const { sort, items, other } = view;
+
+  // Only what the order and the groups past the limit let it say.
+  const [first] = items;
+  const highest = items.reduce<typeof first>(
+    (a, b) => (a && (a.value ?? 0) >= (b.value ?? 0) ? a : b),
+    undefined,
+  );
+  const about = sort === 'label' ? highest : first;
+  const value = formatMeasure(about?.value ?? null, view.unit, locale, dataset);
+  const label = about?.label ?? '';
   const caption =
-    first.share === null
-      ? t('breakdown', { label: first.label, value })
-      : t('breakdownShare', {
-          label: first.label,
-          value,
-          share: formatPercent(first.share, locale, dataset),
-        });
+    sort === 'value_asc'
+      ? t('lowest', { label, value })
+      : sort === 'label'
+        ? other
+          ? t('highestShown', { label, value })
+          : t('highest', { label, value })
+        : about?.share == null
+          ? t('first', { label, value })
+          : t('firstShare', { label, value, share: formatPercent(about.share, locale, dataset) });
   return (
     <ChartFigure
       title={title}

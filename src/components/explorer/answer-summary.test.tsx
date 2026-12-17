@@ -1,16 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import fc from 'fast-check';
 import { lazy, type ComponentProps } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addDays } from '@/core/dates';
 import { defaultSpec } from '@/core/default-spec';
 import type { Locale } from '@/core/format';
 import type { QuerySpec, View } from '@/core/spec';
+import { CATALOGS, CATEGORIES } from '@/data/catalog';
 import { DATASETS } from '@/data/catalog/datasets';
 import type { DatasetId } from '@/data/catalog/types';
 import type { QueryAnswer } from '@/server/answer-query';
 
 import { queryAnswer } from '../../../test/helpers/answers';
+import { propertyRuns } from '../../../test/helpers/runs';
+import { querySpecArb } from '../../../test/helpers/spec-arbitrary';
 import { renderWithIntl } from '../../../test/render';
 
 import { AnswerSummary } from './answer-summary';
@@ -41,7 +46,14 @@ const answerTo = (
 function show(answer: QueryAnswer, props: Partial<ComponentProps<typeof AnswerSummary>> = {}) {
   const handlers = { onSort: vi.fn(), onPage: vi.fn() };
   renderWithIntl(
-    <AnswerSummary answer={answer} dataset={DATASETS.us} sort={null} {...handlers} {...props} />,
+    <AnswerSummary
+      answer={answer}
+      dataset={DATASETS.us}
+      isPending={false}
+      sort={null}
+      {...handlers}
+      {...props}
+    />,
   );
   return handlers;
 }
@@ -151,6 +163,66 @@ describe('a chart', () => {
     expect(await screen.findByText(/^The highest is /)).toHaveTextContent(highest.label);
   });
 
+  describe('a breakdown', () => {
+    const captionOf = (view: Partial<Extract<View, { kind: 'breakdown' }>>) => {
+      const answer = answerTo({ kind: 'breakdown', metric: 'sum', by: 'merchant', ...view });
+      if (answer.result.view.kind !== 'breakdown') throw new Error('not a breakdown');
+      show(answer);
+      return {
+        items: answer.result.view.items,
+        caption: document.querySelector('figcaption p')?.textContent,
+      };
+    };
+
+    it('names its first group when the largest come first', () => {
+      const { items, caption } = captionOf({ limit: 3 });
+      expect(caption).toContain(`${String(items[0]?.label)} comes first, with `);
+    });
+
+    it('names the lowest when the smallest come first', () => {
+      const { items, caption } = captionOf({ sort: 'value_asc', limit: 3 });
+      expect(caption).toContain(`The lowest is ${String(items[0]?.label)}, with `);
+    });
+
+    it('claims no more than it shows when the order is by name', () => {
+      const { caption } = captionOf({ sort: 'label', limit: 3 });
+      expect(caption).toMatch(/^The highest of these is /);
+    });
+
+    it('names the highest day of the week', () => {
+      const { items, caption } = captionOf({ by: 'weekday', metric: 'count' });
+      const most = Math.max(...items.map((item) => item.value ?? 0));
+      const highest = items.find((item) => item.value === most);
+      expect(caption).toBe(`The highest is ${String(highest?.label)}, with ${String(most)}.`);
+    });
+  });
+
+  it('does not say "nothing changed" when the change is not known', async () => {
+    const answer = answerTo({ ...compare, by: 'parent_category' });
+    if (answer.result.view.kind !== 'compare') throw new Error('not a comparison');
+    for (const item of answer.result.view.items ?? []) {
+      item.previous = { value: null, count: 0 };
+      item.change = null;
+    }
+    show(answer);
+    expect(
+      await screen.findByText('One side has no data, so there is no change to show.'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps a fall to nothing good news', async () => {
+    const answer = answerTo(compare);
+    const { stats, view } = answer.result;
+    if (view.kind !== 'compare') throw new Error('not a comparison');
+    stats.count = 0;
+    stats.outMinor = 0;
+    view.current = { value: 0, count: 0 };
+    view.change = { absolute: -8000, relative: -1 };
+    show(answer);
+    const change = await screen.findByText('$80.00 less (100%)');
+    expect(change.querySelector('svg')).toHaveClass('text-better');
+  });
+
   it('says when nothing changed', async () => {
     const answer = answerTo({ ...compare, by: 'parent_category' });
     if (answer.result.view.kind !== 'compare') throw new Error('not a comparison');
@@ -223,6 +295,14 @@ describe('the list', () => {
     expect(screen.getByRole('group', { name: /^Expenses/ })).toHaveFocus();
   });
 
+  it('waits for its own rows before it turns a page', async () => {
+    const { onPage } = show(answerTo(list), { sort, isPending: true });
+    const next = await screen.findByRole('button', { name: 'Next' });
+    expect(next).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(next);
+    expect(onPage).not.toHaveBeenCalled();
+  });
+
   it('has no pages when one is enough', async () => {
     show(answerTo(list, { ...opening.filters, categories: { include: ['coffee'] } }), { sort });
     await screen.findByRole('table');
@@ -269,4 +349,49 @@ describe('LoadBoundary', () => {
     });
     log.mockRestore();
   });
+});
+
+describe('any valid query', () => {
+  it('can be drawn, whatever it finds', async () => {
+    // Few filters, so that most of these find something.
+    const anySpec = querySpecArb({
+      categories: CATEGORIES.map((c) => c.id),
+      merchants: CATALOGS.us.merchants.slice(0, 60).map((m) => m.id),
+      accounts: CATALOGS.us.accounts.map((a) => a.id),
+      dates: { from: addDays(TODAY, -600), to: addDays(TODAY, 30) },
+      filterPercent: 20,
+    });
+    await fc.assert(
+      fc.asyncProperty(anySpec, async (spec) => {
+        const answer = queryAnswer('us', TODAY, 'en', spec);
+        const { unmount } = renderWithIntl(
+          <AnswerSummary
+            answer={answer}
+            dataset={DATASETS.us}
+            isPending={false}
+            sort={null}
+            onSort={vi.fn()}
+            onPage={vi.fn()}
+          />,
+        );
+        try {
+          await waitFor(() => {
+            expect(screen.queryByText('Loading…')).toBeNull();
+          });
+          expect(screen.queryByRole('alert')).toBeNull();
+          expect(document.body.textContent).not.toMatch(/NaN|undefined|Infinity|\[object/);
+          expect(document.body.innerHTML).not.toMatch(/NaN|Infinity/);
+          // jsdom drops a position that isn't a number, so each mark of a trend must have one.
+          if (spec.view.kind === 'trend') {
+            for (const mark of screen.queryAllByRole('img')) {
+              expect(mark.style.left).toMatch(/^[\d.]+%$/);
+            }
+          }
+        } finally {
+          unmount();
+        }
+      }),
+      { numRuns: propertyRuns(150) },
+    );
+  }, 60_000);
 });

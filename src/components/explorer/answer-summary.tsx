@@ -10,6 +10,7 @@ import { BreakdownFigure } from './breakdown-figure';
 import { LoadBoundary } from './load-boundary';
 import { formatMeasure } from './measure';
 import { StatTiles } from './stat-tiles';
+import { isEmpty } from './totals';
 import type { ListSort } from './transactions-table';
 
 // Only the first view loads with the page (plan 7.12, 10.3).
@@ -34,12 +35,15 @@ export function preloadView(kind: string): void {
 export function AnswerSummary({
   answer,
   dataset,
+  isPending,
   sort,
   onSort,
   onPage,
 }: {
   answer: QueryAnswer;
   dataset: FormatDataset;
+  /** Another answer is on its way, and this one stands in for it. */
+  isPending: boolean;
   /** A list's order, and what its table can ask for. */
   sort: ListSort | null;
   onSort: (by: ListSort['by']) => void;
@@ -49,14 +53,11 @@ export function AnswerSummary({
   const locale = useLocale();
   const { stats, view } = answer.result;
   const { sentence, labels } = answer.interpretation;
-  // A comparison can have something on its other side only.
-  const isEmpty =
-    stats.count === 0 && !(view.kind === 'compare' && view.current.count + view.previous.count > 0);
 
   return (
     <>
       <h2 className="text-lg font-medium">{sentence}</h2>
-      {isEmpty ? (
+      {isEmpty(answer) ? (
         <p className="mt-4">{t('empty')}</p>
       ) : (
         <>
@@ -83,18 +84,20 @@ export function AnswerSummary({
                     title={labels.view}
                     dataset={dataset}
                     tone={
-                      labels.metric !== null && view.unit === 'money' ? toneOf(stats) : 'neutral'
+                      labels.metric !== null && view.unit === 'money'
+                        ? (view.direction ?? toneOf(stats))
+                        : 'neutral'
                     }
                   />
                 )}
                 {view.kind === 'list' && stats.days && (
                   <TransactionsTable
-                    key={view.page}
                     view={view}
                     days={stats.days}
                     caption={sentence}
                     dataset={dataset}
                     sort={sort}
+                    isPending={isPending}
                     onSort={onSort}
                     onPage={onPage}
                   />

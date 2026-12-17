@@ -5,6 +5,19 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M2.4 · Turning a page lost the keyboard's place
+
+- **What was wrong:** "Next" moved the focus to the top of the list, and then the new page replaced the
+  list, focus and all. The next Tab started from the top of the document. The test only checked the focus
+  right after the click, with an answer that never changed.
+- **How it was caught:** `/code-review`, with eight more findings. Two others were sentences that the data
+  doesn't support: "Nothing changed" where one side had no data, and "comes first" of a group that was last
+  on screen.
+- **Fix:** the list stays in place and only its rows change. The captions say what the order and the data
+  allow. A property test now draws any valid query.
+- **Lesson:** check the focus after the answer arrives, not after the click. And a sentence that code writes
+  about data needs a test for each case where it would be false.
+
 ### 2026-12-16 · M2.4 · Charts that only worked with a mouse
 
 - **What was wrong:** the trend showed its tooltip when the pointer moved. A tap presses without moving,

@@ -15,7 +15,7 @@ import type { ExplorerCatalog } from '@/server/explorer-catalog';
 import { AnswerSummary, preloadView } from './answer-summary';
 import { answerKey, fetchAnswer, type AnswerRequest } from './fetch-answer';
 import { FilterBar } from './filter-bar';
-import { useTotals } from './totals';
+import { useSpokenAnswer } from './totals';
 import { useUrlState } from './use-url-state';
 import { VIEW_PANEL_ID, ViewBar, viewTabId } from './view-bar';
 
@@ -69,7 +69,7 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
     staleTime: ({ state }) => (state.data?.upToDate === false ? 0 : FRESH_MS),
   });
 
-  const totals = useTotals(data, dataset);
+  const spoken = useSpokenAnswer(data, dataset);
 
   const ctx: PeriodContext = { today, weekStart: dataset.weekStart };
   const labels = data && !isPlaceholderData ? data.interpretation.labels : null;
@@ -141,6 +141,7 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
               <AnswerSummary
                 answer={data}
                 dataset={dataset}
+                isPending={isPlaceholderData}
                 sort={spec.view.kind === 'list' ? listSort(spec.view) : null}
                 onSort={(by) => {
                   setSpec(withSort(spec, by));
@@ -157,12 +158,7 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
       </section>
       {/* Screen readers announce this when it changes, not when the page opens. */}
       <p role="status" className="sr-only">
-        {data &&
-          t('updated', {
-            summary:
-              totals.map(({ label, value }) => `${label}: ${value}`).join('. ') ||
-              t('summary.empty'),
-          })}
+        {data && t('updated', { summary: spoken })}
       </p>
     </div>
   );

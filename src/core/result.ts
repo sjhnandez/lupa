@@ -3,6 +3,7 @@ import { formatBucket, formatDateRange, type Locale } from './format.ts';
 import { unitEnd } from './period.ts';
 import {
   PAGE_SIZE,
+  groupSort,
   type Change as Sides,
   type CoveredRange,
   type EngineResult,
@@ -65,6 +66,7 @@ export type ViewResult =
   | {
       kind: 'breakdown';
       unit: Unit;
+      sort: ReturnType<typeof groupSort>;
       items: GroupItem[];
       /** The groups past the limit, as one. */
       other: ({ label: string; groups: number; share: number | null } & Measure) | null;
@@ -82,6 +84,8 @@ export type ViewResult =
   | ({
       kind: 'compare';
       unit: Unit;
+      /** The direction asked for, which tells whether more is good or bad. Null for both. */
+      direction: 'in' | 'out' | null;
       currentDays: Days | null;
       previousDays: Days | null;
       /** One side is still under way: show both ranges. */
@@ -193,6 +197,7 @@ function viewResult(spec: QuerySpec, result: EngineResult, naming: Naming): View
     return {
       kind: 'breakdown',
       unit,
+      sort: groupSort(view),
       items: result.items.map((item) => ({
         ...item,
         label: name(item.key),
@@ -249,6 +254,7 @@ function viewResult(spec: QuerySpec, result: EngineResult, naming: Naming): View
     return {
       kind: 'compare',
       unit,
+      direction: spec.filters.direction ?? null,
       currentDays: days(main, naming),
       previousDays: days(comparison, naming),
       inProgress,

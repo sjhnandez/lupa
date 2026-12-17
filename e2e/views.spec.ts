@@ -156,6 +156,10 @@ test('a list sorts and turns its pages, and Back goes through them', async ({ pa
   await results(page).getByRole('button', { name: 'Next' }).click();
   await expect(page).toHaveURL(/[?&]page=2\b/);
   await expect(results(page)).toContainText('page 2 of 2');
+  // The keyboard goes on from the top of the new page, not from the top of the document.
+  await expect(
+    results(page).getByRole('group', { name: 'Largest expenses this month.' }),
+  ).toBeFocused();
   const second = await amounts();
   expect(second[0]).toBeLessThanOrEqual(first.at(-1) ?? 0);
 

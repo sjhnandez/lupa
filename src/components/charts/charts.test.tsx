@@ -69,6 +69,20 @@ describe('the marks of a chart', () => {
     expect(marks()[1]).toHaveFocus();
   });
 
+  it("leave the browser's own shortcuts alone", async () => {
+    show();
+    const user = userEvent.setup();
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    for (const key of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+      // False when something prevented it.
+      expect(
+        fireEvent.keyDown(marks()[1] ?? document.body, { key: 'ArrowLeft', [key]: true }),
+      ).toBe(true);
+    }
+    expect(marks()[1]).toHaveFocus();
+  });
+
   it('show the same tooltip to the keyboard and the pointer, until Escape', async () => {
     show();
     const user = userEvent.setup();
@@ -333,6 +347,29 @@ describe('a comparison', () => {
       'Oct 1 – 17, 2026',
       'Nov 1 – 17, 2026',
     ]);
+  });
+});
+
+describe('a comparison with a side missing', () => {
+  it('has no line from a value that is not there', () => {
+    const whole = viewOf({ kind: 'compare', metric: 'avg', with: lastMonth, by: 'merchant' });
+    const [item] = whole.items ?? [];
+    if (!item) throw new Error('no groups');
+    const known = { value: 2000, count: 1 };
+    const missing = { value: null, count: 0 };
+    const view: typeof whole = {
+      ...whole,
+      other: null,
+      items: [
+        { ...item, key: 'a', current: known, previous: missing, change: null },
+        { ...item, key: 'b', current: known, previous: { value: 500, count: 1 } },
+      ],
+    };
+    renderWithIntl(<Dumbbells view={view} dataset={us} />);
+    const line = (i: number) => marks()[i]?.querySelector<HTMLElement>('.border-t');
+    expect(line(0)).toBeNull();
+    expect(line(1)?.style).toMatchObject({ left: '25%', width: '75%' });
+    expect(names()[0]).toMatch(/: \$20\.00, and – before\. No data\.$/);
   });
 });
 

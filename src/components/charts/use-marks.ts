@@ -46,7 +46,9 @@ export function useMarks(count: number, start: number) {
       Home: 0,
       End: count - 1,
     }[event.key];
-    if (to === undefined) return;
+    // Alt and the left arrow is the browser's Back.
+    const { altKey, ctrlKey, metaKey, shiftKey } = event;
+    if (to === undefined || altKey || ctrlKey || metaKey || shiftKey) return;
     event.preventDefault();
     if (to < 0 || to >= count || to === current) return;
     moved.current = true;

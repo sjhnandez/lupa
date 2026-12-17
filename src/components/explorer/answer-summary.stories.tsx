@@ -30,6 +30,7 @@ const meta = {
   args: {
     ...us(opening.view),
     dataset: DATASETS.us,
+    isPending: false,
     sort: null,
     onSort: fn(),
     onPage: fn(),

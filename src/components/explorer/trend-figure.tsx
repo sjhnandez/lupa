@@ -27,7 +27,7 @@ export function TrendFigure({
   return (
     <ChartFigure
       title={title}
-      caption={t('trend', {
+      caption={t('highest', {
         label: highest.label,
         value: formatMeasure(highest.value, view.unit, locale, dataset),
       })}

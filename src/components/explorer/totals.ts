@@ -6,6 +6,15 @@ import type { QueryAnswer } from '@/server/answer-query';
 
 import { changePercent, type Tone } from '../charts/change';
 
+import { formatMeasure } from './measure';
+
+/** Nothing to show. A comparison can have something on its other side only. */
+export function isEmpty({ result: { stats, view } }: QueryAnswer): boolean {
+  return (
+    stats.count === 0 && !(view.kind === 'compare' && view.current.count + view.previous.count > 0)
+  );
+}
+
 export type Total = {
   label: string;
   value: string;
@@ -52,4 +61,25 @@ export function useTotals(answer: QueryAnswer | undefined, dataset: FormatDatase
     ...(stats.inMinor > 0 ? [total('inMinor', t('in'), 'in', money)] : []),
     total('count', t('count'), 'neutral', (count) => formatCount(count, locale, dataset)),
   ];
+}
+
+/** What a screen reader hears of a new answer: the totals, or a comparison's two sides. */
+export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: FormatDataset): string {
+  const t = useTranslations('Explorer.summary');
+  const locale = useLocale();
+  const totals = useTotals(answer, dataset);
+  if (!answer || isEmpty(answer)) return t('empty');
+  const { view } = answer.result;
+  const parts =
+    view.kind === 'compare'
+      ? [
+          { days: view.currentDays, side: view.current },
+          { days: view.previousDays, side: view.previous },
+        ].flatMap(({ days, side }) =>
+          days
+            ? [{ label: days.label, value: formatMeasure(side.value, view.unit, locale, dataset) }]
+            : [],
+        )
+      : totals;
+  return parts.map(({ label, value }) => `${label}: ${value}`).join('. ');
 }
