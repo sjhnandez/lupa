@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cleanQuestion, MAX_QUESTION } from './question';
+import { cleanQuestion, MAX_QUESTION, normalizeQuestion } from './question';
 
 describe('cleanQuestion', () => {
   it.each([
@@ -16,5 +16,21 @@ describe('cleanQuestion', () => {
 
   it.each(['', '   ', '\n\t', '\u0000', 'x'.repeat(MAX_QUESTION + 1)])('refuses %j', (text) => {
     expect(cleanQuestion(text)).toBeNull();
+  });
+});
+
+describe('normalizeQuestion', () => {
+  it.each([
+    ['¿Cuánto gasté en café?', 'cuanto gaste en cafe'],
+    ['  CUANTO   gaste en cafe!! ', 'cuanto gaste en cafe'],
+    ['Rides over $20 since August.', 'rides over $20 since august'],
+    ['$1.200 o más', '$1.200 o mas'],
+    ['"H-E-B" last month', 'h-e-b" last month'],
+    ['más del 50%', 'mas del 50%'],
+    ['#slow Coffee', '#slow coffee'],
+    ['¿?', ''],
+  ])('makes %j into %j', (question, key) => {
+    expect(normalizeQuestion(question)).toBe(key);
+    expect(normalizeQuestion(key)).toBe(key);
   });
 });

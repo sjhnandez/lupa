@@ -1,3 +1,5 @@
+import { foldCase } from './search-text.ts';
+
 /** Plan 7.8: a question has 1 to 300 characters. */
 export const MAX_QUESTION = 300;
 
@@ -11,4 +13,15 @@ export function cleanQuestion(text: string): string | null {
     .normalize('NFC')
     .trim();
   return clean === '' || clean.length > MAX_QUESTION ? null : clean;
+}
+
+/**
+ * A question as a key (plan 7.8), so that "¿Cuánto gasté en café?" and "cuanto gaste en cafe" are the
+ * same: lowercase, without accents, outer punctuation or repeated spaces. What is inside stays, since
+ * "$1.200" and "$1,200" can differ.
+ */
+export function normalizeQuestion(question: string): string {
+  return foldCase(question)
+    .replace(/\s+/g, ' ')
+    .replace(/^[^\p{L}\p{N}$#]+|[^\p{L}\p{N}%$]+$/gu, '');
 }

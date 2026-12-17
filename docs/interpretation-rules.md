@@ -251,22 +251,25 @@ Barranquilla. Under each is the sentence the app shows.
 >
 > Total de gastos en Restaurantes el mes pasado.
 
-### 2. Show my biggest purchases this year / Mis compras más grandes este año
+### 2. Show my biggest purchases this year, except rent / Mis compras más grandes este año, sin el arriendo
+
+Without "except rent" the list is the rent, ten times: rent is a purchase too.
 
 ```json us co
 {
   "v": 1,
   "filters": {
     "period": { "type": "relative", "unit": "year", "offset": 0, "toDate": true },
+    "categories": { "exclude": ["rent"] },
     "kinds": ["purchase"]
   },
   "view": { "kind": "list", "sort": { "by": "amount", "dir": "desc" }, "limit": 10 }
 }
 ```
 
-> The 10 largest purchases this year.
+> The 10 largest purchases excluding Rent this year.
 >
-> Las 10 compras más grandes este año.
+> Las 10 compras más grandes excepto Arriendo este año.
 
 ### 3. Spending by category this month / Gastos por categoría este mes
 
@@ -299,7 +302,7 @@ Barranquilla. Under each is the sentence the app shows.
 >
 > Gastos en Café por mes en todas las fechas.
 
-### 5. Uber rides over $25 since August / Viajes en Uber o DiDi de más de 20 mil desde agosto
+### 5. Uber rides over $20 since August / Viajes en Uber o DiDi de más de 10 mil desde agosto
 
 ```json us
 {
@@ -307,13 +310,13 @@ Barranquilla. Under each is the sentence the app shows.
   "filters": {
     "period": { "type": "range", "from": "2026-08-01" },
     "merchants": { "include": ["us_uber"] },
-    "amount": { "min": 25 }
+    "amount": { "min": 20 }
   },
   "view": { "kind": "list" }
 }
 ```
 
-> Transactions at Uber over $25 since August 1, 2026, newest first.
+> Transactions at Uber over $20 since August 1, 2026, newest first.
 
 ```json co
 {
@@ -321,13 +324,13 @@ Barranquilla. Under each is the sentence the app shows.
   "filters": {
     "period": { "type": "range", "from": "2026-08-01" },
     "merchants": { "include": ["co_uber", "co_didi"] },
-    "amount": { "min": 20000 }
+    "amount": { "min": 10000 }
   },
   "view": { "kind": "list" }
 }
 ```
 
-> Movimientos en Uber o DiDi de más de $ 20.000 desde el 1 de agosto de 2026, primero los más
+> Movimientos en Uber o DiDi de más de $ 10.000 desde el 1 de agosto de 2026, primero los más
 > recientes.
 
 ### 6. Compare groceries this month vs last month / Compara el mercado de este mes con el del mes pasado
@@ -391,19 +394,21 @@ Barranquilla. Under each is the sentence the app shows.
 >
 > Gastos por comercio en todas las fechas, los 10 mayores.
 
-### 9. Refunds in the last 90 days / Reembolsos de los últimos 90 días
+### 9. Refunds in the last 180 days / Reembolsos de los últimos 180 días
+
+Refunds are few: in 90 days there are often none.
 
 ```json us co
 {
   "v": 1,
-  "filters": { "period": { "type": "last_n_days", "n": 90 }, "kinds": ["refund"] },
+  "filters": { "period": { "type": "last_n_days", "n": 180 }, "kinds": ["refund"] },
   "view": { "kind": "list" }
 }
 ```
 
-> Refunds in the past 90 days, newest first.
+> Refunds in the past 180 days, newest first.
 >
-> Reembolsos en los últimos 90 días, primero los más recientes.
+> Reembolsos en los últimos 180 días, primero los más recientes.
 
 ### 10. Bar spending on weekends this year / Gastos en bares los fines de semana este año
 
@@ -446,22 +451,25 @@ Barranquilla. Under each is the sentence the app shows.
 
 > Promedio por compra en Éxito en todas las fechas.
 
-### 12. Everything except rent last month, by category / Todo menos el arriendo el mes pasado, por categoría
+### 12. All my spending except rent last month, by category / Todos mis gastos menos el arriendo el mes pasado, por categoría
+
+"Everything except rent" would set no direction, and income would come first.
 
 ```json us co
 {
   "v": 1,
   "filters": {
     "period": { "type": "relative", "unit": "month", "offset": -1 },
-    "categories": { "exclude": ["rent"] }
+    "categories": { "exclude": ["rent"] },
+    "direction": "out"
   },
   "view": { "kind": "breakdown", "metric": "sum", "by": "parent_category" }
 }
 ```
 
-> Transactions excluding Rent by category last month.
+> Spending excluding Rent by category last month.
 >
-> Movimientos excepto Arriendo por categoría el mes pasado.
+> Gastos excepto Arriendo por categoría el mes pasado.
 
 ## Rules the plan leaves open
 

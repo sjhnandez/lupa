@@ -50,7 +50,9 @@ jobs:
         run: pnpm test:component
       - name: Storybook tests, with axe
         run: pnpm test:storybook
-      # M3 adds the contract tests (fake) and M4 the evals (fake) to this job.
+      - name: Contract tests, on the fake AI
+        run: pnpm test:contract
+      # M4 adds the evals (fake) to this job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -1,28 +1,47 @@
 /**
- * The AI contract (plan 7.9): the boundary between the app and the maintainer's module in src/ai/.
- *
- * QuerySpec (src/core/spec.ts), Facts (src/core/facts.ts) and MerchantMatch
- * (src/core/search-text.ts) are the real types. CatalogContext is a placeholder until M3, which
- * also adds the Zod schemas, the registry and the contract tests. The shapes match the plan, so
- * src/ai/ can be written against them from the `ai-handover` tag on.
+ * The AI contract (plan 7.9): the boundary between the app and the maintainer's module in src/ai/. The
+ * app calls an AiModule through src/server/ai-registry.ts, and checks what comes back with schemas.ts and
+ * checks.ts. docs/ai-contract.md explains it.
  */
-import type { Facts } from '@/core/facts';
-import type { MerchantMatch } from '@/core/search-text';
-import type { QuerySpec } from '@/core/spec';
+import type { Facts } from '../core/facts.ts';
+import type { MerchantMatch } from '../core/search-text.ts';
+import type { Kind, QuerySpec } from '../core/spec.ts';
 
 export type { Facts, MerchantMatch, QuerySpec };
 
 export type ModelId = 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-opus-5-5';
 
-// A placeholder until M3.
-export type CatalogContext = Record<string, unknown>;
-
 export type Locale = 'en' | 'es';
+
+/**
+ * What a question is about: the dataset, its dates and its names. No transactions, and no merchants
+ * either, since there are hundreds: `tools.findMerchants` looks them up.
+ */
+export type CatalogContext = {
+  dataset: 'us' | 'co';
+  /** Every amount is in it. */
+  currency: 'USD' | 'COP';
+  /** How amounts and dates are written for this reader and dataset: "en-US", "es-CO". */
+  formattingLocale: string;
+  timeZone: string;
+  /** The dataset's local date, YYYY-MM-DD. */
+  today: string;
+  weekStart: 'sun' | 'mon';
+  /** The days with data. The last one is yesterday. */
+  window: { from: string; to: string };
+  /** Each parent, with a null `parentId`, then its children. Names in both languages. */
+  categories: { id: string; parentId: string | null; en: string; es: string }[];
+  accounts: { id: string; kind: 'checking' | 'credit' | 'savings'; en: string; es: string }[];
+  /** The kinds of transaction a spec can filter by. */
+  kinds: readonly Kind[];
+};
 
 export interface AiModule {
   /** Bump on any prompt, tool or schema change; used in cache keys and eval reports. */
   readonly version: string;
+  /** Rejects only with an AiError (errors.ts). */
   parse(input: ParseInput, opts: CallOptions): Promise<ParseOutcome>;
+  /** Any number of deltas, then exactly one `done`. Throws only an AiError. */
   explain(input: ExplainInput, opts: CallOptions): AsyncIterable<ExplainEvent>;
 }
 
@@ -33,7 +52,7 @@ export type CallOptions = { model: ModelId; signal: AbortSignal; requestId: stri
 export type ParseInput = {
   /** Already validated: trimmed, NFC-normalized, 1–300 characters. */
   question: string;
-  /** The interface language. */
+  /** The interface language. The question can be in either. */
   locale: Locale;
   context: CatalogContext;
   /** Read-only. The same function as /api/merchants (src/db/find-merchants.ts), best match first. */
@@ -45,22 +64,24 @@ export type ClarifyDimension = 'merchant' | 'amount' | 'account' | 'period' | 'c
 export type UnsupportedReason =
   'off_topic' | 'action_request' | 'unavailable_data' | 'other_currency' | 'unsafe';
 
-export type ParseOutcome = {
-  result:
-    | { kind: 'query'; spec: QuerySpec }
-    | { kind: 'clarify'; dimension: ClarifyDimension; options: QuerySpec[] } // 2–4 options
-    | { kind: 'unsupported'; reason: UnsupportedReason };
-  trace: Trace;
-};
+export type ParseResult =
+  | { kind: 'query'; spec: QuerySpec }
+  | { kind: 'clarify'; dimension: ClarifyDimension; options: QuerySpec[] } // 2–4 options
+  | { kind: 'unsupported'; reason: UnsupportedReason };
+
+export type ParseOutcome = { result: ParseResult; trace: Trace };
 
 export type ExplainInput = { locale: Locale; spec: QuerySpec; facts: Facts };
 
+/** The text of `done` is the one that stays: a second attempt can differ from what was streamed. */
 export type ExplainEvent =
   { type: 'delta'; text: string } | { type: 'done'; text: string; verified: boolean; trace: Trace };
 
 export type Trace = {
+  /** Every API call, failed ones included. */
   calls: {
     model: string;
+    /** Uncached input, as the API counts it: cache reads and writes are apart. */
     inputTokens: number;
     outputTokens: number;
     cacheReadTokens: number;
@@ -69,5 +90,6 @@ export type Trace = {
     stopReason: string;
   }[];
   toolCalls: { name: string; input: unknown; resultCount: number; latencyMs: number }[];
+  /** How many times invalid output was sent back to be fixed. */
   repairs: number;
 };

@@ -39,6 +39,16 @@ export default defineConfig({
           setupFiles: ['./test/setup/dom.ts'],
         },
       },
+      {
+        extends: true,
+        // Through scripts/test-contract.ts, which chooses the module.
+        test: {
+          name: 'contract',
+          environment: 'node',
+          include: ['test/contract/**/*.contract.ts'],
+          testTimeout: 40_000,
+        },
+      },
       // Every story in both themes (plan 10.2). A story with a theme of its own keeps it.
       ...(['light', 'dark'] as const).map((theme) => ({
         extends: true as const,
