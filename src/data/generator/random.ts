@@ -100,6 +100,9 @@ export class Stream {
     const copy = [...items];
     for (let i = copy.length - 1; i > 0; i -= 1) {
       const j = this.int(0, i);
+      // Both indices are in range, so neither read is missing. `must` would refuse a T that may
+      // itself be undefined, so this is the one place a cast says what is true.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- in range
       [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
     }
     return copy;

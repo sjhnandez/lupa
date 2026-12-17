@@ -148,6 +148,12 @@ export function callLimit(route: AiRoute, visitor: AbortSignal, timeoutMs = TIME
 /** What a call used, if it says so in a way that can be read. */
 export const readTrace = (value: unknown): Trace | undefined => TraceSchema.safeParse(value).data;
 
+/** The trace on something a module returned or threw, if it has one that can be read. */
+export const traceIn = (value: unknown): Trace | undefined =>
+  readTrace(
+    typeof value === 'object' && value !== null && 'trace' in value ? value.trace : undefined,
+  );
+
 /**
  * Step 10: the budget counts what the call cost, or everything set aside when there is no trace to tell.
  * Returns what it counted. If that can't be written, the reservation stays, and the daily cron counts it
