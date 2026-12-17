@@ -137,6 +137,12 @@ languages must always be in sync, with amounts and dates formatted for the datas
 - **The focus moves to the results** when a button goes away with its answer, so the keyboard keeps its
   place.
 
+### As built (M2.8): one set of language links
+
+- **The links to a page's other language are only in its head** (`src/i18n/metadata.ts`). next-intl's proxy
+  also sent them as a header, with the address of whatever host was asked and another default page. Search
+  engines could take either.
+
 ## Consequences
 
 - Opening a shared link reproduces the view exactly and calls no AI.

@@ -53,19 +53,19 @@ const VIEWS: Record<string, Omit<QuerySpec, 'v'>> = {
 };
 
 for (const [name, spec] of Object.entries(VIEWS)) {
-  for (const [locale, ds, colorScheme] of [
-    ['en', 'us', 'light'],
-    ['es', 'co', 'dark'],
-  ] as const) {
-    test(`${name}, ${locale}, ${colorScheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      await page.goto(`/${locale}?ds=${ds}&s=${encodeSpec({ v: 1, ...spec })}`);
-      await page.evaluate(() => document.fonts.ready);
-      await normalizeVersion(page);
-      await expect(page).toHaveScreenshot(`${name}-${locale}-${colorScheme}.png`, {
-        fullPage: true,
+  for (const locale of ['en', 'es'] as const) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`${name}, ${locale}, ${colorScheme}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        const ds = locale === 'es' ? 'co' : 'us';
+        await page.goto(`/${locale}?ds=${ds}&s=${encodeSpec({ v: 1, ...spec })}`);
+        await page.evaluate(() => document.fonts.ready);
+        await normalizeVersion(page);
+        await expect(page).toHaveScreenshot(`${name}-${locale}-${colorScheme}.png`, {
+          fullPage: true,
+        });
       });
-    });
+    }
   }
 }
 

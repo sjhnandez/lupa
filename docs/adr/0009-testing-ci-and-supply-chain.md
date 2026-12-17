@@ -32,6 +32,26 @@ catch what review misses, and a reviewer of the repository has to be able to see
 - **fast-check 4.11.0** (dev dependency, exact). The generator's invariants (plan 6.4) run as
   properties over random dates, and M1.6's 500-spec property test will use it too.
 
+### As built (M2.8): the explorer's look and speed
+
+- **Screenshots of every view** in both languages and both themes, on a desktop and a phone, and three in
+  forced colours. A picture must match exactly. The image draws the same pixels each time, and the first
+  tolerance, 0.1% of the page, once let a line of text change.
+- **Lighthouse also opens a chart and a list,** whose code loads on demand, and not only the first view.
+- **Measured on 2026-12-16,** on the production build with the test database, against the budgets of plan
+  10.3. CI checks all but `/api/query`, which `pnpm bench:query` times on a developer's machine, where
+  noise from other jobs can be ruled out.
+
+| Measure                                                             | Budget          | Measured                            |
+| ------------------------------------------------------------------- | --------------- | ----------------------------------- |
+| Lighthouse, mobile: performance, accessibility, best practices, SEO | 90, 100, 95, 90 | 100 in all four, on all eight pages |
+| Largest content, in the lab                                         | 2.5 s           | 0.6 to 0.9 s                        |
+| Layout shift, in the lab                                            | 0.1             | 0                                   |
+| First-load JavaScript of the explorer                               | 170 KB          | 169.2 KB                            |
+| `/api/query`, warm, slowest kind of view at p95                     | 300 ms          | 42 ms (trend)                       |
+
+- **Field measurements** (plan 10.3) need visitors, so they come after the launch.
+
 ## Consequences
 
 - A change that breaks accessibility, a budget, a visual baseline or the authorship boundary

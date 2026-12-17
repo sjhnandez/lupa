@@ -12,7 +12,9 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
   expect: {
-    toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled', caret: 'hide' },
+    // The image draws the same pixels every time, so any difference is a change of ours. A tolerance of
+    // 0.1% of the page once let a whole line of text change.
+    toHaveScreenshot: { maxDiffPixels: 0, animations: 'disabled', caret: 'hide' },
   },
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
