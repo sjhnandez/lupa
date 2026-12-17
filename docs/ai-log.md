@@ -2,6 +2,8 @@
 
 Every substantive mistake the AI made while building Lupa: what was wrong, how it was caught,
 the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in Claude Code.
+Newer entries also say what now fails if the mistake comes back (**Enforced by**). `/correct`
+reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
