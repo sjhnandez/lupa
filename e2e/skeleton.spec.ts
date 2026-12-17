@@ -92,14 +92,14 @@ test('search engines get one set of links to the languages of a page', async ({ 
     .evaluateAll((all) =>
       all.map((link) => {
         const { rel, hreflang, href } = link as HTMLLinkElement;
-        return `${hreflang || rel} ${new URL(href).pathname}`;
+        return `${hreflang || rel} ${href}`;
       }),
     );
   expect(links.sort()).toEqual([
-    'canonical /es/about',
-    'en /en/about',
-    'es /es/about',
-    'x-default /en/about',
+    'canonical https://lupa.superseb.xyz/es/about',
+    'en https://lupa.superseb.xyz/en/about',
+    'es https://lupa.superseb.xyz/es/about',
+    'x-default https://lupa.superseb.xyz/en/about',
   ]);
 });
 

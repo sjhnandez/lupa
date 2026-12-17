@@ -35,8 +35,8 @@ catch what review misses, and a reviewer of the repository has to be able to see
 ### As built (M2.8): the explorer's look and speed
 
 - **Screenshots of every view** in both languages and both themes, on a desktop and a phone, and three in
-  forced colours. A picture must match exactly. The image draws the same pixels each time, and the first
-  tolerance, 0.1% of the page, once let a line of text change.
+  forced colours. Any difference fails, in any pixel but those that smooth an edge. The image draws the
+  same pixels each time, and the first tolerance, 0.1% of the page, once let a line of text change.
 - **Lighthouse also opens a chart and a list,** whose code loads on demand, and not only the first view.
 - **Measured on 2026-12-16,** on the production build with the test database, against the budgets of plan
   10.3. CI checks all but `/api/query`, which `pnpm bench:query` times on a developer's machine, where

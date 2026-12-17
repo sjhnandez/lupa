@@ -41,6 +41,12 @@ module.exports = {
         'categories:accessibility': median(1),
         'categories:best-practices': median(0.95),
         'categories:seo': median(0.9),
+        // The field budgets of plan 10.3 that a lab can measure. Scores could hide one.
+        'largest-contentful-paint': [
+          'error',
+          { maxNumericValue: 2500, aggregationMethod: 'median' },
+        ],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
       },
     },
     // Reports stay on disk (CI uploads them as an artifact); nothing goes to public storage.
