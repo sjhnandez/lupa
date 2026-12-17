@@ -94,7 +94,12 @@ describe('the fake AI', () => {
     ['#refused', 'refused'],
     ['#invalid', 'invalid_output'],
   ])('%s fails with %s', async (question, code) => {
-    await expect(ask(question)).rejects.toMatchObject({ name: 'AiError', code });
+    await expect(ask(question)).rejects.toMatchObject({
+      name: 'AiError',
+      code,
+      // So that the budget doesn't count what the fake never spent.
+      trace: { calls: [{ model: 'fake', inputTokens: 0 }] },
+    });
     await expect(ask(`${question} Coffee this month`)).rejects.toMatchObject({ code });
   });
 
@@ -183,7 +188,10 @@ describe("the fake's Explain", () => {
         if (events.length === words) controller.abort();
       }
     })();
-    const stopped = expect(work).rejects.toMatchObject({ code: 'aborted' });
+    const stopped = expect(work).rejects.toMatchObject({
+      code: 'aborted',
+      trace: { calls: [{ model: 'fake' }] },
+    });
     await vi.runAllTimersAsync();
     await stopped;
     expect(events.every((event) => event.type === 'delta')).toBe(true);

@@ -5,6 +5,27 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-17 · M3.3 · A time limit that started again with every word
+
+- **What was wrong:** `/api/explain` gave the AI module two seconds to stop once its signal fired, but counted
+  them anew for each event. A module that ignored the signal and kept sending words was never stopped, and
+  the call went on costing money after the visitor had left. The ADR in the same change said that the route
+  stops waiting after two seconds.
+- **How it was caught:** `/code-review`. The tests only had modules that stop when told, or say nothing.
+- **Fix:** the two seconds are counted once for the whole stream. The new test has a module that never stops;
+  on the old code it ran for 8 seconds, until the module gave up.
+- **Lesson:** a limit on a stream belongs to the stream, not to each read. Test a limit with something that
+  ignores it.
+
+### 2026-12-17 · M3.3 · One way to fill the table closed, another left open
+
+- **What was wrong:** refused requests were kept out of `ai_requests`, because anyone could send millions and
+  fill the table. Recorded and cached answers, which need no bot check and have no limit, still added a row
+  each time.
+- **How it was caught:** `/code-review`, which applied the ADR's own reason to the other paths.
+- **Fix:** those answers get a row up to 60 times an hour for one visitor and 5,000 times a day for everyone.
+- **Lesson:** after closing a hole, list every other path to the same place.
+
 ### 2026-12-17 · M3.2 · A command whose real mode could never work
 
 - **What was wrong:** `pnpm examples:record --real` loaded the AI module with `import()` after Vite's runner

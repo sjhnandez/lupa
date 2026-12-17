@@ -62,7 +62,7 @@ function clarify({ context }: ParseInput): ParseResult {
   return { kind: 'clarify', dimension: 'merchant', options };
 }
 
-/** One call that cost nothing, so that what reads a trace has something to read. */
+/** One call that cost nothing, so that what reads a trace has something to read. Failures have one too. */
 const trace = (since: number): Trace => ({
   calls: [
     {
@@ -79,14 +79,15 @@ const trace = (since: number): Trace => ({
   repairs: 0,
 });
 
-const aborted = (signal: AbortSignal) =>
-  new AiError('aborted', 'The request was aborted.', { cause: signal.reason });
+const aborted = (signal: AbortSignal, since: number) =>
+  new AiError('aborted', 'The request was aborted.', { cause: signal.reason, trace: trace(since) });
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
+  const start = performance.now();
   return new Promise((resolve, reject) => {
     const stop = () => {
       clearTimeout(timer);
-      reject(aborted(signal));
+      reject(aborted(signal, start));
     };
     const timer = setTimeout(() => {
       signal.removeEventListener('abort', stop);
@@ -128,7 +129,9 @@ export function createFakeAi(
       await wait(prefix === '#slow' ? SLOW_MS : 0, signal);
 
       const code = ERRORS[prefix];
-      if (code) throw new AiError(code, `The fake was asked for "${code}".`);
+      if (code) {
+        throw new AiError(code, `The fake was asked for "${code}".`, { trace: trace(start) });
+      }
       const result: ParseResult =
         prefix === '#clarify'
           ? clarify(input)
@@ -146,7 +149,7 @@ export function createFakeAi(
         await wait(WORD_MS, signal);
         yield { type: 'delta', text: word };
       }
-      if (signal.aborted) throw aborted(signal);
+      if (signal.aborted) throw aborted(signal, start);
       yield { type: 'done', text, verified: true, trace: trace(start) };
     },
   };

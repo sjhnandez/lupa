@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Db } from '@/db/client';
 
-import { logAiRequest, type AiRequest } from './ai-log';
+import { logAiRequest, logTurnedAway, type AiRequest } from './ai-log';
 
 // What Postgres keeps of it is in guards.int.test.ts.
 const values = vi.fn<(row: Record<string, unknown>) => Promise<void>>();
@@ -83,6 +83,11 @@ describe('logAiRequest', () => {
     expect(stored()).toMatchObject({ inputTokens: 0, costUsd: '0.000000', toolCalls: 0 });
   });
 
+  it('keeps what the budget counted when there is no trace to add up', async () => {
+    await logAiRequest(db, { ...request, trace: undefined, costUsd: 0.03 });
+    expect(stored()).toMatchObject({ inputTokens: 0, costUsd: '0.030000' });
+  });
+
   it('tells an error from a visitor who left', async () => {
     await logAiRequest(db, { ...request, result: { error: 'timeout' } });
     expect(stored()).toMatchObject({ resultKind: null, errorCode: 'timeout' });
@@ -97,5 +102,16 @@ describe('logAiRequest', () => {
       "ai_requests: req-1 wasn't stored: disk full",
     );
     expect(console.info).toHaveBeenCalledOnce();
+  });
+
+  it('only writes a line for a request that was turned away', () => {
+    logTurnedAway('req-2', 'explain', 'bot_check_failed');
+    expect(JSON.parse(line())).toEqual({
+      event: 'ai_turned_away',
+      requestId: 'req-2',
+      route: 'explain',
+      reason: 'bot_check_failed',
+    });
+    expect(values).not.toHaveBeenCalled();
   });
 });

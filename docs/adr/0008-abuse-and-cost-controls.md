@@ -30,7 +30,7 @@ limits, then a budget reservation, the call, validation, and settlement at the r
 
 ## How it works (M3.2)
 
-The rules are in `src/server/` and their SQL in `src/db/`. The routes that call them come in M3.3.
+The rules are in `src/server/` and their SQL in `src/db/`. The next section has the routes that call them.
 
 - **Kill switch:** no AI call unless `AI_ENABLED` is exactly `true`, also for the fake.
 - **Bot check:** a missing secret, a test key in production, or an outage at Cloudflare all count as a
@@ -58,6 +58,29 @@ The rules are in `src/server/` and their SQL in `src/db/`. The routes that call 
   `pnpm examples:record --real`. It records an answer only if it shows the same as the query the example
   should become, that day and on two later ones. A recording is no longer used once its example means
   something else: "since August" changes every August.
+
+## How the routes use them (M3.3)
+
+`src/server/ask.ts` and `explain.ts` run the steps of plan 7.8 in order. `live-call.ts` has what they share.
+
+- **What a failed call costs:** an `AiError` can carry a `trace` of what was used before it failed, which plan
+  7.9 doesn't have. The budget counts that. Without a trace nobody knows, so it counts everything set
+  aside: USD 0.03 or 0.02. An answer that can't be used is charged like any other.
+- **When the visitor leaves,** the module's signal fires. It has two seconds to stop and say what it used, as
+  the contract tests ask; then the route stops waiting, even if words keep coming. The same goes for a call
+  that runs out of time.
+- **On Vercel,** a route hears that its visitor left only with `supportsCancellation` in `vercel.json`, and then
+  [the function is ended](https://vercel.com/docs/functions/functions-api-reference). What must still
+  happen, above all settling the budget, is handed to Next.js's `after`. If even that is cut off, the
+  reservation stays, and the cron counts it as spent. Both routes may run for 60 seconds, also set there.
+- **What is kept in `ai_requests`:** every request that got past the limits. Anyone can send as many of the others
+  as they like, and must not fill the table. So one that the bot check or a limit turned away only gets a
+  line in the log, and recorded and cached answers get a row up to 60 times an hour for one visitor and
+  5,000 times a day for everyone. Past that, /stats counts too few of them.
+- **Explain runs the query before the guards,** since its cache key contains the facts. That costs no more than
+  `/api/query`, which is open to everyone.
+- **`meta`** describes the answer, also when it was recorded or cached: the tokens and the cost are what it took
+  when it was made. `ai_requests` counts them once, for the live call.
 
 ## Consequences
 

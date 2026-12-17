@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { DatasetParam, readParams } from './params';
+import { DatasetParam, MAX_BODY, readBody, readParams } from './params';
 
 const Schema = z.object({ ds: DatasetParam, n: z.string().max(3).default('0') });
 const read = (search: string) =>
@@ -29,5 +29,64 @@ describe('readParams', () => {
       ['invalid_request', 'n'],
     ]);
     expect(result.problems.every((p) => p.message.length > 0)).toBe(true);
+  });
+});
+
+describe('readBody', () => {
+  const readText = (body: string) =>
+    readBody(new Request('https://lupa.example/api/x', { method: 'POST', body }), Schema);
+
+  it('reads the fields the schema names, and fills in defaults', async () => {
+    const result = await readText('{"ds":"co","more":1}');
+    expect(result).toEqual({ ok: true, body: { ds: 'co', n: '0' } });
+  });
+
+  it('reports every bad field by name', async () => {
+    const result = await readText('{"n":"12345"}');
+    if (result.ok) throw new Error('accepted');
+    expect(result.problems.map((p) => [p.code, p.path])).toEqual([
+      ['invalid_request', 'ds'],
+      ['invalid_request', 'n'],
+    ]);
+  });
+
+  it.each([
+    ['', 'The body is not JSON.'],
+    ['{"ds":', 'The body is not JSON.'],
+    [`"${'x'.repeat(MAX_BODY - 1)}"`, 'The body is over the size limit.'],
+  ])('refuses a body that it can not read (%#)', async (body, message) => {
+    expect(await readText(body)).toEqual({
+      ok: false,
+      problems: [{ code: 'invalid_request', path: '', message }],
+    });
+  });
+
+  it('stops reading at the size limit', async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        if (sent > 100) controller.close();
+        else controller.enqueue(new Uint8Array(MAX_BODY / 2).fill(120));
+      },
+    });
+    const request = new Request('https://lupa.example/api/x', {
+      method: 'POST',
+      body: endless,
+      duplex: 'half',
+    } as RequestInit);
+    expect(await readBody(request, Schema)).toMatchObject({
+      problems: [{ message: 'The body is over the size limit.' }],
+    });
+    expect(sent).toBeLessThan(10);
+  });
+
+  it('refuses what is not an object, up to the size limit', async () => {
+    for (const body of ['null', '[]', `"${'x'.repeat(MAX_BODY - 2)}"`]) {
+      const result = await readText(body);
+      if (result.ok) throw new Error('accepted');
+      expect(result.problems).toMatchObject([{ path: '' }]);
+      expect(result.problems[0]?.message).not.toMatch(/^The body/);
+    }
   });
 });

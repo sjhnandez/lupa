@@ -21,7 +21,7 @@ import { createAppDatabase, startPostgres, type TestDatabase } from '../../test/
 
 import { cachedOutcome, cacheOutcome } from './ai-cache';
 import { logAiRequest } from './ai-log';
-import { checkRateLimit } from './rate-limit';
+import { checkRateLimit, FREE_ROWS, mayKeepRow } from './rate-limit';
 
 /** The guards of the AI routes on a real Postgres, where what matters is many requests at once. */
 
@@ -259,6 +259,19 @@ describe('the limits', () => {
     expect(await countRequest(db, counters.slice(0, 2))).toEqual([]);
     expect(await countRequest(db, counters)).toEqual(counters.slice(0, 2));
     expect(await counts()).toEqual({ 'a d:20261217': 1, 'b d:20261217': 1 });
+  });
+
+  it('leave room for only so many rows of free answers a day, whoever asks', async () => {
+    const from = (ip: string) =>
+      new Request('https://lupa.example', { headers: { 'x-forwarded-for': ip } });
+    const everyone = { key: 'row:everyone', bucket: 'd:20261217' };
+    await db.insert(rateLimits).values({ ...everyone, count: FREE_ROWS.day - 5 });
+    const kept = await atOnce((i) => mayKeepRow(db, from(`192.0.2.${String(i)}`), NOW));
+    expect(kept.filter(Boolean)).toHaveLength(5);
+    expect((await counts())['row:everyone d:20261217']).toBe(FREE_ROWS.day);
+    // The rest left no counter behind either, and questions are counted apart.
+    expect(await db.$count(rateLimits)).toBe(1 + 5);
+    expect(await checkRateLimit(db, 'ask', 'abc', NOW)).toBeNull();
   });
 
   it('use buckets that retention deletes after two days', async () => {
