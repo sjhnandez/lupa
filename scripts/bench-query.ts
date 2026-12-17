@@ -6,13 +6,17 @@
  *   pnpm build && pnpm start      # in another terminal
  *   pnpm bench:query
  *
- * Requests go one at a time. The first round warms the server up and doesn't count.
+ * Requests go one at a time. The first round warms the server up and doesn't count. It prints
+ * the machine's load before and after, and warns when something else was using it: vet the
+ * numbers with `/measure` before a pull request claims them.
  */
+import { availableParallelism, loadavg } from 'node:os';
+
 import { encodeSpec } from '../src/core/encode.ts';
 import type { Filters, QuerySpec, View } from '../src/core/spec.ts';
 import { DATASET_IDS } from '../src/data/catalog/index.ts';
 
-import { summarize, timingTable } from './bench-lib.ts';
+import { isBusy, loadLine, summarize, timingTable, type Load } from './bench-lib.ts';
 
 const BUDGET_MS = 300;
 const [base = 'http://localhost:3100', roundsArg = '40'] = process.argv.slice(2);
@@ -51,6 +55,10 @@ const requests = DATASET_IDS.flatMap((ds) =>
   ),
 );
 
+const load = (): Load => ({ average: loadavg()[0] ?? 0, cores: availableParallelism() });
+const before = load();
+console.log(loadLine('before', before));
+
 const times = new Map<string, number[]>();
 for (let round = 0; round <= rounds; round += 1) {
   for (const { kind, url } of requests) {
@@ -63,8 +71,13 @@ for (let round = 0; round <= rounds; round += 1) {
   }
 }
 
+const after = load();
 const timings = [...times].map(([kind, list]) => summarize(kind, list));
 console.log(timingTable(timings));
+console.log(loadLine('after', after));
+if (isBusy(before) || isBusy(after)) {
+  console.warn('⚠ Find what else is running (`top`), then measure again on a quiet machine.');
+}
 const slow = timings.filter((t) => t.p95 > BUDGET_MS);
 if (slow.length > 0) {
   console.error(`✗ Over ${BUDGET_MS} ms at p95: ${slow.map((t) => t.kind).join(', ')}.`);

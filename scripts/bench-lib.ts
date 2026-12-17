@@ -20,6 +20,23 @@ export function summarize(kind: string, times: readonly number[]): Timing {
   };
 }
 
+/** The machine's one-minute load average and how many cores it has (`os.loadavg`, `nproc`). */
+export type Load = { average: number; cores: number };
+
+/**
+ * Whether something else is using the machine: a one-minute load average above half its cores.
+ * This server is shared, and a timing taken while a build or a test suite runs is noise.
+ */
+export function isBusy({ average, cores }: Load): boolean {
+  return average > cores / 2;
+}
+
+/** One line for the output, so that the numbers carry what the machine was doing. */
+export function loadLine(when: string, load: Load): string {
+  const line = `Load average ${load.average.toFixed(2)} on ${String(load.cores)} cores ${when}.`;
+  return isBusy(load) ? `${line} ⚠ The machine is busy: these timings may be noise.` : line;
+}
+
 /** A Markdown table, ready for the pull request. */
 export function timingTable(timings: readonly Timing[]): string {
   const ms = (value: number) => value.toFixed(1);
