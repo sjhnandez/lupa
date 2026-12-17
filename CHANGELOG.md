@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/sjhnandez/lupa/compare/v0.15.0...v0.16.0) (2026-12-17)
+
+
+### Features
+
+* **api:** ask the AI and explain a view, behind the guards (M3.3) ([#98](https://github.com/sjhnandez/lupa/issues/98)) ([0dc6f3a](https://github.com/sjhnandez/lupa/commit/0dc6f3ab933d3c07dca9fa0f3d115e19f0a69d46))
+
 ## [0.15.0](https://github.com/sjhnandez/lupa/compare/v0.14.0...v0.15.0) (2026-12-17)
 
 
