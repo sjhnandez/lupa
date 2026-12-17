@@ -84,7 +84,8 @@ If the missing days can't be added within 4 seconds, the answer comes from the d
 
 ## Asking a question (M3)
 
-This is the plan for `/api/ask`. Only `findMerchants`, `/api/query` and the checks on a query exist today.
+This is the plan for `/api/ask`. The guards, `findMerchants`, `/api/query` and the checks on a query exist
+today; the route that joins them comes next.
 
 ```mermaid
 sequenceDiagram
@@ -114,21 +115,33 @@ sequenceDiagram
   U->>R: GET /api/query
 ```
 
+**The guards run from the cheapest to the dearest,** and the first that has an answer or a reason to refuse
+ends the request ([ADR 0008](adr/0008-abuse-and-cost-controls.md)):
+
+| Guard                                                 | Where                                          | Refuses with                  |
+| ----------------------------------------------------- | ---------------------------------------------- | ----------------------------- |
+| Kill switch                                           | [`ai-config.ts`](../src/server/ai-config.ts)   | 503 `ai_disabled`             |
+| Recorded example                                      | [`examples.ts`](../src/server/examples.ts)     | –                             |
+| 24-hour cache                                         | [`ai-cache.ts`](../src/server/ai-cache.ts)     | –                             |
+| Bot check                                             | [`turnstile.ts`](../src/server/turnstile.ts)   | 403 `bot_check_failed`        |
+| 10 questions an hour and 30 a day, 400 among everyone | [`rate-limit.ts`](../src/server/rate-limit.ts) | 429, with the seconds to wait |
+| Budget: USD 0.50 a day and 5 a month                  | [`ai-budget.ts`](../src/db/ai-budget.ts)       | 503 `budget_exhausted`        |
+
 What a question means is defined in the [interpretation rules](interpretation-rules.md), which the AI
 module follows and the evals grade.
 
 ## Where the code lives
 
-| Folder                                                  | What it holds                                                                                              |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [`src/core/`](../src/core/query.ts)                     | The QuerySpec, periods, the SQL compiler, the in-memory engine, results, facts and formatting              |
-| [`src/data/`](../src/data/materialize.ts)               | The catalog, the generator, and adding days to Postgres ([data.md](data.md))                               |
-| [`src/db/`](../src/db/run-query.ts)                     | The schema, migrations, connections, the query runner and merchant search                                  |
-| [`src/server/`](../src/server/answer-query.ts)          | What the routes share: answering a query, reading parameters, error answers, the clock. M3 adds the guards |
-| [`src/app/api/`](../src/app/api/query/route.ts)         | The routes: `query`, `merchants`, `health`, `cron/daily`                                                   |
-| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx) | The pages, in `/en` and `/es`                                                                              |
-| [`src/ai-contract/`](../src/ai-contract/types.ts)       | The types between the app and the AI module, and a stand-in for tests                                      |
-| [`src/ai/`](../src/ai/index.ts)                         | The AI module, written by the maintainer by hand                                                           |
+| Folder                                                  | What it holds                                                                                                           |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [`src/core/`](../src/core/query.ts)                     | The QuerySpec, periods, the SQL compiler, the in-memory engine, results, facts and formatting                           |
+| [`src/data/`](../src/data/materialize.ts)               | The catalog, the generator, and adding days to Postgres ([data.md](data.md))                                            |
+| [`src/db/`](../src/db/run-query.ts)                     | The schema, migrations, connections, the query runner and merchant search                                               |
+| [`src/server/`](../src/server/answer-query.ts)          | What the routes share: answering a query, reading parameters, error answers, the clock, and the guards of the AI routes |
+| [`src/app/api/`](../src/app/api/query/route.ts)         | The routes: `query`, `merchants`, `health`, `cron/daily`                                                                |
+| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx) | The pages, in `/en` and `/es`                                                                                           |
+| [`src/ai-contract/`](../src/ai-contract/types.ts)       | The types between the app and the AI module, and a stand-in for tests                                                   |
+| [`src/ai/`](../src/ai/index.ts)                         | The AI module, written by the maintainer by hand                                                                        |
 
 **`src/core/` does no I/O.** It reads no clock, network or database: the date and the rows are passed in.
 Its one tie to the database is that the compiler imports the table definitions, to name the columns.
@@ -154,4 +167,5 @@ Its one tie to the database is that the compiler imports the table definitions, 
   second.
 - **Locally and in CI,** Postgres runs in Docker and the AI is a stand-in, so no key is needed.
 
-`/api/health` says whether the database answers and whether the AI is configured.
+`/api/health` says whether the database answers, whether the AI is configured and switched on, and whether
+its budget has room for another question.

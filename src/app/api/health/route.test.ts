@@ -13,6 +13,7 @@ describe('GET /api/health without a database', () => {
     vi.stubEnv('VERCEL', undefined);
     vi.stubEnv('DATABASE_URL', 'postgres://someone:a-password@127.0.0.1:1/lupa');
     vi.stubEnv('AI_IMPL', 'fake');
+    vi.stubEnv('AI_ENABLED', undefined);
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const response = await GET();
@@ -21,8 +22,8 @@ describe('GET /api/health without a database', () => {
     expect(await response.json()).toEqual({
       status: 'down',
       database: 'unreachable',
-      ai: { implementation: 'fake', configured: true },
-      budget: 'not_tracked',
+      ai: { implementation: 'fake', configured: true, enabled: false },
+      budget: 'unknown',
     });
     expect(log).toHaveBeenCalledOnce();
     expect(log.mock.calls[0]?.[0]).toMatch(/^api\/health: .*ECONNREFUSED/);

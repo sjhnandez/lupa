@@ -30,6 +30,10 @@ describe('normalizeQuestion', () => {
     ['Purchases over 50€', 'purchases over 50€'],
     ['¿Cuánto pago en Disney+?', 'cuanto pago en disney+'],
     ['#slow Coffee', '#slow coffee'],
+    ['How much did I spend on 🍕?', 'how much did i spend on 🍕'],
+    ['☕', '☕'],
+    ['🍺🍺 this month!', '🍺🍺 this month'],
+    ['... #slow', '#slow'],
     ['¿?', ''],
   ])('makes %j into %j', (question, key) => {
     expect(normalizeQuestion(question)).toBe(key);

@@ -5,6 +5,38 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-17 · M3.2 · A command whose real mode could never work
+
+- **What was wrong:** `pnpm examples:record --real` loaded the AI module with `import()` after Vite's runner
+  had closed, so it would have stopped before the first question. The dry run on the fake worked, and it was
+  the only mode anyone had tried: the real one is the maintainer's to run.
+- **How it was caught:** `/code-review`, which copied the pattern into two small files and ran them.
+- **Fix:** the module is imported at the top. What only the real mode does (choosing the module, writing the
+  file) is now in functions with tests, and one test loads the script through Vite as the command does.
+- **Lesson:** a dry run proves only the steps it shares with the real one. Test the others apart,
+  above all when someone else will be the first to run them.
+
+### 2026-12-17 · M3.2, part of it from M3.1 · "How much on 🍕?" got the answer about ☕
+
+- **What was wrong:** the cache key dropped everything at the ends of a question that wasn't a letter, a
+  digit or a short list of signs. An emoji went too, so two questions that differ only in one shared an
+  answer for a day. The list of signs had already been extended once, for "50€" and "Disney+".
+- **How it was caught:** `/code-review`.
+- **Fix:** only punctuation and spaces are dropped, so whatever nobody thought of stays.
+- **Lesson:** when a key leaves things out, list what is safe to leave out, not what to keep.
+
+### 2026-12-17 · M3.2 · Money counted twice if the cron ran twice
+
+- **What was wrong:** closing a past day of the AI budget read what was still reserved, and moved it in a
+  later transaction. Two runs at once would both have moved it. Reserving and settling were tested with 20
+  requests at once, but this wasn't.
+- **How it was caught:** `/code-review`.
+- **Fix:** the amount is read again under the lock. The first test ran the cron 20 times at once and passed on
+  the old code too, because the runs never overlapped. The one that stayed holds the row until two runs wait
+  for it, and fails on the old code.
+- **Lesson:** "many at once" is no test if they finish one after another. Make them meet, and run the test
+  on the code it is meant to catch before believing it.
+
 ### 2026-12-16 · M0, found in M2.5 · Screenshots that let a line of text change
 
 - **What was wrong:** a picture could differ in 0.1% of its pixels and still pass. That sounds strict, but a

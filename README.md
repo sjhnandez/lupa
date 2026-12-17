@@ -91,6 +91,7 @@ Then http://localhost:3100/api/merchants?ds=us&q=starbux finds Starbucks.
 | `pnpm test:visual`      | Screenshot tests inside the official Playwright image              |
 | `pnpm lighthouse`       | Lighthouse CI on the production build                              |
 | `pnpm mutation`         | Mutation testing of the core logic (StrykerJS)                     |
+| `pnpm examples:record`  | Tries the 48 example questions on the stand-in AI                  |
 | `pnpm bench:query`      | Times `/api/query` against a local production server               |
 
 ## Security, privacy and accessibility

@@ -69,7 +69,13 @@ describe('aiStatus', () => {
     ['the real one without a key', { AI_IMPL: 'real' }, 'real', false],
     ['nothing at all', {}, 'real', false],
   ])('reads %s', (_, env, implementation, configured) => {
-    expect(aiStatus(registeredAi(env, createReal()), env)).toEqual({ implementation, configured });
+    const status = aiStatus(registeredAi(env, createReal()), env);
+    expect(status).toEqual({ implementation, configured, enabled: false });
+  });
+
+  it('says whether the kill switch lets it answer', () => {
+    const env = { AI_IMPL: 'fake', AI_ENABLED: 'true' };
+    expect(aiStatus(registeredAi(env), env).enabled).toBe(true);
   });
 
   it('never repeats the key', () => {
