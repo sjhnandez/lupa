@@ -1,6 +1,6 @@
 import { daysBetween } from './dates.ts';
 import type { FactKind, Facts } from './facts.ts';
-import type { Locale } from './format.ts';
+import { parseLocaleNumber, type Locale } from './format.ts';
 
 /**
  * The numbers backstop (plan 7.8): every number in Explain's text must be one of the facts.
@@ -36,18 +36,6 @@ export type NumberCheck = {
 };
 
 // Reading digits.
-
-/** "1,234.50" or "1.234,50" as a number, or null if the separators aren't the locale's. */
-export function parseLocaleNumber(digits: string, decimalComma: boolean): number | null {
-  const [group, decimal] = decimalComma ? ['.', ','] : [',', '.'];
-  const [whole = '', fraction, ...rest] = digits.split(decimal);
-  const groups = whole.split(group);
-  const grouped =
-    groups.length === 1 ||
-    (/^\d{1,3}$/.test(groups[0] ?? '') && groups.slice(1).every((g) => /^\d{3}$/.test(g)));
-  if (rest.length > 0 || !grouped || fraction?.includes(group)) return null;
-  return Number(`${groups.join('')}${fraction === undefined ? '' : `.${fraction}`}`);
-}
 
 const MULTIPLIERS: Record<string, number> = {
   k: 1e3,

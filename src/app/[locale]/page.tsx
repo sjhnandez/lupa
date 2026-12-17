@@ -14,6 +14,7 @@ import { resolveLocale } from '@/i18n/locale';
 import { pageMetadata } from '@/i18n/metadata';
 import { answerQuery } from '@/server/answer-query';
 import { appClock } from '@/server/clock';
+import { explorerCatalog } from '@/server/explorer-catalog';
 import { readExplorerUrl } from '@/server/explorer-url';
 import { reasonFor } from '@/server/reason';
 import { within } from '@/server/within';
@@ -49,14 +50,20 @@ export default async function ExplorerPage({ searchParams }: PageProps<'/[locale
   }
 
   const { datasetId } = url;
-  const opening = defaultSpec(localDate(CATALOGS[datasetId].dataset.timeZone, appClock()()));
+  const today = localDate(CATALOGS[datasetId].dataset.timeZone, appClock()());
+  const opening = defaultSpec(today);
   const initial = await firstAnswer({ datasetId, spec: url.spec ?? opening, locale });
 
   const t = await getTranslations({ locale, namespace: 'Explorer' });
   return (
     <>
       <PageIntro title={t('title')} intro={t('intro')} />
-      <Explorer defaultSpec={opening} initial={initial} />
+      <Explorer
+        defaultSpec={opening}
+        initial={initial}
+        today={today}
+        catalog={explorerCatalog(datasetId, locale)}
+      />
     </>
   );
 }

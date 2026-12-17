@@ -30,6 +30,9 @@ window.matchMedia = (query: string): MediaQueryList => {
   return list as unknown as MediaQueryList;
 };
 
+// jsdom has no layout, so it has nothing to scroll either.
+Element.prototype.scrollIntoView = () => undefined;
+
 declare global {
   interface Window {
     __setSystemDark: (dark: boolean) => void;

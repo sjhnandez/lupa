@@ -36,6 +36,11 @@ export function queryAnswer(
   return {
     result: answer(datasetId, today, locale, spec).result,
     interpretation: describeSpec(spec, locale, describeDataset(datasetId)),
+    merchantNames: Object.fromEntries(
+      [...(spec.filters.merchants?.include ?? []), ...(spec.filters.merchants?.exclude ?? [])].map(
+        (id) => [id, describeDataset(datasetId).merchantName(id) ?? id],
+      ),
+    ),
     sql: { text: '', params: [] },
     upToDate: true,
   };

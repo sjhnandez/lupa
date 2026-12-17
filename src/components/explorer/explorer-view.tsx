@@ -2,19 +2,21 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { useQueryStates } from 'nuqs';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import { encodeSpec } from '@/core/encode';
-import type { Period, QuerySpec } from '@/core/spec';
+import type { PeriodContext } from '@/core/period';
+import type { QuerySpec } from '@/core/spec';
 import { datasetFrom, DATASETS } from '@/data/catalog/datasets';
 import type { QueryAnswer } from '@/server/answer-query';
+import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
 import { AnswerSummary } from './answer-summary';
 import { answerKey, fetchAnswer, type AnswerRequest } from './fetch-answer';
-import { PeriodSelect } from './period-select';
+import { FilterBar } from './filter-bar';
 import { useTotals } from './totals';
-import { urlParsers } from './url-state';
+import { useUrlState } from './use-url-state';
+import { VIEW_PANEL_ID, ViewBar, viewTabId } from './view-bar';
 
 /** As long as the CDN keeps an answer (plan 7.7). */
 const FRESH_MS = 60_000;
@@ -30,6 +32,9 @@ export type ExplorerProps = {
   defaultSpec: QuerySpec;
   /** What the server already answered. Null if it couldn't: the browser then asks again. */
   initial: { request: AnswerRequest; answer: QueryAnswer; answeredAt: number } | null;
+  /** The dataset's local date, and the names its filters offer. */
+  today: string;
+  catalog: ExplorerCatalog;
 };
 
 const sameKey = (a: AnswerRequest, b: AnswerRequest) =>
@@ -40,10 +45,10 @@ const sameKey = (a: AnswerRequest, b: AnswerRequest) =>
  * browser's history, so Back returns to the view before. While an answer loads, the previous one
  * stays in place at 60% opacity.
  */
-export function ExplorerView({ defaultSpec, initial }: ExplorerProps) {
+export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerProps) {
   const t = useTranslations('Explorer');
   const locale = useLocale();
-  const [url, setUrl] = useQueryStates(urlParsers);
+  const [url, setUrl] = useUrlState();
   const changedAt = useRef(0);
 
   const datasetId = datasetFrom(url.ds, locale);
@@ -64,13 +69,19 @@ export function ExplorerView({ defaultSpec, initial }: ExplorerProps) {
 
   const totals = useTotals(data, dataset);
 
-  const setPeriod = (period: Period) => {
-    const next: QuerySpec = { ...spec, filters: { ...spec.filters, period } };
+  const ctx: PeriodContext = { today, weekStart: dataset.weekStart };
+  const labels = data && !isPlaceholderData ? data.interpretation.labels : null;
+
+  // Names of merchants chosen in the search, until an answer brings them.
+  const [chosenNames, setChosenNames] = useState<Record<string, string>>({});
+  const merchantNames = { ...chosenNames, ...data?.merchantNames };
+
+  const setSpec = (next: QuerySpec) => {
     const isDefault = encodeSpec(next) === encodeSpec(defaultSpec);
     const now = Date.now();
     const settled = now - changedAt.current >= SETTLE_MS;
     changedAt.current = now;
-    void setUrl({ s: isDefault ? null : next }, { history: settled ? 'push' : 'replace' });
+    setUrl(isDefault ? null : next, settled ? 'push' : 'replace');
   };
 
   const section = useRef<HTMLElement>(null);
@@ -82,10 +93,24 @@ export function ExplorerView({ defaultSpec, initial }: ExplorerProps) {
 
   return (
     <div className="mt-8">
-      <PeriodSelect
-        period={spec.filters.period}
-        label={data && !isPlaceholderData ? data.interpretation.labels.period : t('period.another')}
-        onChange={setPeriod}
+      <FilterBar
+        spec={spec}
+        onChange={setSpec}
+        dataset={dataset}
+        catalog={catalog}
+        ctx={ctx}
+        labels={labels}
+        merchantNames={merchantNames}
+        onMerchantNames={(names) => {
+          setChosenNames((known) => ({ ...known, ...names }));
+        }}
+      />
+      <ViewBar
+        spec={spec}
+        onChange={setSpec}
+        ctx={ctx}
+        parents={new Set(catalog.categories.filter((c) => c.parentId === null).map((c) => c.id))}
+        comparedWith={labels?.view ?? null}
       />
       <section
         ref={section}
@@ -94,26 +119,28 @@ export function ExplorerView({ defaultSpec, initial }: ExplorerProps) {
         aria-busy={isFetching}
         className="mt-6"
       >
-        {isLoadingError ? (
-          <div role="alert">
-            <p>{t('error')}</p>
-            <button
-              type="button"
-              onClick={retry}
-              className="mt-3 min-h-10 rounded-md border border-control bg-card px-4 font-medium text-ink hover:underline"
+        <div id={VIEW_PANEL_ID} role="tabpanel" aria-labelledby={viewTabId(spec.view.kind)}>
+          {isLoadingError ? (
+            <div role="alert">
+              <p>{t('error')}</p>
+              <button
+                type="button"
+                onClick={retry}
+                className="mt-3 min-h-10 rounded-md border border-control bg-card px-4 font-medium text-ink hover:underline"
+              >
+                {t('retry')}
+              </button>
+            </div>
+          ) : data ? (
+            <div
+              className={`transition-opacity duration-150 ${isPlaceholderData ? 'opacity-60' : ''}`}
             >
-              {t('retry')}
-            </button>
-          </div>
-        ) : data ? (
-          <div
-            className={`transition-opacity duration-150 ${isPlaceholderData ? 'opacity-60' : ''}`}
-          >
-            <AnswerSummary answer={data} dataset={dataset} />
-          </div>
-        ) : (
-          <p>{t('loading')}</p>
-        )}
+              <AnswerSummary answer={data} dataset={dataset} />
+            </div>
+          ) : (
+            <p>{t('loading')}</p>
+          )}
+        </div>
       </section>
       {/* Screen readers announce this when it changes, not when the page opens. */}
       <p role="status" className="sr-only">

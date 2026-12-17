@@ -104,7 +104,7 @@ src/server/            answer-query, explorer-url, respond, reason, params, cloc
 src/ai-contract/       the AI contract: types, errors, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,
-                       Accessibility), explorer/ (url-state, explorer-view); ui/, ask/, charts/ later
+                       Accessibility), explorer/ (filters, view tabs, results); ask/, charts/ later
 src/i18n/              routing, request config, navigation, locale and metadata helpers
 src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
 messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)

@@ -105,6 +105,18 @@ export function formatCompactMoney(minor: number, locale: Locale, dataset: Forma
     .replace(/k$/, 'K');
 }
 
+/** "1,234.50" or "1.234,50" as a number, or null if the separators aren't the locale's. */
+export function parseLocaleNumber(digits: string, decimalComma: boolean): number | null {
+  const [group, decimal] = decimalComma ? ['.', ','] : [',', '.'];
+  const [whole = '', fraction, ...rest] = digits.split(decimal);
+  const groups = whole.split(group);
+  const grouped =
+    groups.length === 1 ||
+    (/^\d{1,3}$/.test(groups[0] ?? '') && groups.slice(1).every((g) => /^\d{3}$/.test(g)));
+  if (rest.length > 0 || !grouped || fraction?.includes(group)) return null;
+  return Number(`${groups.join('')}${fraction === undefined ? '' : `.${fraction}`}`);
+}
+
 // Counts and percentages.
 
 export function formatCount(

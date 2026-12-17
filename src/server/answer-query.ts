@@ -1,5 +1,10 @@
 import { compile, compileStats } from '@/core/compile';
-import { describeSpec, type Locale, type SpecDescription } from '@/core/describe';
+import {
+  describeSpec,
+  type DescribeDataset,
+  type Locale,
+  type SpecDescription,
+} from '@/core/describe';
 import { buildResult, type QueryResult } from '@/core/result';
 import type { QuerySpec } from '@/core/spec';
 import { CATALOGS, describeDataset, queryContext, type DatasetId } from '@/data/catalog';
@@ -14,6 +19,8 @@ export type QueryAnswer = {
   result: QueryResult;
   /** The spec in words, and the label of each control, written by code (plan 4.5). */
   interpretation: SpecDescription;
+  /** The names of the merchants in the spec, by id: the browser only has those it has searched for. */
+  merchantNames: Record<string, string>;
   /** The statement behind the view, for "How this was answered". The tiles have one of their own. */
   sql: { text: string; params: unknown[] };
   /** False when missing days couldn't be added in time, so the latest ones may not be counted. */
@@ -48,6 +55,15 @@ async function bringUpToDate(db: PooledDb, datasetId: DatasetId, clock: Clock): 
   }
 }
 
+/** The names of the merchants a spec includes or excludes. */
+export function merchantNames(
+  { filters: { merchants } }: QuerySpec,
+  dataset: Pick<DescribeDataset, 'merchantName'>,
+): Record<string, string> {
+  const ids = [...(merchants?.include ?? []), ...(merchants?.exclude ?? [])];
+  return Object.fromEntries(ids.map((id) => [id, dataset.merchantName(id) ?? id]));
+}
+
 /**
  * Answers a validated spec from the database (plan 7.1): brings the window up to date, runs the
  * view and the stat tiles side by side as `lupa_reader`, and names the result. /api/query uses it,
@@ -71,6 +87,7 @@ export async function answerQuery(
   return {
     result: buildResult(spec, result, stats, locale, dataset),
     interpretation: describeSpec(spec, locale, dataset),
+    merchantNames: merchantNames(spec, dataset),
     sql: { text: view.sql, params: view.params },
     upToDate,
   };

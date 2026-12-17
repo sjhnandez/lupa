@@ -5,6 +5,28 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M2.3 · Clearing the filters broke the comparison
+
+- **What was wrong:** "Clear filters" removed the period in every view. A comparison needs one, so it
+  went on to compare a year and a half with one month, and its "Compare with" menu no longer did
+  anything. "All dates" did the same.
+- **How it was caught:** `/code-review`. A property test already checked that every change gives a valid
+  spec, and this one is valid. It just means nothing.
+- **Fix:** without a period, a comparison goes back to this month, and it no longer offers all dates.
+- **Lesson:** valid isn't the same as sensible. For each control, ask what it does in every view, not
+  only in the one it was built for.
+
+### 2026-12-16 · M2.2, found in M2.3 · A library that held back the URL
+
+- **What was wrong:** nuqs was added because the plan names it, with its size measured but not its
+  behaviour. It delays writes to the URL, up to 320 ms in Safari, so a link followed at once lost the
+  last change.
+- **How it was caught:** an end-to-end test failed now and then in WebKit. It had passed in CI before
+  the merge. Run 30 times in Playwright's image, it failed 5.
+- **Fix:** a 40-line hook on Next.js's own history support, which also frees 5.9 KB.
+- **Lesson:** a test that fails now and then is a finding. Repeat it until it shows the cause, before
+  blaming the runner or making it wait.
+
 ### 2026-12-16 · M1.9 · A test of the rules that compared the document with itself
 
 - **What was wrong:** the test for the interpretation rules checks that each period covers the dates

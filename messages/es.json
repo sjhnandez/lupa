@@ -37,7 +37,7 @@
   },
   "Explorer": {
     "title": "Explora tus gastos",
-    "intro": "Mira cuánto gastaste en cualquier período. Vienen en camino más filtros, gráficos y preguntas en español o en inglés.",
+    "intro": "Filtra tus movimientos y míralos de distintas maneras. Vienen en camino los gráficos y las preguntas en español o en inglés.",
     "results": "Resultados",
     "loading": "Cargando…",
     "error": "No se pudieron cargar los resultados.",
@@ -51,7 +51,13 @@
       "last90Days": "Últimos 90 días",
       "thisYear": "Este año",
       "last12Months": "Últimos 12 meses",
-      "another": "Otro período"
+      "another": "Otro período",
+      "all": "Todas las fechas",
+      "custom": "Elegir las fechas",
+      "from": "Desde",
+      "to": "Hasta",
+      "wrongRange": "Elige fechas entre el {first} y el {last}, primero la más antigua.",
+      "apply": "Aplicar"
     },
     "summary": {
       "out": "Dinero que salió",
@@ -66,6 +72,110 @@
       "count": "Movimientos",
       "share": "Parte",
       "other": "{label} ({groups})"
+    },
+    "filters": {
+      "title": "Filtros",
+      "button": "Filtros ({count})",
+      "clear": "Quitar filtros",
+      "loading": "Cargando…",
+      "failed": "Este filtro no se pudo cargar. Puede que Lupa se haya actualizado.",
+      "reload": "Recargar la página",
+      "category": "Categoría",
+      "anyCategory": "Todas",
+      "searchCategories": "Buscar categorías",
+      "partly": "(en parte)",
+      "merchant": "Comercio",
+      "anyMerchant": "Todos",
+      "oneMerchant": "Un comercio",
+      "searchMerchants": "Buscar comercios",
+      "typeMerchant": "Escribe un nombre, como Éxito.",
+      "chosen": "Elegidos",
+      "found": "Encontrados",
+      "similar": "Nombres parecidos",
+      "nothing": "Nada coincide.",
+      "searchFailed": "La búsqueda no funcionó. Intenta de nuevo.",
+      "tooMany": "Puedes elegir hasta {count} comercios.",
+      "options": "{count, plural, one {# opción} other {# opciones}}",
+      "account": "Cuenta",
+      "anyAccount": "Todas",
+      "amount": "Monto",
+      "anyAmount": "Cualquiera",
+      "amountFrom": "{min} o más",
+      "amountTo": "{max} o menos",
+      "amountBetween": "{min} a {max}",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "amountHint": "En {currency}. Deja uno vacío para no poner límite.",
+      "wrongNumber": "Escribe los montos como números, por ejemplo {example}.",
+      "wrongOrder": "El mínimo no puede ser mayor que el máximo.",
+      "apply": "Aplicar",
+      "direction": "Dirección",
+      "both": "Entradas y salidas",
+      "out": "Salidas",
+      "in": "Entradas",
+      "show": "Ver resultados",
+      "searching": "Buscando…"
+    },
+    "conditions": {
+      "title": "Más filtros",
+      "remove": "Quitar: {name}",
+      "except": "Sin {name}",
+      "kinds": "Tipo de movimiento",
+      "weekdays": "Días de la semana",
+      "text": "Contiene “{text}”",
+      "transfers": "Con transferencias entre cuentas"
+    },
+    "view": {
+      "label": "Vista",
+      "list": "Movimientos",
+      "total": "Total",
+      "breakdown": "Desglose",
+      "trend": "Tendencia",
+      "compare": "Comparación"
+    },
+    "controls": {
+      "metric": {
+        "label": "Mostrar",
+        "sum": "Monto total",
+        "count": "Número de movimientos",
+        "avg": "Monto promedio",
+        "max": "Monto más alto"
+      },
+      "sort": {
+        "label": "Orden",
+        "newest": "Más recientes primero",
+        "oldest": "Más antiguos primero",
+        "largest": "Mayores primero",
+        "smallest": "Menores primero",
+        "merchant": "Comercio, de la A a la Z",
+        "merchantDesc": "Comercio, de la Z a la A",
+        "name": "Por nombre",
+        "week": "Por día"
+      },
+      "by": {
+        "label": "Agrupar por",
+        "none": "Nada",
+        "parent_category": "Categoría",
+        "category": "Subcategoría",
+        "merchant": "Comercio",
+        "account": "Cuenta",
+        "weekday": "Día de la semana"
+      },
+      "bucket": {
+        "label": "Cada",
+        "day": "Día",
+        "week": "Semana",
+        "month": "Mes"
+      },
+      "with": {
+        "label": "Comparar con",
+        "before": "El período anterior",
+        "yearBefore": "Un año antes",
+        "another": "Otro período"
+      },
+      "limit": "Cuántos",
+      "top": "Los primeros {count}",
+      "all": "Todos"
     }
   },
   "Evals": {
@@ -79,7 +189,7 @@
   "About": {
     "title": "Cómo funciona",
     "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento.",
-    "status": "Lupa todavía está en construcción. Por ahora solo puedes elegir el período. Los demás filtros, la casilla para preguntar y los resúmenes aún no están.",
+    "status": "Lupa todavía está en construcción. Los filtros ya funcionan. Los gráficos, la casilla para preguntar y los resúmenes aún no están.",
     "steps": {
       "title": "De la pregunta a la respuesta",
       "ask": "Preguntas en español o en inglés, o usas los filtros.",
@@ -137,7 +247,7 @@
       "title": "Limitaciones conocidas",
       "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
       "audit": "Ninguna persona experta e independiente la ha revisado.",
-      "unfinished": "La mayoría de los filtros, los gráficos y la lista de movimientos aún no están hechos. Esta página hablará de ellos cuando lo estén."
+      "unfinished": "Los gráficos y la lista de movimientos aún no están hechos. Esta página hablará de ellos cuando lo estén."
     },
     "contact": {
       "title": "¿Encontraste un problema?",

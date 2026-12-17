@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Fact, FactKind, Facts } from './facts';
-import { checkNumbers, parseLocaleNumber } from './numbers';
+import { parseLocaleNumber } from './format';
+import { checkNumbers } from './numbers';
 
 const fact = (kind: FactKind, raw: number, formatted: string, rounded = formatted): Fact => ({
   label: 'x',

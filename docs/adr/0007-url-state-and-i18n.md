@@ -11,7 +11,7 @@ languages must always be in sync, with amounts and dates formatted for the datas
 
 ## Decision
 
-- **URL state with nuqs** (from M2): `ds` (dataset), `s` (base64url spec) and `q` (the last
+- **URL state with nuqs** (from M2; replaced in M2.3, see below): `ds` (dataset), `s` (base64url spec) and `q` (the last
   question, shown but never sent to the AI on load). Invalid values fall back to the default view.
 - **TanStack Query** fetches results keyed by dataset and spec hash, with `placeholderData`
   keeping the previous result at 60% opacity while the next loads.
@@ -73,7 +73,7 @@ languages must always be in sync, with amounts and dates formatted for the datas
 
 ### As built (M2.2): the explorer's state
 
-- **Packages:** nuqs 2.10.3 and @tanstack/react-query 5.108.7. Measured on the production build, they add
+- **Packages:** nuqs 2.10.3 (removed in M2.3) and @tanstack/react-query 5.108.7. Measured on the production build, they add
   5.9 and 9.8 KB of gzipped JavaScript.
 - **Zod stays on the server.** The spec's schema would add 31.6 KB, and the budget had 16 left. The
   parsers in `src/components/explorer/url-state.ts` are shared, but for `s` they only decode. The server
@@ -100,6 +100,20 @@ languages must always be in sync, with amounts and dates formatted for the datas
   `next.config.ts` is enough. Tests and Storybook use the ordinary parser on the same files.
 - **Browser tests have their own database.** `scripts/with-test-db.ts` starts a throwaway Postgres with
   the data as of 2026-11-18 for the end-to-end, visual and Lighthouse runs, locally and in CI.
+
+### As built (M2.3): Next.js's own history instead of nuqs
+
+- **nuqs is gone,** one task after it came. `useUrlState` does what the explorer used it for in 40
+  lines, with `history.pushState`, which Next.js's router follows. That frees 5.9 KB for the filters.
+- **It also removes a delay.** nuqs holds back writes to the URL, up to 320 ms in Safari. A link followed
+  within that time lost the last change, which made an end-to-end test fail in WebKit.
+- **Next.js updates its hooks in a transition,** a moment after the URL. `useOptimistic` stands in until
+  then, so a control never shows its old value.
+- **`src/core/spec-values.ts`** holds the spec's fixed values and limits, so that controls can use them
+  without loading Zod. **`src/core/edit-spec.ts`** has every change a control can make. A property test
+  checks that each turns a valid spec into a valid one.
+- **The server sends the names the filters need** with the page: categories and accounts, in the reader's
+  language. Merchants are searched for, and an answer brings the names of those it filters by.
 
 ## Consequences
 
