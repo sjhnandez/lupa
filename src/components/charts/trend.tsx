@@ -115,7 +115,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
       <p aria-hidden="true" className="col-span-2 mb-3 flex items-center gap-2 text-sm text-ink">
         {isLine && last && (
           <>
-            <span className="size-2.5 rounded-full bg-accent forced-colors:bg-[CanvasText]" />
+            <span className="size-2.5 rounded-full bg-accent" />
             {buckets[last.index]?.label}: {format(last.value)}
           </>
         )}
@@ -151,7 +151,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
         {ticks.map((tick) => (
           <div
             key={tick}
-            className={`absolute inset-x-0 border-t ${tick === 0 ? 'border-axis' : 'border-grid'}`}
+            className={`absolute inset-x-0 border-t ${tick === 0 ? 'border-axis' : 'border-grid forced-colors:opacity-40'}`}
             style={{ bottom: `${scale(tick)}%` }}
           />
         ))}
@@ -164,7 +164,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
               style={{ left: `${(index / count) * 100}%`, width: `${100 / count}%` }}
             >
               <div
-                className={`rounded-t-[4px] bg-accent forced-colors:bg-[CanvasText] ${
+                className={`rounded-t-[4px] bg-accent ${
                   shown === index ? 'outline-2 outline-offset-1 outline-ink' : ''
                 }`}
                 style={{
@@ -180,7 +180,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
           aria-hidden="true"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className="absolute inset-0 size-full overflow-visible text-accent forced-colors:text-[CanvasText]"
+          className="absolute inset-0 size-full overflow-visible text-accent"
         >
           {isLine && (
             <>
@@ -196,18 +196,24 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
               />
             </>
           )}
-          {!isLine && average !== null && (
-            <line
-              x1={0}
-              x2={100}
-              y1={100 - y(average)}
-              y2={100 - y(average)}
-              className="stroke-ink-secondary"
-              strokeWidth={1.5}
-              strokeDasharray="6 4"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
+          {!isLine &&
+            average !== null &&
+            // First a wider line in the card's colour, so the dashes show where they cross a column,
+            // which can have their colour.
+            [
+              { className: 'stroke-card', strokeWidth: 4.5 },
+              { className: 'stroke-ink-secondary', strokeWidth: 1.5, strokeDasharray: '6 4' },
+            ].map((stroke) => (
+              <line
+                key={stroke.className}
+                x1={0}
+                x2={100}
+                y1={100 - y(average)}
+                y2={100 - y(average)}
+                vectorEffect="non-scaling-stroke"
+                {...stroke}
+              />
+            ))}
         </svg>
 
         {isLine && shown !== null && (
@@ -281,7 +287,7 @@ function Dot({ left, bottom }: { left: number; bottom: number }) {
   return (
     <div
       aria-hidden="true"
-      className="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent ring-2 ring-card forced-colors:bg-[CanvasText]"
+      className="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent ring-2 ring-card"
       style={{ left: `${left}%`, bottom: `${bottom}%` }}
     />
   );

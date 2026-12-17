@@ -68,6 +68,19 @@ screen-reader-accessible with a table view.
   way to the amount.
 - **An ungrouped comparison leaves out the tile with the number it already shows.**
 
+### As built (M2.5): status, series and forced colours
+
+- **The tokens now have the palette's status colours and two more series,** for the /stats page. The
+  validator's output is in [palette-check.md](../design/palette-check.md), and a test fails when the
+  colours in use are no longer the ones it checked. The script itself stays in the skill.
+- **Some of them are under 3:1 on light, by the palette's design:** orange, aqua, warning, serious, and good
+  on the page. They always come with words. The contrast test names them and allows no others.
+- **Forced colours are a third set of tokens.** In a contrast theme each token becomes one of the visitor's
+  own colours, so a mark needs no rule of its own. Where only a colour told things apart, a shape does it
+  now: "Other" is a hollow bar, and the closed tabs lose their line.
+- **The average line has a gap around it,** in every theme. Its gray on the blue columns had a contrast of
+  about 1.4 to 1, and in forced colours the two are the same colour.
+
 ## Consequences
 
 - Full control of chart marks and accessibility, in a small bundle; but every chart behaviour

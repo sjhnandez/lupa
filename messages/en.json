@@ -297,6 +297,7 @@
       "contrast": "Text has a contrast of at least 4.5 to 1, in the light theme and the dark one.",
       "zoom": "Pages fit a window 320 pixels wide, the same as 400% zoom on a screen of 1,280. Only a wide table scrolls sideways, inside its own box.",
       "charts": "You can read a chart with the arrow keys, or show it as a table.",
+      "forcedColors": "If your system has a contrast theme, Lupa uses its colors.",
       "motion": "Nothing moves beyond short fades, and those stop if your device asks for less motion.",
       "language": "Every page comes in English and Spanish, and tells screen readers which one it is in."
     },

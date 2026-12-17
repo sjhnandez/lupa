@@ -63,7 +63,10 @@ export function BreakdownBars({ view, dataset }: { view: Breakdown; dataset: For
               <span className="truncate text-sm">{row.label}</span>
               <span className="flex min-h-5 items-center gap-2">
                 <span
-                  className={`h-5 min-w-0.5 rounded-e-[4px] forced-colors:bg-[CanvasText] ${row.isOther ? 'bg-muted' : 'bg-accent'}`}
+                  className={`h-5 min-w-0.5 rounded-e-[4px] ${
+                    // Hollow where there is no gray to set it apart.
+                    row.isOther ? 'border-ink bg-muted forced-colors:border-2' : 'bg-accent'
+                  }`}
                   style={{ width: `calc((100% - 8rem) * ${(row.value ?? 0) / largest})` }}
                 />
                 <span className="text-sm whitespace-nowrap tabular-nums">{value}</span>

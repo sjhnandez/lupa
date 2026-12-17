@@ -297,6 +297,7 @@
       "contrast": "El texto tiene un contraste de al menos 4,5 a 1, en el tema claro y en el oscuro.",
       "zoom": "Las páginas caben en una ventana de 320 píxeles de ancho, lo mismo que un zoom del 400 % en una pantalla de 1280. Solo una tabla ancha se desplaza de lado, dentro de su recuadro.",
       "charts": "Puedes leer un gráfico con las flechas o verlo como tabla.",
+      "forcedColors": "Si tu sistema usa un tema de contraste, Lupa toma sus colores.",
       "motion": "Nada se mueve más allá de fundidos breves, que se detienen si tu dispositivo pide menos movimiento.",
       "language": "Todas las páginas están en español y en inglés, e indican su idioma a los lectores de pantalla."
     },

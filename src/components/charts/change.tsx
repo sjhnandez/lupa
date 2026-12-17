@@ -48,13 +48,13 @@ export function ChangeArrow({ change, tone }: { change: Change; tone: Tone }) {
     tone === 'neutral'
       ? 'text-ink-secondary'
       : up === (tone === 'out')
-        ? 'text-worse'
-        : 'text-better';
+        ? 'text-critical'
+        : 'text-success';
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 12 12"
-      className={`inline size-3 shrink-0 ${color} forced-colors:text-[CanvasText]`}
+      className={`inline size-3 shrink-0 ${color}`}
       fill="none"
     >
       <path

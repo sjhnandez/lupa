@@ -206,7 +206,11 @@ describe('Trend', () => {
   it('names the average beside a dashed line, and says which month is not over', async () => {
     renderWithIntl(<Trend view={months} dataset={us} />);
     expect(screen.getByText(/^Average \$[\d,.]+$/)).toBeInTheDocument();
-    expect(document.querySelector('svg line')).toHaveAttribute('stroke-dasharray');
+    // A line in the card's colour, and the dashes on it.
+    const [gap, dashes] = document.querySelectorAll('svg line');
+    expect(gap).not.toHaveAttribute('stroke-dasharray');
+    expect(dashes).toHaveAttribute('stroke-dasharray');
+    expect(dashes).toHaveAttribute('y1', gap?.getAttribute('y1'));
     await userEvent.tab();
     expect(tooltip()?.textContent).toMatch(
       /^\$[\d,.]+November\d+ transactionsnot the whole period/,
@@ -288,7 +292,7 @@ describe('a comparison', () => {
     const words = screen.getByText(
       less ? /^\$[\d,.]+ less \(\d+%\)$/ : /^\$[\d,.]+ more \(\d+%\)$/,
     );
-    expect(words.querySelector('svg')).toHaveClass(less ? 'text-better' : 'text-worse');
+    expect(words.querySelector('svg')).toHaveClass(less ? 'text-success' : 'text-critical');
     expect(screen.getByText(/^One of the periods is still going/)).toBeInTheDocument();
   });
 
@@ -302,8 +306,8 @@ describe('a comparison', () => {
       unmount();
       return classes;
     };
-    expect(arrowFor('out')).toContain('text-worse');
-    expect(arrowFor('in')).toContain('text-better');
+    expect(arrowFor('out')).toContain('text-critical');
+    expect(arrowFor('in')).toContain('text-success');
     expect(arrowFor('neutral')).toContain('text-ink-secondary');
   });
 

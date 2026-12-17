@@ -6,7 +6,12 @@
  * [data-theme='dark'] when they have. The two dark blocks must stay identical:
  * src/styles/tokens.test.ts fails if they drift, and checks every contrast pair.
  *
- * The chart colours are steps of the dataviz palette (plan 7.12). M2.5 adds the rest of them.
+ * The chart and status colours are steps of the dataviz palette (plan 7.12). Its validator's output is in
+ * docs/design/palette-check.md: run it again when one of them changes.
+ *
+ * The last block is for forced colours, such as Windows contrast themes. The visitor's own colours
+ * replace all of ours, so the tokens name those. Two things that only a colour told apart then need a
+ * shape of their own.
  */
 
 :root {
@@ -39,9 +44,18 @@
   --chart-previous: #338ced;
   --chart-current: #0f4a96;
 
-  /* A change for the worse or the better. For icons: as text, critical is under 4.5:1 */
-  --change-worse: #dc3c3d;
-  --change-better: #006c10;
+  /* More series, in this order after the accent, for /stats. On light they are under 3:1, so a chart
+     with them has labels or a table. */
+  --series-2: #f47230;
+  --series-3: #00b894;
+
+  /* Status: always an icon beside words, never text. Warning and serious are under 3:1 on light */
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+  /* A change for the better, as text too */
+  --success: #006c10;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -60,8 +74,13 @@
     --chart-muted: #6e6e6e;
     --chart-previous: #257de0;
     --chart-current: #b6d5f8;
-    --change-worse: #dc3c3d;
-    --change-better: #53c556;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --status-good: #0aac23;
+    --status-warning: #fbb315;
+    --status-serious: #f18a59;
+    --status-critical: #dc3c3d;
+    --success: #53c556;
   }
 }
 
@@ -80,6 +99,37 @@
   --chart-muted: #6e6e6e;
   --chart-previous: #257de0;
   --chart-current: #b6d5f8;
-  --change-worse: #dc3c3d;
-  --change-better: #53c556;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+  --success: #53c556;
+}
+
+/* Doubled to win over both dark blocks. */
+@media (forced-colors: active) {
+  :root:root {
+    --surface-page: Canvas;
+    --surface-card: Canvas;
+    --ink: CanvasText;
+    --ink-secondary: CanvasText;
+    --hairline: CanvasText;
+    --border-control: ButtonBorder;
+    --accent: CanvasText;
+    --focus-ring: Highlight;
+    --chart-grid: CanvasText;
+    --chart-axis: CanvasText;
+    --chart-muted: Canvas;
+    --chart-previous: CanvasText;
+    --chart-current: CanvasText;
+    --series-2: CanvasText;
+    --series-3: CanvasText;
+    --status-good: CanvasText;
+    --status-warning: CanvasText;
+    --status-serious: CanvasText;
+    --status-critical: CanvasText;
+    --success: CanvasText;
+  }
 }
