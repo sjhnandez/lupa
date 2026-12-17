@@ -84,6 +84,25 @@ test.describe('locale', () => {
   });
 });
 
+test('search engines get one set of links to the languages of a page', async ({ page }) => {
+  const response = await page.goto('/es/about?ds=us');
+  expect(response?.headers().link ?? '').not.toContain('hreflang');
+  const links = await page
+    .locator('link[rel=canonical], link[rel=alternate][hreflang]')
+    .evaluateAll((all) =>
+      all.map((link) => {
+        const { rel, hreflang, href } = link as HTMLLinkElement;
+        return `${hreflang || rel} ${href}`;
+      }),
+    );
+  expect(links.sort()).toEqual([
+    'canonical https://lupa.superseb.xyz/es/about',
+    'en https://lupa.superseb.xyz/en/about',
+    'es https://lupa.superseb.xyz/es/about',
+    'x-default https://lupa.superseb.xyz/en/about',
+  ]);
+});
+
 test.describe('theme', () => {
   test('an explicit choice survives a reload, and matching the system clears it', async ({
     page,

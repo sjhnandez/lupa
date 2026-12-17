@@ -12,7 +12,10 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
   expect: {
-    toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled', caret: 'hide' },
+    // The image draws the same pixels every time, so any difference is a change of ours. `threshold` is
+    // for each pixel's colour; its default would let a surface change by 50 shades of gray. Only pixels
+    // that smooth an edge are left out.
+    toHaveScreenshot: { maxDiffPixels: 0, threshold: 0, animations: 'disabled', caret: 'hide' },
   },
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
