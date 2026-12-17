@@ -8,9 +8,11 @@ import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { z } from 'zod';
 
+// Not with import() further down: Vite's runner is closed by the time `main` runs.
+import { createAi } from '@/ai';
 import { PARSE_LIMITS, parseProblems } from '@/ai-contract/checks';
 import { createFakeAi } from '@/ai-contract/fake';
-import type { AiModule, MerchantMatch, ModelId } from '@/ai-contract/types';
+import type { AiModule, CreateAi, MerchantMatch, ModelId } from '@/ai-contract/types';
 import { canonicalJson } from '@/core/encode';
 import { execute } from '@/core/engine';
 import { costUsd } from '@/core/pricing';
@@ -125,18 +127,32 @@ export function merge(previous: readonly Recording[], next: readonly Recording[]
   );
 }
 
+/** The fake, or the maintainer's module with its key. */
+export function moduleToAsk(
+  real: boolean,
+  apiKey = process.env.ANTHROPIC_API_KEY,
+  create: CreateAi = createAi,
+): AiModule {
+  if (!real) return createFakeAi({ apiKey: '' });
+  if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set in .env.local.');
+  const ai = create({ apiKey });
+  if (ai.version.startsWith('fake')) throw new Error('The module is still the stub.');
+  return ai;
+}
+
+/** Puts the new recordings in the file, formatted as the repository's other files. */
+export async function save(recordings: readonly Recording[], file: string): Promise<void> {
+  const previous = z.array(RecordingSchema).parse(JSON.parse(await readFile(file, 'utf8')));
+  const style = await resolveConfig(FILE);
+  const text = JSON.stringify(merge(previous, recordings));
+  await writeFile(file, await format(text, { ...style, parser: 'json' }));
+}
+
 const FILE = join(import.meta.dirname, '..', 'data', 'examples', 'recordings.json');
 
 /** The whole command. Only real answers are written. Returns the exit code. */
 export async function main({ real, model }: { real: boolean; model: ModelId }): Promise<number> {
-  let ai: AiModule;
-  if (real) {
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set in .env.local.');
-    ai = (await import('@/ai')).createAi({ apiKey });
-    if (ai.version.startsWith('fake')) throw new Error('src/ai/ is still the stub.');
-  } else ai = createFakeAi({ apiKey: '' });
-
+  const ai = moduleToAsk(real);
   const pool = sharedDb().$client;
   try {
     const { recordings, failures, usd } = await recordExamples(ai, {
@@ -149,10 +165,7 @@ export async function main({ real, model }: { real: boolean; model: ModelId }): 
       `${String(recordings.length)} of ${String(recordings.length + failures.length)} right.`,
     );
     if (real) {
-      const previous = z.array(RecordingSchema).parse(JSON.parse(await readFile(FILE, 'utf8')));
-      const text = JSON.stringify(merge(previous, recordings));
-      const style = await resolveConfig(FILE);
-      await writeFile(FILE, await format(text, { ...style, parser: 'json' }));
+      await save(recordings, FILE);
       console.log(`They cost USD ${usd.toFixed(4)} and are in data/examples/recordings.json.`);
     } else console.log('The fake answered, so nothing was written. --real records.');
     return failures.length > 0 ? 1 : 0;

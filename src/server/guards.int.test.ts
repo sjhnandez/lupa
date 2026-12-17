@@ -175,6 +175,33 @@ describe('the budget', () => {
     expect(await closeBudgetDays(db, NOW)).toEqual({ closed: 0 });
     expect(await ledger()).toEqual(after);
   });
+
+  it('closes a day once when the cron runs twice at the same time', async () => {
+    await reserve(0.03, CAPS, new Date('2026-12-16T10:00:00Z'));
+    // Holds the day until both runs have seen it open and wait for it.
+    const holder = await db.$client.connect();
+    let runs: Promise<{ closed: number }[]>;
+    try {
+      await holder.query("begin; select from ai_budget where period = '2026-12-16' for update");
+      runs = Promise.all([closeBudgetDays(db, NOW), closeBudgetDays(db, NOW)]);
+      await vi.waitFor(
+        async () => {
+          // Not on the holder: inside a transaction this view never changes.
+          const { rows } = await db.$client.query<{ n: number }>(
+            `select count(*)::int as n from pg_stat_activity
+             where datname = current_database() and wait_event_type = 'Lock'`,
+          );
+          expect(rows[0]?.n).toBe(2);
+        },
+        { timeout: 10_000 },
+      );
+    } finally {
+      await holder.query('commit');
+      holder.release();
+    }
+    expect((await runs).map(({ closed }) => closed).sort()).toEqual([0, 1]);
+    expect(await ledger()).toEqual({ '2026-12': [0, 0.03, 5], '2026-12-16': [0, 0.03, 0.5] });
+  });
 });
 
 describe('the limits', () => {

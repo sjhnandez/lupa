@@ -39,6 +39,11 @@ describe('askCacheKey', () => {
     expect(askCacheKey({ ...asked, question: '  how  much on COFFEE' })).toBe(askCacheKey(asked));
   });
 
+  it('tells questions apart by an emoji', () => {
+    const about = (food: string) => askCacheKey({ ...asked, question: `How much on ${food}?` });
+    expect(about('🍕')).not.toBe(about('☕'));
+  });
+
   it('is another when anything else differs', () => {
     const others = [
       { aiVersion: '2' },

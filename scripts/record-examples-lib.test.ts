@@ -1,3 +1,9 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { check } from 'prettier';
+import { runnerImport } from 'vite';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AiError } from '@/ai-contract/errors';
@@ -7,7 +13,7 @@ import type { Recording } from '@/server/examples';
 
 import { searchMerchants } from '../test/helpers/merchants';
 
-import { merge, recordExamples, sameAnswers } from './record-examples-lib';
+import { merge, moduleToAsk, recordExamples, sameAnswers, save } from './record-examples-lib';
 
 const TODAY = '2026-12-17';
 const options = {
@@ -128,5 +134,70 @@ describe('merge', () => {
       ['refunds', 'new'],
       ['where-most', 'new'],
     ]);
+  });
+});
+
+describe('moduleToAsk', () => {
+  const real = { ...createFakeAi({ apiKey: '' }), version: '2027-01-05.1' };
+
+  it('is the fake unless asked for the real one', () => {
+    const create = vi.fn(() => real);
+    expect(moduleToAsk(false, 'a-key', create).version).toMatch(/^fake/);
+    expect(create).not.toHaveBeenCalled();
+    expect(moduleToAsk(true, 'a-key', create)).toBe(real);
+    expect(create).toHaveBeenCalledExactlyOnceWith({ apiKey: 'a-key' });
+  });
+
+  it('needs a key, and a module that is no stub', () => {
+    expect(() => moduleToAsk(true, '', () => real)).toThrow('ANTHROPIC_API_KEY');
+    const stub = () => createFakeAi({ apiKey: '' });
+    expect(() => moduleToAsk(true, 'a-key', stub)).toThrow('still the stub');
+  });
+
+  it('still works once Vite has loaded the script, as the command does it', async () => {
+    const root = join(import.meta.dirname, '..');
+    const { module } = await runnerImport<typeof import('./record-examples-lib.ts')>(
+      join(root, 'scripts', 'record-examples-lib.ts'),
+      {
+        root,
+        configFile: false,
+        logLevel: 'error',
+        resolve: { alias: { '@': join(root, 'src') } },
+      },
+    );
+    // The module itself, and not one made here: loading it is what once failed. Creating it calls nothing.
+    let loaded: string;
+    try {
+      loaded = module.moduleToAsk(true, 'a-key').version;
+    } catch (error) {
+      loaded = String(error);
+    }
+    expect(loaded).toMatch(/^Error: The module is still the stub\.$|^(?!.*Error)./);
+    const { recordings } = await module.recordExamples(real, options);
+    expect(recordings).toHaveLength(48);
+  });
+});
+
+describe('save', () => {
+  it('writes recordings that the app can read, formatted like the repository', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lupa-recordings-'));
+    const file = join(folder, 'recordings.json');
+    try {
+      writeFileSync(file, '[]');
+      const { recordings } = await recordExamples(
+        moduleThat(() => Promise.resolve(null)),
+        options,
+      );
+      await save(recordings.slice(0, 2), file);
+      await save(recordings.slice(1), file); // the first is kept, the second renewed
+      const text = readFileSync(file, 'utf8');
+      const stored = JSON.parse(text) as Recording[];
+      expect(stored).toHaveLength(48);
+      expect(stored).toEqual(expect.arrayContaining(recordings));
+      const style = { singleQuote: true, printWidth: 100, parser: 'json' };
+      expect(await check(text, style)).toBe(true);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 });

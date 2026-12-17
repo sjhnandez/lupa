@@ -18,10 +18,12 @@ export function cleanQuestion(text: string): string | null {
 /**
  * A question as a key (plan 7.8), so that "¿Cuánto gasté en café?" and "cuanto gaste en cafe" are the
  * same: lowercase, without accents, outer punctuation or repeated spaces. What can change the meaning
- * stays: anything inside, as in "$1.200" and "$1,200", and the signs of "50€" and "Disney+" at the ends.
+ * stays: anything inside, as in "$1.200" and "$1,200", and at the ends every symbol that isn't
+ * punctuation, as in "50€", "Disney+" and "spent on 🍕". So do "#" at the start, for the fake's commands,
+ * and "%" at the end, which Unicode counts as punctuation.
  */
 export function normalizeQuestion(question: string): string {
   return foldCase(question)
     .replace(/\s+/g, ' ')
-    .replace(/^[^\p{L}\p{N}\p{Sc}#+]+|[^\p{L}\p{N}\p{Sc}%+]+$/gu, '');
+    .replace(/^(?:(?!#)[\p{P}\s])+|(?:(?!%)[\p{P}\s])+$/gu, '');
 }

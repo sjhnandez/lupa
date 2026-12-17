@@ -86,36 +86,42 @@ export async function reserveBudget(
   });
 }
 
+/** Moves a reservation to what was spent. The caller has locked both rows. */
+async function move(tx: Transaction, { day, month, usd }: Reservation, costUsd: number) {
+  await tx
+    .update(aiBudget)
+    .set({
+      reservedUsd: sql`greatest(${aiBudget.reservedUsd} - ${decimal(usd)}, 0)`,
+      spentUsd: sql`${aiBudget.spentUsd} + ${decimal(costUsd)}`,
+    })
+    .where(inArray(aiBudget.period, [month, day]));
+}
+
 /**
  * Turns a reservation into what the calls really cost, in the periods it was made in, even if midnight
- * has passed. That can be more than was reserved, and then the next reservation finds less room.
+ * has passed. That can be more than was reserved, and then the next reservation finds less room. Settle
+ * each reservation once.
  */
 export async function settleBudget(
   db: Db,
-  { day, month, usd }: Reservation,
+  reservation: Reservation,
   costUsd: number,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    await lock(tx, { day, month });
-    await tx
-      .update(aiBudget)
-      .set({
-        reservedUsd: sql`greatest(${aiBudget.reservedUsd} - ${decimal(usd)}, 0)`,
-        spentUsd: sql`${aiBudget.spentUsd} + ${decimal(costUsd)}`,
-      })
-      .where(inArray(aiBudget.period, [month, day]));
+    await lock(tx, reservation);
+    await move(tx, reservation, costUsd);
   });
 }
 
 /**
  * Counts what is still reserved on past days as spent. A request that died between reserving and settling
  * leaves its reservation behind, and nobody knows what it cost. The daily cron runs this six hours into
- * the day, long after the last request of the day before.
+ * the day, long after the last request of the day before. Running it twice, even at once, is harmless.
  */
 export async function closeBudgetDays(db: Db, now: Date = new Date()): Promise<{ closed: number }> {
   const { day: today } = budgetPeriods(now);
   const open = await db
-    .select({ day: aiBudget.period, reservedUsd: aiBudget.reservedUsd })
+    .select({ day: aiBudget.period })
     .from(aiBudget)
     .where(
       and(
@@ -124,11 +130,19 @@ export async function closeBudgetDays(db: Db, now: Date = new Date()): Promise<{
         gt(aiBudget.reservedUsd, '0'),
       ),
     );
-  for (const { day, reservedUsd } of open) {
-    const usd = Number(reservedUsd);
-    await settleBudget(db, { day, month: day.slice(0, 7), usd }, usd);
+  let closed = 0;
+  for (const { day } of open) {
+    const month = day.slice(0, 7);
+    await db.transaction(async (tx) => {
+      // What is left now that the row is locked: another run may have moved it meanwhile.
+      const rows = await lock(tx, { day, month });
+      const usd = Number(rows.find((row) => row.period === day)?.reservedUsd ?? 0);
+      if (usd === 0) return;
+      await move(tx, { day, month, usd }, usd);
+      closed += 1;
+    });
   }
-  return { closed: open.length };
+  return { closed };
 }
 
 /** The period with no room for another `usd` now, or null. Reserves nothing. */
