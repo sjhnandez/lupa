@@ -1,6 +1,4 @@
-import { createLoader, type SearchParams } from 'nuqs/server';
-
-import { urlParsers } from '@/components/explorer/url-state';
+import { readUrl } from '@/components/explorer/url-state';
 import type { QuerySpec } from '@/core/spec';
 import { validateSpec } from '@/core/validate';
 import { datasetFrom, specCatalog, type DatasetId } from '@/data/catalog';
@@ -18,11 +16,12 @@ export type ExplorerUrl = {
   corrected: string | null;
 };
 
-const load = createLoader(urlParsers);
+/** What Next.js gives a page. */
+type SearchParams = Record<string, string | string[] | undefined>;
 
 /** Reads and checks the explorer's URL. Opening one with a question never asks the AI. */
 export function readExplorerUrl(params: SearchParams, locale: Locale): ExplorerUrl {
-  const url = load(params);
+  const url = readUrl({ get: (name) => [params[name]].flat()[0] ?? null });
   const datasetId = datasetFrom(url.ds, locale);
   const valid = url.s === null ? null : validateSpec(url.s, specCatalog(datasetId));
   const read = { ds: url.ds, s: valid?.ok ? valid.spec : null, q: url.q };

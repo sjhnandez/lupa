@@ -3,9 +3,8 @@
 Ask about your spending in English or Spanish. An AI turns the question into a typed query;
 ordinary code checks it, compiles it to SQL and runs it. The data is synthetic.
 
-> **Status: in development.** The data and the query engine are done, and the explorer has started: you
-> can choose a period and see the spending by category. The other filters and the charts are next, then
-> the AI. The live demo arrives at
+> **Status: in development.** The data and the query engine are done, and the explorer has all its
+> filters. The charts and the list of transactions are next, then the AI. The live demo arrives at
 > https://lupa.superseb.xyz with the v1.0.0 launch (planned for January 2027). The full plan is in
 > [docs/plan.md](docs/plan.md).
 

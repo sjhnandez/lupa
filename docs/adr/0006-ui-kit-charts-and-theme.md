@@ -28,6 +28,24 @@ screen-reader-accessible with a table view.
 - The accent blue is for marks, selection and focus, never body text: on the light surfaces it
   reaches about 4:1, enough for UI boundaries but not for text.
 
+### As built (M2.3): native elements instead of shadcn/ui
+
+- **The controls are our own, on native elements,** and not shadcn/ui on Radix. The page had 6.3 KB of
+  its JavaScript budget left. Radix's popover, dialog and tabs with cmdk, which shadcn/ui's combobox
+  uses, come to 37 KB; the tabs alone are 10. The intent of plan 3 was accessible primitives that are
+  quick to theme, and the browser has most of them:
+  - `<dialog>` for the phone's filter sheet: it keeps the focus inside, closes with Escape and gives
+    the focus back;
+  - `<select>` for single choices, and date inputs for ranges.
+- **What the browser lacks follows the APG patterns:** the view tabs, where arrows move and Enter
+  opens, and the category and merchant comboboxes, where the focus stays in the text field
+  (`aria-activedescendant`). axe runs on every one, open and closed, in both themes.
+- **The panels load when someone first reaches for a filter** (`use-panels.ts`), all in one file. An old
+  tab may ask for a file that a new deployment removed. The panel then says so and offers to reload,
+  which loses nothing, since the URL holds the view.
+- **Every filter has a control or a name.** Those without a control, such as weekdays from a link, are
+  shown as buttons that remove them, so nothing narrows the results unseen.
+
 ## Consequences
 
 - Full control of chart marks and accessibility, in a small bundle; but every chart behaviour

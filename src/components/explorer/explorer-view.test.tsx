@@ -1,19 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultSpec } from '@/core/default-spec';
 import { decodeSpecText, encodeSpec } from '@/core/encode';
 import type { QuerySpec } from '@/core/spec';
 import type { QueryAnswer } from '@/server/answer-query';
+import { explorerCatalog } from '@/server/explorer-catalog';
 
 import { queryAnswer } from '../../../test/helpers/answers';
+import { openUrl } from '../../../test/helpers/navigation';
 import { renderWithIntl } from '../../../test/render';
 
 import { ExplorerView, type ExplorerProps } from './explorer-view';
 import { PERIOD_PRESETS } from './period-presets';
+
+vi.mock('next/navigation', () => import('../../../test/helpers/navigation'));
 
 const TODAY = '2026-11-18';
 const opening = defaultSpec(TODAY);
@@ -33,6 +36,9 @@ type Call = {
   fail: (status: number) => void;
 };
 let calls: Call[] = [];
+
+// The panels load on demand. The first import compiles them, which can take longer than a test waits.
+beforeAll(() => import('./filter-panels'));
 
 beforeEach(() => {
   calls = [];
@@ -62,37 +68,36 @@ afterEach(() => {
 
 function open({ spec, initial }: { spec?: QuerySpec; initial?: ExplorerProps['initial'] } = {}) {
   const shown = spec ?? opening;
-  const updates: UrlUpdateEvent[] = [];
+  const steps = openUrl(spec ? `/en?s=${encodeSpec(spec)}` : '/en');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   renderWithIntl(
-    <NuqsTestingAdapter
-      hasMemory
-      searchParams={spec ? { s: encodeSpec(spec) } : {}}
-      onUrlUpdate={(event) => updates.push(event)}
-    >
-      <QueryClientProvider client={client}>
-        <ExplorerView
-          defaultSpec={opening}
-          initial={
-            initial === undefined
-              ? {
-                  request: { datasetId: 'us', spec: shown, locale: 'en' },
-                  answer: answerTo(shown),
-                  answeredAt: Date.now(),
-                }
-              : initial
-          }
-        />
-      </QueryClientProvider>
-    </NuqsTestingAdapter>,
+    <QueryClientProvider client={client}>
+      <ExplorerView
+        defaultSpec={opening}
+        today={TODAY}
+        catalog={explorerCatalog('us', 'en')}
+        initial={
+          initial === undefined
+            ? {
+                request: { datasetId: 'us', spec: shown, locale: 'en' },
+                answer: answerTo(shown),
+                answeredAt: Date.now(),
+              }
+            : initial
+        }
+      />
+    </QueryClientProvider>,
   );
-  return { updates };
+  return { steps };
 }
 
 const results = () => screen.getByRole('region', { name: 'Results' });
 const moneyOut = () => within(results()).getByText('Money out').nextSibling?.textContent;
-const choose = (name: string) =>
-  userEvent.selectOptions(screen.getByRole('combobox', { name: 'Period' }), name);
+const filter = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} `) });
+const choose = async (name: string) => {
+  await userEvent.click(filter('Period'));
+  await userEvent.click(await screen.findByRole('option', { name }));
+};
 const shownFor = (spec: QuerySpec) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
     answerTo(spec).result.stats.outMinor / 100,
@@ -110,19 +115,19 @@ describe('ExplorerView', () => {
   });
 
   it('keeps the previous answer, dimmed, until the next one arrives', async () => {
-    const { updates } = open();
+    const { steps } = open();
     const before = moneyOut();
     await choose('Last month');
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.spec).toEqual(lastMonth);
     expect(Object.fromEntries(calls[0]?.params ?? [])).toMatchObject({ ds: 'us', locale: 'en' });
-    expect(updates.at(-1)?.searchParams.get('s')).toBe(encodeSpec(lastMonth));
-    expect(updates.at(-1)?.options.history).toBe('push');
+    expect(steps.at(-1)?.query.get('s')).toBe(encodeSpec(lastMonth));
+    expect(steps.at(-1)?.history).toBe('push');
 
     expect(moneyOut()).toBe(before);
     expect(results()).toHaveAttribute('aria-busy', 'true');
-    expect(results().firstElementChild).toHaveClass('opacity-60');
+    expect(screen.getByRole('tabpanel').firstElementChild).toHaveClass('opacity-60');
 
     calls[0]?.answer(answerTo(lastMonth));
     await waitFor(() => {
@@ -130,21 +135,21 @@ describe('ExplorerView', () => {
     });
     expect(moneyOut()).not.toBe(before);
     expect(results()).toHaveAttribute('aria-busy', 'false');
-    expect(results().firstElementChild).not.toHaveClass('opacity-60');
+    expect(screen.getByRole('tabpanel').firstElementChild).not.toHaveClass('opacity-60');
     expect(screen.getByRole('status')).toHaveTextContent(
       `Updated. Money out: ${shownFor(lastMonth)}. Transactions: ${String(answerTo(lastMonth).result.stats.count)}`,
     );
   });
 
   it('goes back to a clean URL for the default view, from what it already has', async () => {
-    const { updates } = open();
+    const { steps } = open();
     await choose('Last month');
     calls[0]?.answer(answerTo(lastMonth));
     await waitFor(() => {
       expect(moneyOut()).toBe(shownFor(lastMonth));
     });
     await choose('This month');
-    expect(updates.at(-1)?.searchParams.has('s')).toBe(false);
+    expect(steps.at(-1)?.query.has('s')).toBe(false);
     expect(moneyOut()).toBe(shownFor(opening));
     expect(calls).toHaveLength(1);
   });
@@ -156,8 +161,7 @@ describe('ExplorerView', () => {
       view: { kind: 'total', metric: 'count' },
     };
     open({ spec: coffee });
-    const period = screen.getByRole('combobox', { name: 'Period' });
-    expect(within(period).getByRole('option', { selected: true })).toHaveTextContent('All dates');
+    expect(filter('Period')).toHaveAccessibleName('Period All dates');
     await choose('Last 30 days');
     expect(calls[0]?.spec).toEqual({
       ...coffee,
@@ -198,7 +202,7 @@ describe('ExplorerView', () => {
   });
 
   it('makes quick changes one step in the history', async () => {
-    const { updates } = open();
+    const { steps } = open();
     const now = vi.spyOn(Date, 'now');
     const at = (ms: number) => now.mockReturnValue(1_800_000_000_000 + ms);
     at(0);
@@ -210,7 +214,7 @@ describe('ExplorerView', () => {
     at(2500);
     await choose('This year');
     now.mockRestore();
-    expect(updates.map((u) => u.options.history)).toEqual(['push', 'replace', 'replace', 'push']);
+    expect(steps.map((step) => step.history)).toEqual(['push', 'replace', 'replace', 'push']);
   });
 
   it('asks by itself when the server could not answer', async () => {
@@ -252,10 +256,7 @@ describe('ExplorerView', () => {
   it('names a period only once it knows its name', async () => {
     const august = withPeriod({ type: 'range', from: '2026-08-01', to: '2026-08-31' });
     open({ spec: august, initial: null });
-    const selected = () =>
-      within(screen.getByRole('combobox', { name: 'Period' })).getByRole('option', {
-        selected: true,
-      }).textContent;
+    const selected = () => filter('Period').textContent;
     expect(selected()).toBe('Another period');
     calls[0]?.answer(answerTo(august));
     await waitFor(() => {

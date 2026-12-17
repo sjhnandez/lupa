@@ -9,7 +9,8 @@ import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
 import { addDays } from './dates';
 import type { Facts } from './facts';
-import { checkNumbers, parseLocaleNumber } from './numbers';
+import { parseLocaleNumber } from './format';
+import { checkNumbers } from './numbers';
 import type { Period, QuerySpec, View } from './spec';
 
 const TODAY = '2026-12-16';

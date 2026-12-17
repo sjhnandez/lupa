@@ -37,7 +37,7 @@
   },
   "Explorer": {
     "title": "Explore your spending",
-    "intro": "See what you spent in any period. More filters, charts and questions in plain English or Spanish are on the way.",
+    "intro": "Filter your transactions and look at them in different ways. Charts and questions in plain English or Spanish are on the way.",
     "results": "Results",
     "loading": "Loading…",
     "error": "The results didn't load.",
@@ -51,7 +51,13 @@
       "last90Days": "Last 90 days",
       "thisYear": "This year",
       "last12Months": "Last 12 months",
-      "another": "Another period"
+      "another": "Another period",
+      "all": "All dates",
+      "custom": "Choose the dates",
+      "from": "From",
+      "to": "To",
+      "wrongRange": "Choose a first date, and a last one that is not before it.",
+      "apply": "Apply"
     },
     "summary": {
       "out": "Money out",
@@ -66,6 +72,109 @@
       "count": "Transactions",
       "share": "Share",
       "other": "{label} ({groups})"
+    },
+    "filters": {
+      "title": "Filters",
+      "button": "Filters ({count})",
+      "clear": "Clear filters",
+      "loading": "Loading…",
+      "failed": "This filter didn't load. Lupa may have been updated.",
+      "reload": "Reload the page",
+      "category": "Category",
+      "anyCategory": "All",
+      "searchCategories": "Search categories",
+      "partly": "(some)",
+      "merchant": "Merchant",
+      "anyMerchant": "All",
+      "oneMerchant": "One merchant",
+      "searchMerchants": "Search merchants",
+      "typeMerchant": "Type a name, such as Starbucks.",
+      "chosen": "Chosen",
+      "found": "Found",
+      "similar": "Similar names",
+      "nothing": "Nothing matches.",
+      "searchFailed": "The search didn't work. Try again.",
+      "tooMany": "You can choose up to {count} merchants.",
+      "options": "{count, plural, one {# option} other {# options}}",
+      "account": "Account",
+      "anyAccount": "All",
+      "amount": "Amount",
+      "anyAmount": "Any",
+      "amountFrom": "{min} or more",
+      "amountTo": "{max} or less",
+      "amountBetween": "{min} to {max}",
+      "min": "At least",
+      "max": "At most",
+      "amountHint": "In {currency}. Leave one empty for no limit.",
+      "wrongNumber": "Write amounts as numbers, such as 1,250.50.",
+      "wrongOrder": "The first amount has to be the smaller one.",
+      "apply": "Apply",
+      "direction": "Direction",
+      "both": "Money in and out",
+      "out": "Money out",
+      "in": "Money in",
+      "show": "Show results"
+    },
+    "conditions": {
+      "title": "More filters",
+      "remove": "Remove: {name}",
+      "except": "Not {name}",
+      "kinds": "Type of transaction",
+      "weekdays": "Days of the week",
+      "text": "Contains “{text}”",
+      "transfers": "With transfers between accounts"
+    },
+    "view": {
+      "label": "View",
+      "list": "Transactions",
+      "total": "Total",
+      "breakdown": "Breakdown",
+      "trend": "Trend",
+      "compare": "Compare"
+    },
+    "controls": {
+      "metric": {
+        "label": "Show",
+        "sum": "Total amount",
+        "count": "Number of transactions",
+        "avg": "Average amount",
+        "max": "Largest amount"
+      },
+      "sort": {
+        "label": "Order",
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "largest": "Largest first",
+        "smallest": "Smallest first",
+        "merchant": "Merchant, A to Z",
+        "merchantDesc": "Merchant, Z to A",
+        "name": "By name",
+        "week": "By day"
+      },
+      "by": {
+        "label": "Group by",
+        "none": "Nothing",
+        "parent_category": "Category",
+        "category": "Subcategory",
+        "merchant": "Merchant",
+        "account": "Account",
+        "weekday": "Day of the week"
+      },
+      "bucket": {
+        "label": "Every",
+        "day": "Day",
+        "week": "Week",
+        "month": "Month"
+      },
+      "with": {
+        "label": "Compare with",
+        "before": "The period before",
+        "yearBefore": "A year earlier",
+        "another": "Another period"
+      },
+      "limit": "How many",
+      "top": "Top {count}",
+      "all": "All"
     }
   },
   "Evals": {
@@ -79,7 +188,7 @@
   "About": {
     "title": "How it works",
     "intro": "Lupa turns a question about your spending into a typed query. Ordinary code checks it, turns it into SQL and runs it. The AI never writes SQL and never sees a transaction.",
-    "status": "Lupa is still being built. So far it only has a period to choose. The other filters, the question box and the summaries aren't here yet.",
+    "status": "Lupa is still being built. The filters work. The charts, the question box and the summaries aren't here yet.",
     "steps": {
       "title": "From a question to an answer",
       "ask": "You ask in English or Spanish, or you use the filters.",
@@ -137,7 +246,7 @@
       "title": "Known limitations",
       "screenReader": "Nobody has tested Lupa with a screen reader yet. That will happen before the launch.",
       "audit": "No independent expert has reviewed it.",
-      "unfinished": "Most of the filters, the charts and the list of transactions aren't built yet. This page will cover them when they are."
+      "unfinished": "The charts and the list of transactions aren't built yet. This page will cover them when they are."
     },
     "contact": {
       "title": "Found a problem?",
