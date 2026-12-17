@@ -90,6 +90,17 @@ const hasChart =
     await expect(await canvas.findByRole('group', { name }, LOAD)).toBeVisible();
   };
 
+/** Turns the chart into its table, whose first column has this row. */
+const asTable =
+  (row: RegExp): NonNullable<Story['play']> =>
+  async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = { name: /^(Show as table|Ver como tabla)$/ };
+    await userEvent.click(await canvas.findByRole('button', toggle, LOAD));
+    const table = within(await canvas.findByRole('table', {}, LOAD));
+    await expect(table.getByRole('rowheader', { name: row })).toBeVisible();
+  };
+
 const months: View = { kind: 'trend', metric: 'sum', bucket: 'month' };
 const daily: View = { kind: 'trend', metric: 'sum', bucket: 'day' };
 export const TrendByMonth: Story = {
@@ -100,6 +111,15 @@ export const TrendByMonthSpanish: Story = {
   ...spanish,
   args: co(months, { period: year, direction: 'out' }),
   play: hasChart(/^Columnas/),
+};
+export const TrendAsTable: Story = {
+  args: us(months, { period: year, direction: 'out' }),
+  play: asTable(/^Average$/),
+};
+export const TrendAsTableSpanish: Story = {
+  ...spanish,
+  args: co(months, { period: year, direction: 'out' }),
+  play: asTable(/^Promedio$/),
 };
 export const TrendByWeekPhone: Story = {
   ...phone,
@@ -144,6 +164,23 @@ export const CompareGroupedSpanish: Story = {
   args: co({ ...before, by: 'merchant', limit: 5 }),
   play: hasChart(/^Cambios/),
 };
+export const CompareSpanish: Story = {
+  ...spanish,
+  args: co(before),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/(más|menos) \(\d+%\)$/, {}, LOAD)).toBeVisible();
+  },
+};
+export const CompareAsTable: Story = {
+  args: us({ ...before, by: 'merchant', limit: 5 }),
+  play: asTable(/^Other \(\d+\)$/),
+};
+export const CompareAsTableSpanish: Story = {
+  ...spanish,
+  args: co({ ...before, by: 'merchant', limit: 5 }),
+  play: asTable(/^Otros \(\d+\)$/),
+};
 export const CompareGroupedPhone: Story = {
   ...phone,
   args: us({ ...before, by: 'category', limit: 5 }),
@@ -168,6 +205,7 @@ export const CompareWithNoData: Story = {
 };
 
 export const Total: Story = { args: us({ kind: 'total', metric: 'avg' }) };
+export const TotalSpanish: Story = { ...spanish, args: co({ kind: 'total', metric: 'avg' }) };
 
 const list: View = { kind: 'list' };
 export const Transactions: Story = {
@@ -190,6 +228,10 @@ export const Transactions: Story = {
 export const TransactionsSpanish: Story = {
   ...spanish,
   args: { ...co(list), sort: { by: 'date', dir: 'desc' } },
+  play: async ({ canvasElement }) => {
+    const table = await within(canvasElement).findByRole('table', {}, LOAD);
+    await expect(within(table).getByRole('columnheader', { name: 'Monto' })).toBeVisible();
+  },
 };
 export const TransactionsPhone: Story = {
   ...phone,

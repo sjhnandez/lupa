@@ -33,12 +33,14 @@ async function open(page: Page, view: View): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
-for (const locale of LOCALES) {
-  test(`every view passes axe and fits 320 px, ${locale}`, async ({ page }) => {
+for (const [locale, colorScheme] of LOCALES.flatMap((each) => [
+  [each, 'light'] as const,
+  [each, 'dark'] as const,
+])) {
+  test(`every view passes axe and fits 320 px, ${locale}, ${colorScheme}`, async ({ page }) => {
     test.slow();
     const ds = locale === 'es' ? 'co' : 'us';
-    // Both themes, without four runs. Storybook has every view in all of them.
-    await page.emulateMedia({ colorScheme: locale === 'es' ? 'dark' : 'light' });
+    await page.emulateMedia({ colorScheme });
     for (const [name, view] of Object.entries(VIEWS)) {
       await test.step(name, async () => {
         await page.goto(`/${locale}?ds=${ds}&${query(view)}`);

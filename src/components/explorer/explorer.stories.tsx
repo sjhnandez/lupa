@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
 import { defaultSpec } from '@/core/default-spec';
+import { decodeSpecText } from '@/core/encode';
+import type { QuerySpec } from '@/core/spec';
 import { explorerCatalog } from '@/server/explorer-catalog';
 
 import { queryAnswer } from '../../../test/helpers/answers';
@@ -28,6 +30,23 @@ const meta = {
   component: Explorer,
   args: opened('us', 'en'),
   parameters: { layout: 'padded' },
+  // Answers the filters and the views too, so the story can be used and not only looked at.
+  beforeEach: () => {
+    const { fetch } = globalThis;
+    globalThis.fetch = (input) => {
+      const { pathname, searchParams: query } = new URL(input as string, window.location.href);
+      if (pathname !== '/api/query') return Promise.resolve(Response.json({ merchants: [] }));
+      const spec = decodeSpecText(query.get('s') ?? '');
+      if (!spec.ok) return Promise.resolve(new Response(null, { status: 400 }));
+      const [ds, locale] = [query.get('ds'), query.get('locale')] as ['us' | 'co', 'en' | 'es'];
+      return Promise.resolve(
+        Response.json(queryAnswer(ds, TODAY, locale, spec.value as QuerySpec)),
+      );
+    };
+    return () => {
+      globalThis.fetch = fetch;
+    };
+  },
 } satisfies Meta<typeof Explorer>;
 
 export default meta;
@@ -43,6 +62,15 @@ export const English: Story = {
     await expect(canvas.getByRole('figure', { name: 'Breakdown by category' })).toBeVisible();
     // Nothing to announce yet, but the region is there for the next answer.
     await expect(canvas.getAllByRole('status').length).toBeGreaterThan(0);
+  },
+};
+export const AnotherView: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('tab', { name: 'Trend' }));
+    await expect(
+      await canvas.findByRole('figure', { name: 'Trend by day' }, { timeout: 5000 }),
+    ).toBeVisible();
   },
 };
 export const Spanish: Story = { globals: { locale: 'es' }, args: opened('co', 'es') };

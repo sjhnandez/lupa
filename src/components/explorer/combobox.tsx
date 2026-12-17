@@ -24,13 +24,12 @@ export function useActiveOption(ids: readonly string[], start: string | null) {
   const at = active === null ? -1 : ids.indexOf(active);
   const index = at === -1 ? null : at;
   const onKeyDown = (event: KeyboardEvent, choose: (id: string) => void, withEnds: boolean) => {
-    if (hasModifier(event)) return;
     const to = {
       ArrowDown: index === null ? 0 : (index + 1) % ids.length,
       ArrowUp: index === null ? ids.length - 1 : (index - 1 + ids.length) % ids.length,
       ...(withEnds ? { Home: 0, End: ids.length - 1 } : {}),
     }[event.key];
-    if (to !== undefined && ids.length > 0) {
+    if (to !== undefined && ids.length > 0 && !hasModifier(event)) {
       event.preventDefault();
       setActive(ids[to] ?? null);
     } else if (event.key === 'Enter' && index !== null && active !== null) {

@@ -13,6 +13,8 @@ import type { Filters, Period } from '@/core/spec';
 import type { Dataset, DatasetId } from '@/data/catalog/types';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
+import { hasModifier } from '../has-modifier';
+
 import { CheckMark, MultiCombobox, scrollToActive, useActiveOption } from './combobox';
 import { buttonClass, controlClass, fieldLabelClass } from './field';
 import { PERIOD_PRESETS, PRESET_NAMES, presetOf, type PeriodPreset } from './period-presets';
@@ -65,7 +67,7 @@ export function PeriodPanel({
         aria-activedescendant={active === null ? undefined : `${id}-${active}`}
         onKeyDown={(event) => {
           onKeyDown(event, choose, true);
-          if (event.key === ' ' && active !== null) {
+          if (event.key === ' ' && active !== null && !hasModifier(event)) {
             event.preventDefault();
             choose(active);
           }

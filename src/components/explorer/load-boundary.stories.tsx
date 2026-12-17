@@ -32,4 +32,11 @@ export const Failed: Story = {
     await expect(alert.getByRole('button', { name: 'Reload the page' })).toBeVisible();
   },
 };
-export const FailedSpanish: Story = { globals: { locale: 'es' }, args: failed() };
+export const FailedSpanish: Story = {
+  globals: { locale: 'es' },
+  args: failed(),
+  play: async ({ canvasElement }) => {
+    const alert = within(await within(canvasElement).findByRole('alert'));
+    await expect(alert.getByRole('button', { name: 'Recargar la página' })).toBeVisible();
+  },
+};

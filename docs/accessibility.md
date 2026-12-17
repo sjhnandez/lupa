@@ -10,7 +10,7 @@ behind it.
 | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | axe finds no violations on any page, in both languages and both themes, in five browsers        | `e2e/skeleton.spec.ts`                                           |
 | axe finds no violations in any component's stories, each in both themes                         | Storybook (`pnpm test:storybook`)                                |
-| Every component is in a story, and every file of stories has one in Spanish                     | `test/stories.test.ts`                                           |
+| Every component's file is used by a story, and every file of stories has one in Spanish         | `test/stories.test.ts`                                           |
 | Every filter's panel passes axe, in both languages and both themes                              | `e2e/filters.spec.ts`                                            |
 | A whole visit works with the keyboard alone, and the focus can be seen at every stop            | `e2e/journeys.spec.ts`                                           |
 | The skip link comes first, and the header can be walked with Tab                                | `e2e/skeleton.spec.ts`                                           |

@@ -503,10 +503,11 @@ describe('view', () => {
     open(spec({}));
     await user.click(screen.getByRole('button', { name: /^Period / }));
     const list = await screen.findByRole('listbox', { name: 'Period' });
-    for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End']) {
+    expect(fireEvent.keyDown(list, { key: 'ArrowDown' })).toBe(false);
+    for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ']) {
       expect(fireEvent.keyDown(list, { key, metaKey: true })).toBe(true);
     }
-    expect(fireEvent.keyDown(list, { key: 'ArrowDown' })).toBe(false);
+    expect(list).toBeInTheDocument();
     await user.keyboard('{Escape}');
     tab('Transactions').focus();
     for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {

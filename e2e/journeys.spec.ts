@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { choosePeriod, inFilters, menu, results, sentence, total } from './explorer-page';
-import { expect, test } from './fixtures';
+import { collectErrors, expect, test } from './fixtures';
 
 /** Whole visits to the explorer, from the first page on (plan 4.3, 10.1). Today is 2026-11-18. */
 
@@ -86,6 +86,7 @@ test('sharing: a link opens the same view for someone with other settings', asyn
 
   const context = await browser.newContext({ locale: 'es-CO', colorScheme: 'dark' });
   const other = await context.newPage();
+  const errors = collectErrors(other);
   await open(other, page.url());
   await expect(sentence(other)).toHaveText('Largest expenses this year.');
   await expect(results(other)).toContainText('51–100, page 2 of');
@@ -97,6 +98,7 @@ test('sharing: a link opens the same view for someone with other settings', asyn
   await expect(other).toHaveURL(/\/es\?/);
   await expect(results(other)).toContainText('51–100, página 2 de');
   expect(cents(await total(other, 'Dinero que salió').textContent())).toBe(cents(spent));
+  expect(errors, 'console errors').toEqual([]);
   await context.close();
 });
 
