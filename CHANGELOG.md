@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0](https://github.com/sjhnandez/lupa/compare/v0.12.0...v0.13.0) (2026-12-17)
+
+
+### Features
+
+* **explorer:** a way out when nothing matches (M2.6) ([#90](https://github.com/sjhnandez/lupa/issues/90)) ([27d628e](https://github.com/sjhnandez/lupa/commit/27d628e0d5ff1f3298d427ff7990c5f4cb8758d6))
+* **ui:** the rest of the palette, checked, and forced colours (M2.5) ([#89](https://github.com/sjhnandez/lupa/issues/89)) ([9969765](https://github.com/sjhnandez/lupa/commit/996976556979dcb03cb60e766e8d053e96e22385))
+
 ## [0.12.0](https://github.com/sjhnandez/lupa/compare/v0.11.0...v0.12.0) (2026-12-17)
 
 
