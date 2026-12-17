@@ -128,7 +128,9 @@ Each task has an issue with acceptance criteria. Plan first, then work in a git 
 `m<milestone>/<task>` branch; independent tasks can run in parallel worktrees. Ship tests and
 docs with the code, run `pnpm check`, open the PR with the template, run `/code-review` and post
 its findings to the PR, and fix the ones that hold up. The maintainer reviews,
-checks the Spanish, and merges.
+checks the Spanish, and merges. Every review, `/code-review` and the agents alike, also applies
+`.claude/review-checklist.md`: gate integrity, siblings, guards and caches, values that must reach
+every consumer, AI output, dates, and what not to flag.
 
 Review helpers: the `a11y-reviewer`, `security-reviewer` and `test-reviewer` agents, and the
 `/check`, `/adr`, `/ai-log` and `/review-ai` commands.

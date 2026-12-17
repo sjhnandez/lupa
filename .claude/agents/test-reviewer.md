@@ -28,6 +28,10 @@ For every changed test, ask: **if the code under test were wrong, would this tes
 - Time, randomness or ordering that makes a test flaky: no fixed `today`, real timers, unseeded
   randomness, reliance on parallel order.
 - Tests of implementation details that will break on a harmless refactor.
+- Elements reached by pressing Tab or an arrow key a counted number of times: the count encodes
+  today's order. Reach them by role, label or test id, unless the count is what's tested.
+- A gate loosened to make a test pass (a skip, a longer timeout, a retry, a deleted assertion, a
+  regenerated baseline) with no cause found: report it as a question for the maintainer.
 - Eval graders and mutant fakes: each mutant must be caught by a grader that checks results, not
   by an incidental difference.
 

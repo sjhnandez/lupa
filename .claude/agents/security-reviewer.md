@@ -32,7 +32,9 @@ Check against the plan's table (OWASP Top 10 for LLM applications, 2025):
   runs on Explain.
 - **LLM10 Unbounded consumption:** the guard pipeline order in 7.8 (kill switch, examples, cache,
   Turnstile, per-IP and global limits, budget reserve with `SELECT … FOR UPDATE`, settle), the
-  15 s and 30 s timeouts, abort on client disconnect, errors never cached.
+  15 s and 30 s timeouts, abort on client disconnect, errors never cached. A new cache, shortcut
+  or early return in front of a guarded call must name every guard a hit skips; skipping one is
+  a finding. Search for the same gap on every other route before rating it.
 
 And for the web:
 
