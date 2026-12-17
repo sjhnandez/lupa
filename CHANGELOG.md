@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/sjhnandez/lupa/compare/v0.9.0...v0.10.0) (2026-12-16)
+
+
+### Features
+
+* **explorer:** the query in the URL, answers without flicker, and a first view (M2.2) ([#82](https://github.com/sjhnandez/lupa/issues/82)) ([358ab65](https://github.com/sjhnandez/lupa/commit/358ab6531e725d558ffe87f935a9abd02385fdac))
+
 ## [0.9.0](https://github.com/sjhnandez/lupa/compare/v0.8.0...v0.9.0) (2026-12-16)
 
 
