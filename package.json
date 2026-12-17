@@ -23,6 +23,7 @@
     "test:unit": "vitest run --project unit",
     "test:component": "vitest run --project component",
     "test:coverage": "vitest run --project unit --coverage",
+    "test:contract": "node scripts/test-contract.ts",
     "test:storybook": "vitest run --project 'storybook-*'",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",

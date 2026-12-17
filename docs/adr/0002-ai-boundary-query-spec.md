@@ -69,6 +69,29 @@ localized messages, apart from that checked Explain text.
 - `test/docs.test.ts` checks its examples against the code: the JSON, the dates each period covers and
   the sentences shown.
 
+### As built (M3.1): the boundary
+
+- **`src/ai-contract/`** has the types, the Zod schemas that check what a module returns, and `checks.ts`,
+  which lists what is wrong with an answer: its shape, ids that don't exist, repeated options, too many
+  calls, repairs, sentences or words, and a text called verified whose numbers aren't in the facts.
+- **`CatalogContext`** gives the model the dataset, its dates, and the names of categories and accounts in
+  both languages. It holds no merchants, because there are 1,330, and no account numbers.
+- **`pnpm test:contract`** runs the same cases on any module: the fake in CI, and `src/ai/` when the
+  maintainer adds `--real`. It also compares the trace with the searches that were really made.
+- **The registry** (`src/server/ai-registry.ts`) refuses the fake in production even when a key is set, so
+  the stub in `src/ai/` can't answer there by accident.
+- **The fake** knows the example questions, obeys the magic prefixes of plan 7.10, and guesses the rest by
+  keywords. The evals (M4) will give it their cases as its oracle.
+- **Four example questions changed** from plan 4.7, because the answers were poor. The rules didn't change.
+  `src/data/examples.ts` has all 48, and tests run them on four dates.
+
+| Plan 4.7                                       | Now                          | Why                                                  |
+| ---------------------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| My biggest purchases this year                 | …except rent                 | It listed the rent ten times                         |
+| Uber rides over $25, and over 20 mil           | Over $20, and over 10 mil    | One ride in Austin and none in Barranquilla          |
+| Refunds in the last 90 days                    | In the last 180 days         | There were none on about 30% of days                 |
+| Everything except rent last month, by category | All my spending except rent… | "Everything" sets no direction, so income came first |
+
 ## Consequences
 
 - Prompt injection can at worst produce a wrong but valid spec, which the visible filter

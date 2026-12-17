@@ -1,6 +1,6 @@
 import { sharedDb } from '@/db/client';
 import { runStatement } from '@/db/run-query';
-import { aiConfig } from '@/server/ai-config';
+import { aiStatus } from '@/server/ai-registry';
 import { reasonFor } from '@/server/reason';
 
 /**
@@ -14,7 +14,7 @@ export const maxDuration = 15;
 export type Health = {
   status: 'ok' | 'down';
   database: 'ok' | 'unreachable';
-  ai: ReturnType<typeof aiConfig>;
+  ai: ReturnType<typeof aiStatus>;
   /** Placeholder: M3 adds the budget ledger. */
   budget: 'not_tracked';
 };
@@ -31,7 +31,7 @@ export async function GET(): Promise<Response> {
   const body: Health = {
     status: ok ? 'ok' : 'down',
     database,
-    ai: aiConfig(),
+    ai: aiStatus(),
     budget: 'not_tracked',
   };
   return Response.json(body, {

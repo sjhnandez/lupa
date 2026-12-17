@@ -64,6 +64,7 @@ ADR 0001.
 | `pnpm check`                                                    | Every local gate, in CI order; stops at the first failure. `pnpm check:fast` for static + unit |
 | `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm i18n:check` | Static checks                                                                                  |
 | `pnpm test`                                                     | Unit and component tests (`test:unit`, `test:component`, `test:coverage`)                      |
+| `pnpm test:contract`                                            | The AI contract on the fake. `--real` runs it on src/ai/ and calls the API: the maintainer's   |
 | `pnpm test:storybook`                                           | Every story in Chromium, in both themes, with axe failing on any violation                     |
 | `pnpm test:integration`                                         | Testcontainers Postgres 17 (Docker)                                                            |
 | `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 170 KB gzipped)                                      |
@@ -78,8 +79,8 @@ ADR 0001.
 | `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`   |
 | `pnpm bench:query`                                              | Times `/api/query` per view kind against `pnpm start`; fails over 300 ms at p95                |
 
-Later milestones add `pnpm eval`, `pnpm test:contract` and `pnpm examples:record` (that last one
-is the maintainer's, in real mode).
+Later milestones add `pnpm eval` and `pnpm examples:record` (that last one is the maintainer's, in
+real mode).
 
 Modules that Node scripts import directly (`src/core`, `src/data`, `src/db`) use relative imports
 with `.ts` extensions and no `@/` alias, because Node runs those scripts without a bundler.
@@ -97,11 +98,12 @@ src/app/api/           route handlers: cron/daily, query, merchants, health; ask
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, dates, period, validate, query, compile, engine,
                        result, facts, numbers, describe, format, encode, pricing, contrast
-src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/
+src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/,
+                       examples (the example questions)
 src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants
-src/server/            answer-query, explorer-url, respond, reason, params, clock, ai-config, cron-auth; M3:
-                       turnstile, rate limit, budget, cache, examples, log, ai-registry
-src/ai-contract/       the AI contract: types, errors, the fake (ours)
+src/server/            answer-query, explorer-url, respond, reason, params, clock, cron-auth, ai-registry,
+                       catalog-context; M3: turnstile, rate limit, budget, cache, examples, log
+src/ai-contract/       the AI contract: types, schemas, errors, checks, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,
                        Accessibility), explorer/ (filters, view tabs, results), charts/ (marks, tables); ask/ later

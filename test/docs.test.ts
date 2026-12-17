@@ -18,6 +18,7 @@ import {
   specCatalog,
   type DatasetId,
 } from '@/data/catalog';
+import { examples as exampleQuestions } from '@/data/examples';
 import { PROFILES } from '@/data/generator/profiles';
 
 /** The documents that describe the code, checked against it. */
@@ -160,13 +161,21 @@ describe('docs/interpretation-rules.md', () => {
       expect(examples.map((e) => e.id)).toEqual(sections.flatMap(() => ['us', 'co']));
     });
 
-    it.each(examples)('$title ($id) is valid and reads as it says', ({ id, json, sentence }) => {
-      const result = validateSpec(JSON.parse(json), specCatalog(id));
-      if (!result.ok) throw new Error(JSON.stringify(result.errors));
-      const spec: QuerySpec = result.spec;
-      const shown = describeSpec(spec, id === 'co' ? 'es' : 'en', describeDataset(id)).sentence;
-      expect(shown.replace(/\s+/g, ' ')).toBe(sentence);
-    });
+    it.each(examples)(
+      '$title ($id) is valid and reads as it says',
+      ({ title, id, json, sentence }) => {
+        const result = validateSpec(JSON.parse(json), specCatalog(id));
+        if (!result.ok) throw new Error(JSON.stringify(result.errors));
+        const spec: QuerySpec = result.spec;
+        const locale = id === 'co' ? 'es' : 'en';
+        const example = exampleQuestions(id, locale, TODAY).find(
+          (e) => e.question === title.replace(/^\d+\. /, '').split(' / ')[id === 'co' ? 1 : 0],
+        );
+        expect(example?.spec, `the app's example ${title}`).toEqual(spec);
+        const shown = describeSpec(spec, locale, describeDataset(id)).sentence;
+        expect(shown.replace(/\s+/g, ' ')).toBe(sentence);
+      },
+    );
   });
 });
 
