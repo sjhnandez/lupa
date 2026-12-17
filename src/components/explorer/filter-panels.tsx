@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { categoryState, toggleCategory } from '@/core/edit-spec';
-import { intlLocale, parseLocaleNumber } from '@/core/format';
+import { formatShortDate, intlLocale, parseLocaleNumber } from '@/core/format';
 import { dataWindow, resolvePeriod, type PeriodContext } from '@/core/period';
 import { foldForSearch, type MerchantMatch } from '@/core/search-text';
 import { LIMITS } from '@/core/spec-values';
@@ -23,10 +23,15 @@ import { PERIOD_PRESETS, PRESET_NAMES, presetOf, type PeriodPreset } from './per
 export function PeriodPanel({
   period,
   ctx,
+  dataset,
+  withAll,
   onChoose,
 }: {
   period: Period | undefined;
   ctx: PeriodContext;
+  dataset: Dataset;
+  /** Whether "All dates" makes sense: a comparison needs a period. */
+  withAll: boolean;
   onChoose: (period: Period | undefined) => void;
 }) {
   // i18n-keys: Explorer.period.thisMonth, Explorer.period.lastMonth, Explorer.period.last30Days
@@ -35,13 +40,14 @@ export function PeriodPanel({
   const t = useTranslations('Explorer.period');
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
-  const names: (PeriodPreset | 'all')[] = [...PRESET_NAMES, 'all'];
+  const names: (PeriodPreset | 'all')[] = [...PRESET_NAMES, ...(withAll ? (['all'] as const) : [])];
   const current = period === undefined ? 'all' : presetOf(period);
-  const { index, setActive, onKeyDown } = useActiveOption(
-    names.length,
-    Math.max(0, current === null ? 0 : names.indexOf(current)),
+  const { active, setActive, onKeyDown } = useActiveOption(
+    names,
+    current ?? PRESET_NAMES[0] ?? null,
   );
-  const choose = (name: PeriodPreset | 'all' | undefined) => {
+  const choose = (wanted: string) => {
+    const name = names.find((each) => each === wanted);
     if (name !== undefined) onChoose(name === 'all' ? undefined : PERIOD_PRESETS[name]);
   };
 
@@ -56,40 +62,34 @@ export function PeriodPanel({
         role="listbox"
         aria-label={t('label')}
         tabIndex={0}
-        aria-activedescendant={index === null ? undefined : `${id}-${names[index] ?? ''}`}
+        aria-activedescendant={active === null ? undefined : `${id}-${active}`}
         onKeyDown={(event) => {
-          onKeyDown(
-            event,
-            (at) => {
-              choose(names[at]);
-            },
-            true,
-          );
-          if (event.key === ' ' && index !== null) {
+          onKeyDown(event, choose, true);
+          if (event.key === ' ' && active !== null) {
             event.preventDefault();
-            choose(names[index]);
+            choose(active);
           }
         }}
         className="group rounded-md focus:outline-none"
       >
-        {names.map((name, at) => (
+        {names.map((name) => (
           // The list handles the keys; aria-activedescendant points here.
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events
           <div
             key={name}
-            ref={at === index ? scrollToActive : undefined}
+            ref={name === active ? scrollToActive : undefined}
             id={`${id}-${name}`}
             role="option"
             aria-selected={name === current}
             tabIndex={-1}
             onMouseEnter={() => {
-              setActive(at);
+              setActive(name);
             }}
             onClick={() => {
               choose(name);
             }}
             className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 ${
-              at === index
+              name === active
                 ? 'bg-page outline-focus group-focus-visible:outline-2 group-focus-visible:-outline-offset-2'
                 : ''
             }`}
@@ -99,7 +99,7 @@ export function PeriodPanel({
           </div>
         ))}
       </div>
-      <DateRange key={current ?? 'range'} period={period} ctx={ctx} onChoose={onChoose} />
+      <DateRange period={period} ctx={ctx} dataset={dataset} onChoose={onChoose} />
     </>
   );
 }
@@ -107,19 +107,24 @@ export function PeriodPanel({
 function DateRange({
   period,
   ctx,
+  dataset,
   onChoose,
 }: {
   period: Period | undefined;
   ctx: PeriodContext;
+  dataset: Dataset;
   onChoose: (period: Period) => void;
 }) {
   const t = useTranslations('Explorer.period');
   const id = useId();
-  const range = period === undefined ? null : resolvePeriod(period, ctx);
-  const [from, setFrom] = useState(range?.from ?? '');
-  const [to, setTo] = useState(range?.to ?? '');
-  const [wrong, setWrong] = useState(false);
+  const locale = useLocale();
   const first = dataWindow(ctx.today).from;
+  const last = ctx.today;
+  const inside = (date: string) => (date < first ? first : date > last ? last : date);
+  const range = period === undefined ? null : resolvePeriod(period, ctx);
+  const [from, setFrom] = useState(range ? inside(range.from) : '');
+  const [to, setTo] = useState(range ? inside(range.to) : '');
+  const [wrong, setWrong] = useState(false);
 
   const field = (name: string, label: string, value: string, set: (value: string) => void) => (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -130,7 +135,7 @@ function DateRange({
         id={`${id}-${name}`}
         type="date"
         min={first}
-        max={ctx.today}
+        max={last}
         value={value}
         aria-invalid={wrong}
         aria-describedby={wrong ? `${id}-wrong` : undefined}
@@ -148,7 +153,9 @@ function DateRange({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (from === '' || (to !== '' && from > to)) setWrong(true);
+        // The browser doesn't enforce min and max here, and a year can be typed as 0020.
+        const end = to === '' ? last : to;
+        if (from < first || from > end || end > last) setWrong(true);
         else onChoose({ type: 'range', from, ...(to === '' ? {} : { to }) });
       }}
       className="mt-3 border-t border-hairline pt-3"
@@ -161,7 +168,10 @@ function DateRange({
         </div>
         {wrong && (
           <p id={`${id}-wrong`} role="alert" className="mt-2 text-sm font-medium">
-            {t('wrongRange')}
+            {t('wrongRange', {
+              first: formatShortDate(first, locale, dataset),
+              last: formatShortDate(last, locale, dataset),
+            })}
           </p>
         )}
         <button type="submit" className={`${buttonClass} mt-3`}>
@@ -254,7 +264,7 @@ export function MerchantPanel({
   const t = useTranslations('Explorer.filters');
   const [text, setText] = useState('');
   const wanted = useSettled(text.trim());
-  const { data, isError } = useQuery({
+  const { data, isError, isPlaceholderData } = useQuery({
     queryKey: ['merchants', datasetId, wanted],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ ds: datasetId, q: wanted });
@@ -300,11 +310,13 @@ export function MerchantPanel({
           ? t('searchFailed')
           : full
             ? t('tooMany', { count: LIMITS.ids })
-            : wanted === ''
+            : text.trim() === ''
               ? t('typeMerchant')
-              : data && found.length === 0
-                ? t('nothing')
-                : null
+              : found.length > 0
+                ? null
+                : data && !isPlaceholderData && wanted === text.trim()
+                  ? t('nothing')
+                  : t('searching')
       }
       onToggle={(id) => {
         if (chosen.includes(id)) {
@@ -408,7 +420,7 @@ export function AmountPanel({
       </p>
       {wrong && (
         <p id={`${id}-wrong`} role="alert" className="mt-2 text-sm font-medium">
-          {wrong === 'number' ? t('wrongNumber') : t('wrongOrder')}
+          {wrong === 'number' ? t('wrongNumber', { example: write(1250.5) }) : t('wrongOrder')}
         </p>
       )}
       <button type="submit" className={`${buttonClass} mt-3`}>

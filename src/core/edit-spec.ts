@@ -37,9 +37,9 @@ export function withFilters(spec: QuerySpec, change: FilterChange): QuerySpec {
   return { ...spec, filters: compact({ ...spec.filters, ...change }) };
 }
 
-/** How many filters are set, for "Filters (3)". */
+/** How many filters are set, for "Filters (3)". One that is false changes nothing. */
 export function countFilters(filters: Filters): number {
-  return Object.values(filters).filter((value) => !isEmpty(value)).length;
+  return Object.values(filters).filter((value) => value !== false && !isEmpty(value)).length;
 }
 
 // Periods.
@@ -114,18 +114,49 @@ export function comparisonKind(
   return kinds.find((kind) => days(comparisonFor(period, kind, ctx)) === days(other)) ?? null;
 }
 
-/** A new period. A comparison with the one before, or a year earlier, moves along with it. */
+/**
+ * A new period. A comparison with the one before, or a year earlier, moves along with it. Nothing can be
+ * compared with all dates, so without a period a comparison goes back to this month.
+ */
 export function withPeriod(
   spec: QuerySpec,
-  period: Period | undefined,
+  wanted: Period | undefined,
   ctx: PeriodContext,
 ): QuerySpec {
+  const period = spec.view.kind === 'compare' ? (wanted ?? THIS_MONTH) : wanted;
   const next = withFilters(spec, { period });
   if (spec.view.kind !== 'compare' || period === undefined) return next;
+  if (wanted === undefined) return withComparison(next, 'before', ctx);
   const kind = comparisonKind(spec.filters.period, spec.view.with, ctx);
   return kind === null
     ? next
     : { ...next, view: { ...spec.view, with: comparisonFor(period, kind, ctx) } };
+}
+
+/** Compares with another period. A link can compare all dates; from there it starts with this month. */
+export function withComparison(
+  spec: QuerySpec,
+  kind: ComparisonKind,
+  ctx: PeriodContext,
+): QuerySpec {
+  if (spec.view.kind !== 'compare') return spec;
+  const period = spec.filters.period ?? THIS_MONTH;
+  return {
+    ...withFilters(spec, { period }),
+    view: { ...spec.view, with: comparisonFor(period, kind, ctx) },
+  };
+}
+
+/** The comparisons that differ: the year before this one is also a year earlier. */
+export function comparisonKinds(period: Period | undefined, ctx: PeriodContext): ComparisonKind[] {
+  const of = period ?? THIS_MONTH;
+  const yearBefore = comparisonFor(of, 'yearBefore', ctx);
+  return comparisonKind(of, yearBefore, ctx) === 'before' ? ['before'] : ['before', 'yearBefore'];
+}
+
+/** Without any filter, in the same view. */
+export function withoutFilters(spec: QuerySpec, ctx: PeriodContext): QuerySpec {
+  return withPeriod({ ...spec, filters: {} }, undefined, ctx);
 }
 
 // Views.

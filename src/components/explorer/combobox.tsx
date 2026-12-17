@@ -13,26 +13,29 @@ export type Option = {
 };
 export type OptionGroup = { id: string; label: string; showLabel?: boolean; options: Option[] };
 
-/** Arrow keys, Home and End over a list that keeps the focus elsewhere (aria-activedescendant). */
-export function useActiveOption(count: number, start: number | null) {
+/**
+ * Arrow keys, Home and End over a list that keeps the focus elsewhere (aria-activedescendant). It follows
+ * an option by its id: when new results push it away, nothing is active until the next arrow key.
+ */
+export function useActiveOption(ids: readonly string[], start: string | null) {
   const [active, setActive] = useState(start);
-  // Fewer options can be left than before.
-  const index = active !== null && active < count ? active : null;
-  const onKeyDown = (event: KeyboardEvent, choose: (index: number) => void, withEnds: boolean) => {
+  const at = active === null ? -1 : ids.indexOf(active);
+  const index = at === -1 ? null : at;
+  const onKeyDown = (event: KeyboardEvent, choose: (id: string) => void, withEnds: boolean) => {
     const to = {
-      ArrowDown: index === null ? 0 : (index + 1) % count,
-      ArrowUp: index === null ? count - 1 : (index - 1 + count) % count,
-      ...(withEnds ? { Home: 0, End: count - 1 } : {}),
+      ArrowDown: index === null ? 0 : (index + 1) % ids.length,
+      ArrowUp: index === null ? ids.length - 1 : (index - 1 + ids.length) % ids.length,
+      ...(withEnds ? { Home: 0, End: ids.length - 1 } : {}),
     }[event.key];
-    if (to !== undefined && count > 0) {
+    if (to !== undefined && ids.length > 0) {
       event.preventDefault();
-      setActive(to);
-    } else if (event.key === 'Enter' && index !== null) {
+      setActive(ids[to] ?? null);
+    } else if (event.key === 'Enter' && index !== null && active !== null) {
       event.preventDefault();
-      choose(index);
+      choose(active);
     }
   };
-  return { index, setActive, onKeyDown };
+  return { active: index === null ? null : active, setActive, onKeyDown };
 }
 
 /** Keeps the active option in sight. */
@@ -80,9 +83,11 @@ export function MultiCombobox({
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const options = groups.flatMap((group) => group.options);
-  const { index, setActive, onKeyDown } = useActiveOption(options.length, null);
+  const { active, setActive, onKeyDown } = useActiveOption(
+    options.map((option) => option.id),
+    null,
+  );
   const optionId = (option: string) => `${id}-${option}`;
-  const active = index === null ? undefined : options[index];
 
   useEffect(() => {
     input.current?.focus();
@@ -98,7 +103,7 @@ export function MultiCombobox({
         aria-expanded={options.length > 0}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
-        aria-activedescendant={active ? optionId(active.id) : undefined}
+        aria-activedescendant={active === null ? undefined : optionId(active)}
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
@@ -110,14 +115,7 @@ export function MultiCombobox({
           setActive(null);
         }}
         onKeyDown={(event) => {
-          onKeyDown(
-            event,
-            (at) => {
-              const option = options[at];
-              if (option) onToggle(option.id);
-            },
-            false,
-          );
+          onKeyDown(event, onToggle, false);
         }}
         className="min-h-10 w-full rounded-md border border-control bg-page px-3 text-ink"
       />
@@ -143,7 +141,7 @@ export function MultiCombobox({
                   // eslint-disable-next-line jsx-a11y/click-events-have-key-events
                   <div
                     key={option.id}
-                    ref={option === active ? scrollToActive : undefined}
+                    ref={option.id === active ? scrollToActive : undefined}
                     id={optionId(option.id)}
                     role="option"
                     aria-selected={option.state === 'on'}
@@ -157,7 +155,7 @@ export function MultiCombobox({
                     }}
                     className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-page ${
                       option.nested ? 'ps-6' : ''
-                    } ${option === active ? 'bg-page outline-2 -outline-offset-2 outline-focus' : ''}`}
+                    } ${option.id === active ? 'bg-page outline-2 -outline-offset-2 outline-focus' : ''}`}
                   >
                     <CheckMark state={option.state} />
                     <span>

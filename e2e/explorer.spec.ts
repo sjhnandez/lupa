@@ -82,9 +82,6 @@ test('Back from another page returns to the view that was left', async ({ page }
   await expect(results(page)).toContainText('Oct 1 – 31, 2026');
   const lastMonth = await total(page, 'Money out').textContent();
 
-  // nuqs holds back its first change for a moment after the page loads, up to 320 ms in Safari. Only a
-  // test is quick enough to leave before that.
-  await expect(page).toHaveURL(/\/en\?s=/);
   await page.getByRole('link', { name: 'How it works' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('How it works');
   await page.goBack();

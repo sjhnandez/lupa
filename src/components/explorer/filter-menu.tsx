@@ -31,7 +31,6 @@ export function FilterMenu({
   inline: boolean;
   children: (panels: Panels, close: () => void) => ReactNode;
 }) {
-  const t = useTranslations('Explorer.filters');
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -102,26 +101,33 @@ export function FilterMenu({
             inline ? 'max-w-full' : 'absolute top-full z-20 mt-1 max-w-[calc(100vw-2rem)] shadow-lg'
           }`}
         >
-          {panels === null ? (
-            <p>{t('loading')}</p>
-          ) : panels === 'failed' ? (
-            <div role="alert">
-              <p>{t('failed')}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.reload();
-                }}
-                className={`${buttonClass} mt-2`}
-              >
-                {t('reload')}
-              </button>
-            </div>
+          {panels === null || panels === 'failed' ? (
+            <PanelStatus failed={panels === 'failed'} />
           ) : (
             children(panels, close)
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** What stands in for the panels, or the phone's sheet, until their file is here. */
+export function PanelStatus({ failed }: { failed: boolean }) {
+  const t = useTranslations('Explorer.filters');
+  if (!failed) return <p>{t('loading')}</p>;
+  return (
+    <div role="alert">
+      <p>{t('failed')}</p>
+      <button
+        type="button"
+        onClick={() => {
+          window.location.reload();
+        }}
+        className={`${buttonClass} mt-2`}
+      >
+        {t('reload')}
+      </button>
     </div>
   );
 }

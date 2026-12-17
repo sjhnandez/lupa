@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import type { SpecLabels } from '@/core/describe';
-import { countFilters, withFilters, withPeriod } from '@/core/edit-spec';
+import { countFilters, withFilters, withoutFilters, withPeriod } from '@/core/edit-spec';
 import { formatAmount } from '@/core/format';
 import type { PeriodContext } from '@/core/period';
 import type { QuerySpec } from '@/core/spec';
@@ -12,7 +12,7 @@ import type { Dataset } from '@/data/catalog/types';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
 import { buttonClass, SelectField } from './field';
-import { FilterMenu } from './filter-menu';
+import { FilterMenu, PanelStatus } from './filter-menu';
 import { presetOf } from './period-presets';
 import { usePanels } from './use-panels';
 
@@ -59,6 +59,11 @@ export function FilterBar(props: FilterBarProps) {
         <ClearButton {...props} />
       </div>
       <Conditions {...props} />
+      {sheet && !Sheet && (
+        <div className="mt-2 sm:hidden">
+          <PanelStatus failed={panels === 'failed'} />
+        </div>
+      )}
       {sheet && Sheet && (
         <Sheet
           onClose={() => {
@@ -73,13 +78,13 @@ export function FilterBar(props: FilterBarProps) {
   );
 }
 
-function ClearButton({ spec, onChange }: Pick<FilterBarProps, 'spec' | 'onChange'>) {
+function ClearButton({ spec, onChange, ctx }: Pick<FilterBarProps, 'spec' | 'onChange' | 'ctx'>) {
   const t = useTranslations('Explorer.filters');
   return (
     <button
       type="button"
       onClick={() => {
-        onChange({ ...spec, filters: {} });
+        onChange(withoutFilters(spec, ctx));
       }}
       className={buttonClass}
     >
@@ -137,6 +142,8 @@ function FilterFields({
           <PeriodPanel
             period={filters.period}
             ctx={ctx}
+            dataset={dataset}
+            withAll={spec.view.kind !== 'compare'}
             onChoose={(period) => {
               onChange(withPeriod(spec, period, ctx));
               close();

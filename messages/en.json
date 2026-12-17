@@ -56,7 +56,7 @@
       "custom": "Choose the dates",
       "from": "From",
       "to": "To",
-      "wrongRange": "Choose a first date, and a last one that is not before it.",
+      "wrongRange": "Choose dates from {first} to {last}, the earlier one first.",
       "apply": "Apply"
     },
     "summary": {
@@ -106,14 +106,15 @@
       "min": "At least",
       "max": "At most",
       "amountHint": "In {currency}. Leave one empty for no limit.",
-      "wrongNumber": "Write amounts as numbers, such as 1,250.50.",
+      "wrongNumber": "Write amounts as numbers, such as {example}.",
       "wrongOrder": "The first amount has to be the smaller one.",
       "apply": "Apply",
       "direction": "Direction",
       "both": "Money in and out",
       "out": "Money out",
       "in": "Money in",
-      "show": "Show results"
+      "show": "Show results",
+      "searching": "Searching…"
     },
     "conditions": {
       "title": "More filters",

@@ -145,8 +145,9 @@ describe('period', () => {
     await user.clear(from);
     await user.type(from, '2026-11-30');
     await user.click(apply);
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a first date');
-    expect(from).toHaveAccessibleDescription(/Choose a first date/);
+    const message = 'Choose dates from May 19, 2025 to Nov 18, 2026, the earlier one first.';
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    expect(from).toHaveAccessibleDescription(message);
     expect(now().filters.period).toEqual(PERIOD_PRESETS.thisMonth);
 
     await user.clear(from);
@@ -155,6 +156,31 @@ describe('period', () => {
     await user.clear(to);
     await user.click(apply);
     expect(now().filters.period).toEqual({ type: 'range', from: '2026-08-01' });
+  });
+});
+
+describe('dates the data does not have', () => {
+  it.each([
+    ['0020-10-01', '2026-10-31'],
+    ['2025-01-01', '2026-10-31'],
+    ['2026-10-01', '2027-10-31'],
+    ['', ''],
+  ])('are refused: %j to %j', async (first, last) => {
+    const { spec: now } = open(spec());
+    await user.click(menu('Period'));
+    const from = await screen.findByLabelText('From');
+    if (first) await user.type(from, first);
+    if (last) await user.type(screen.getByLabelText('To'), last);
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(now().filters).toEqual({});
+  });
+
+  it('are brought inside it when a link has them', async () => {
+    open(spec({ period: { type: 'range', from: '2024-01-01', to: '2027-12-31' } }));
+    await user.click(menu('Period'));
+    expect(await screen.findByLabelText('From')).toHaveValue('2025-05-19');
+    expect(screen.getByLabelText('To')).toHaveValue(TODAY);
   });
 });
 
@@ -248,6 +274,37 @@ describe('merchant', () => {
     expect(now().filters).toEqual({});
   });
 
+  it('never says that nothing matches while it is still searching', async () => {
+    open(spec());
+    await user.click(menu('Merchant'));
+    const said = new Set<string | null>();
+    const status = (await screen.findByRole('combobox', { name: 'Merchant' })).parentElement
+      ?.lastElementChild;
+    const watch = new MutationObserver(() => said.add(status?.textContent ?? null));
+    if (status) watch.observe(status, { childList: true, characterData: true, subtree: true });
+    await user.type(screen.getByRole('combobox', { name: 'Merchant' }), 'starbux');
+    await user.click(await option('Starbucks'));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    watch.disconnect();
+    expect([...said]).toContain('Searching…');
+    expect([...said]).not.toContain('Nothing matches.');
+  });
+
+  it('keeps the highlight on its merchant when new results arrive', async () => {
+    open(spec());
+    await user.click(menu('Merchant'));
+    const field = await screen.findByRole('combobox', { name: 'Merchant' });
+    await user.type(field, 'uber');
+    const eats = await option('Uber Eats');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(field).toHaveAttribute('aria-activedescendant', eats.id);
+    // "Uber Eats" moves up once Uber is chosen; before, the highlight stayed on the second place.
+    await user.click(await option('Uber'));
+    await user.type(field, 'uber');
+    await option('Uber Eats');
+    expect(field).not.toHaveAttribute('aria-activedescendant');
+  });
+
   it('says when nothing is found, and when the search fails', async () => {
     open(spec());
     await user.click(menu('Merchant'));
@@ -308,6 +365,21 @@ describe('amount', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(message);
     expect(screen.getByLabelText('At least')).toHaveAttribute('aria-invalid', 'true');
     expect(now().filters).toEqual({});
+  });
+
+  it.each<[DatasetId, Locale, string, string]>([
+    ['us', 'en', 'Amount', '1,250.5'],
+    ['us', 'es', 'Monto', '1,250.5'],
+    ['co', 'es', 'Monto', '1.250,5'],
+  ])('shows how to write an amount for %s in %s', async (datasetId, locale, name, example) => {
+    open(spec(), { datasetId, locale });
+    await user.click(menu(name));
+    await screen.findByRole('dialog', { name });
+    await waitFor(() => {
+      expect(document.activeElement?.tagName).toBe('INPUT');
+    });
+    await user.keyboard('abc{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent(example);
   });
 
   it('is removed by emptying it', async () => {
@@ -485,6 +557,25 @@ describe('view', () => {
     await select('Group by', 'Nothing');
     expect(now().view).not.toHaveProperty('by');
     expect(now().view).not.toHaveProperty('limit');
+  });
+
+  it('a comparison always has a period', async () => {
+    const { spec: now } = open(
+      spec(
+        { period: PERIOD_PRESETS.lastMonth, text: 'x' },
+        { kind: 'compare', metric: 'sum', with: { type: 'last_n_days', n: 7 } },
+      ),
+    );
+    await user.click(menu('Period'));
+    await option('This month');
+    expect(inList().map((o) => o.textContent)).not.toContain('All dates');
+    await user.click(await option('This year'));
+    const compared = screen.getByRole('combobox', { name: 'Compare with' });
+    expect(within(compared).queryByRole('option', { name: 'A year earlier' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(now().filters).toEqual({ period: PERIOD_PRESETS.thisMonth });
+    expect(compared).toHaveDisplayValue('The period before');
   });
 
   it('names a comparison from a link that is neither', () => {

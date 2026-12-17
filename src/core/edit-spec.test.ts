@@ -9,10 +9,13 @@ import {
   categoryState,
   comparisonFor,
   comparisonKind,
+  comparisonKinds,
   countFilters,
   defaultBucket,
   toggleCategory,
+  withComparison,
   withFilters,
+  withoutFilters,
   withPeriod,
   withView,
 } from './edit-spec';
@@ -76,6 +79,8 @@ describe('withFilters', () => {
 describe('countFilters', () => {
   it('counts the filters set', () => {
     expect(countFilters({})).toBe(0);
+    expect(countFilters({ includeTransfers: false })).toBe(0);
+    expect(countFilters({ includeTransfers: true })).toBe(1);
     expect(countFilters({ period: lastMonth, direction: 'out', accounts: ['us_credit'] })).toBe(3);
   });
 });
@@ -179,6 +184,58 @@ describe('withPeriod', () => {
 
   it('can remove the period', () => {
     expect(withPeriod(spec({ period: thisMonth }), undefined, ctx).filters).toEqual({});
+  });
+
+  it('goes back to this month when a comparison loses its period', () => {
+    const start = { ...compare(lastMonth), filters: { period: lastMonth, text: 'x' } };
+    const next = withPeriod(start, undefined, ctx);
+    expect(next.filters).toEqual({ period: thisMonth, text: 'x' });
+    expect(next.view).toMatchObject({ with: lastMonth });
+  });
+});
+
+describe('withoutFilters', () => {
+  it('keeps the view, and a comparison keeps something to compare', () => {
+    const total: View = { kind: 'total', metric: 'avg' };
+    expect(withoutFilters(spec({ text: 'x', period: lastMonth }, total), ctx)).toEqual(
+      spec({}, total),
+    );
+    const comparison: View = {
+      kind: 'compare',
+      metric: 'avg',
+      with: { type: 'last_n_days', n: 7 },
+      by: 'merchant',
+    };
+    expect(withoutFilters(spec({ text: 'x', period: lastMonth }, comparison), ctx)).toEqual(
+      spec({ period: thisMonth }, { ...comparison, with: lastMonth }),
+    );
+  });
+});
+
+describe('withComparison', () => {
+  it('compares with either, from all dates too', () => {
+    const start = spec({}, { kind: 'compare', metric: 'sum', with: lastMonth });
+    expect(withComparison(start, 'yearBefore', ctx)).toEqual(
+      spec(
+        { period: thisMonth },
+        {
+          kind: 'compare',
+          metric: 'sum',
+          with: { type: 'relative', unit: 'month', offset: -12 },
+        },
+      ),
+    );
+    const list = spec({});
+    expect(withComparison(list, 'before', ctx)).toBe(list);
+  });
+
+  it('offers a year earlier only when it is another period', () => {
+    expect(comparisonKinds(thisMonth, ctx)).toEqual(['before', 'yearBefore']);
+    expect(comparisonKinds(undefined, ctx)).toEqual(['before', 'yearBefore']);
+    const year: Period = { type: 'relative', unit: 'year', offset: 0, toDate: true };
+    expect(comparisonKinds(year, ctx)).toEqual(['before']);
+    const twelve: Period = { type: 'relative', unit: 'month', offset: -11, span: 12, toDate: true };
+    expect(comparisonKinds(twelve, ctx)).toEqual(['before']);
   });
 });
 
@@ -320,6 +377,8 @@ it('every edit of a valid spec is a valid spec', () => {
           withPeriod(start, newPeriod, ctx),
           withPeriod(start, undefined, ctx),
           withView(start, kind, ctx, parents),
+          withoutFilters(start, ctx),
+          withComparison(start, 'yearBefore', ctx),
           withFilters(start, { categories: { include: [] }, accounts: [] }),
         ]) {
           const result = validateSpec(next, catalog);

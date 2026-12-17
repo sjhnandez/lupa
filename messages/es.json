@@ -56,7 +56,7 @@
       "custom": "Elegir las fechas",
       "from": "Desde",
       "to": "Hasta",
-      "wrongRange": "Elige una fecha inicial, y una final que no sea anterior.",
+      "wrongRange": "Elige fechas entre el {first} y el {last}, primero la más antigua.",
       "apply": "Aplicar"
     },
     "summary": {
@@ -106,14 +106,15 @@
       "min": "Mínimo",
       "max": "Máximo",
       "amountHint": "En {currency}. Deja uno vacío para no poner límite.",
-      "wrongNumber": "Escribe los montos como números, por ejemplo 20.000.",
+      "wrongNumber": "Escribe los montos como números, por ejemplo {example}.",
       "wrongOrder": "El mínimo no puede ser mayor que el máximo.",
       "apply": "Aplicar",
       "direction": "Dirección",
       "both": "Entradas y salidas",
       "out": "Salidas",
       "in": "Entradas",
-      "show": "Ver resultados"
+      "show": "Ver resultados",
+      "searching": "Buscando…"
     },
     "conditions": {
       "title": "Más filtros",

@@ -54,7 +54,9 @@ test('a range of dates', async ({ page }) => {
     await filters.getByLabel('To', { exact: true }).fill('2026-08-10');
     await filters.getByRole('button', { name: 'Apply' }).click();
     const panel = filters.getByRole('dialog', { name: 'Period' });
-    await expect(panel.getByRole('alert')).toContainText('Choose a first date');
+    await expect(panel.getByRole('alert')).toContainText(
+      'Choose dates from May 19, 2025 to Nov 18, 2026',
+    );
     await filters.getByLabel('From', { exact: true }).fill('2026-08-01');
     await filters.getByRole('button', { name: 'Apply' }).click();
     await expect(panel).toHaveCount(0);
@@ -153,13 +155,17 @@ test.describe('after a new deployment', () => {
   test('a tab whose files are gone offers to reload', async ({ page }) => {
     await page.goto('/en');
     await page.route('**/_next/static/chunks/**', (route) => route.abort());
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await menu(page, 'Period').click();
+    const button = page.getByRole('button', { name: /^Filters \(/ });
+    const first = (await button.isVisible()) ? button : menu(page, 'Period');
+    await first.click();
     await expect(page.getByRole('alert').filter({ hasText: "didn't load" })).toBeVisible();
     await page.unroute('**/_next/static/chunks/**');
     await page.getByRole('button', { name: 'Reload the page' }).click();
-    await menu(page, 'Period').click();
-    await expect(page.getByRole('option', { name: 'Last month' })).toBeVisible();
+    await inFilters(page, async (filters) => {
+      await menu(filters, 'Period').click();
+      await expect(filters.getByRole('option', { name: 'Last month' })).toBeVisible();
+      await page.keyboard.press('Escape');
+    });
   });
 });
 

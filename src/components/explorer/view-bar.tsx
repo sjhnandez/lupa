@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useRef, type KeyboardEvent } from 'react';
 
-import { comparisonFor, comparisonKind, withView } from '@/core/edit-spec';
+import { comparisonKind, comparisonKinds, withComparison, withView } from '@/core/edit-spec';
 import type { PeriodContext } from '@/core/period';
 import { DEFAULT_GROUPS } from '@/core/query';
 import { METRICS } from '@/core/spec-values';
@@ -123,6 +123,7 @@ function ViewControls({
   // i18n-keys: Explorer.controls.by.account, Explorer.controls.by.weekday
   // i18n-keys: Explorer.controls.bucket.day, Explorer.controls.bucket.week
   // i18n-keys: Explorer.controls.bucket.month
+  // i18n-keys: Explorer.controls.with.before, Explorer.controls.with.yearBefore
   const t = useTranslations('Explorer.controls');
   const { view } = spec;
   const set = (next: View) => {
@@ -248,13 +249,12 @@ function ViewControls({
             label={t('with.label')}
             value={comparisonKind(spec.filters.period, view.with, ctx)}
             other={comparedWith ?? t('with.another')}
-            options={[
-              { value: 'before', label: t('with.before') },
-              { value: 'yearBefore', label: t('with.yearBefore') },
-            ]}
+            options={comparisonKinds(spec.filters.period, ctx).map((kind) => ({
+              value: kind,
+              label: t(`with.${kind}`),
+            }))}
             onChange={(kind) => {
-              const { period } = spec.filters;
-              if (period) set({ ...view, with: comparisonFor(period, kind, ctx) });
+              onChange(withComparison(spec, kind, ctx));
             }}
           />
           <SelectField
