@@ -73,6 +73,7 @@ ADR 0001.
 | `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                 |
 | `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%)                                               |
 | `pnpm security`                                                 | gitleaks over the history and `pnpm audit --prod`                                              |
+| `pnpm retro`                                                    | At a milestone's end: churn, quick fixes and reverts, as AI-log clues (`--since`)              |
 | `pnpm storybook`                                                | Storybook on port 6006                                                                         |
 | `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                           |
 | `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |

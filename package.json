@@ -44,6 +44,7 @@
     "db:materialize": "node --env-file-if-exists=.env.local scripts/db-materialize.ts",
     "examples:record": "node scripts/with-test-db.ts node scripts/record-examples.ts",
     "bench:query": "node scripts/bench-query.ts",
+    "retro": "node scripts/retro.ts",
     "check": "node scripts/check.ts",
     "check:fast": "node scripts/check.ts --fast",
     "prepare": "lefthook install || echo 'lefthook: hooks not installed (no git repository)'"

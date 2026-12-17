@@ -17,3 +17,7 @@ already in the file, newest entry first:
 
 Be specific and honest; don't soften it. A trivial typo caught by Prettier isn't substantive; a
 wrong assumption about an API, a test that couldn't fail, or a bug that reached review is.
+
+At the end of a milestone, run `pnpm retro --since <the milestone's first day>` and read what
+it lists: files changed in many commits, fixes to code changed just before, and reverts. Each is
+a clue, not a verdict; log the ones that were mistakes nobody wrote down.
