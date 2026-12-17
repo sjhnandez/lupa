@@ -34,8 +34,9 @@ it by the worst one and list the others under the same finding.
 
 - The guard order in plan 7.8 is part of the contract. A new cache, shortcut or early return in
   front of a guarded or metered call must name every check a hit skips: the kill switch,
-  Turnstile, the per-IP and global limits, the budget reserve. A hit that skips one is a
-  trust-boundary bug.
+  Turnstile, the per-IP and global limits, the budget reserve. Skipping one is a trust-boundary
+  bug unless plan 7.8 allows it: recorded examples and cache hits come before Turnstile, the
+  limits and the budget by design (steps 3 and 4), and never before the kill switch.
 - Anything that spends money (an AI call, a retry, a loop over calls) has a cap and settles the
   budget on every path, including errors, aborts and timeouts.
 - Errors are never cached. Writes that a visitor can repeat without limit (rows in `ai_requests`,
