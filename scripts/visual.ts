@@ -1,7 +1,8 @@
 /**
  * Visual tests run inside the official Playwright image (plan 10.1), so local baselines match CI
  * pixel for pixel. The project is mounted at the same path, and the server is the production
- * build: run `pnpm build` first. Pass --update to rewrite the baselines.
+ * build: run `pnpm build` first. Pass --update to rewrite the baselines: all
+ * of them, since a change small enough to pass would otherwise leave a picture of the old design.
  *
  * `pnpm test:visual` runs this through scripts/with-test-db.ts. That database's port is on this
  * machine, which a container reaches as host.docker.internal.
@@ -37,7 +38,7 @@ const args = [
   'node_modules/@playwright/test/cli.js',
   'test',
   '--config=playwright.visual.config.ts',
-  ...(process.argv.includes('--update') ? ['--update-snapshots'] : []),
+  ...(process.argv.includes('--update') ? ['--update-snapshots=all'] : []),
 ];
 
 console.log(`Running visual tests in ${image}`);
