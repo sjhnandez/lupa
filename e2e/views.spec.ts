@@ -37,6 +37,8 @@ for (const locale of LOCALES) {
   test(`every view passes axe and fits 320 px, ${locale}`, async ({ page }) => {
     test.slow();
     const ds = locale === 'es' ? 'co' : 'us';
+    // Both themes, without four runs. Storybook has every view in all of them.
+    await page.emulateMedia({ colorScheme: locale === 'es' ? 'dark' : 'light' });
     for (const [name, view] of Object.entries(VIEWS)) {
       await test.step(name, async () => {
         await page.goto(`/${locale}?ds=${ds}&${query(view)}`);

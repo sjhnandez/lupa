@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -497,6 +497,25 @@ describe('view', () => {
     await user.keyboard('{ArrowLeft}{Home}');
     expect(tab('Transactions')).toHaveFocus();
     expect(screen.getAllByRole('tab').filter((t) => t.tabIndex === 0)).toEqual([tab('Breakdown')]);
+  });
+
+  it("leaves the browser's own shortcuts alone, as its filters do", async () => {
+    open(spec({}));
+    await user.click(screen.getByRole('button', { name: /^Period / }));
+    const list = await screen.findByRole('listbox', { name: 'Period' });
+    for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End']) {
+      expect(fireEvent.keyDown(list, { key, metaKey: true })).toBe(true);
+    }
+    expect(fireEvent.keyDown(list, { key: 'ArrowDown' })).toBe(false);
+    await user.keyboard('{Escape}');
+    tab('Transactions').focus();
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+      // False when something prevented it.
+      expect(fireEvent.keyDown(tab('Transactions'), { key: 'ArrowLeft', [modifier]: true })).toBe(
+        true,
+      );
+    }
+    expect(tab('Transactions')).toHaveFocus();
   });
 
   it('a list has an order and a number of rows', async () => {

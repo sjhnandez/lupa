@@ -14,5 +14,3 @@ type Story = StoryObj<typeof meta>;
 export const English: Story = {};
 
 export const Spanish: Story = { globals: { locale: 'es' } };
-
-export const Dark: Story = { globals: { theme: 'dark' } };

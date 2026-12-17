@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
+import { hasModifier } from '../has-modifier';
+
 export type Option = {
   id: string;
   label: string;
@@ -22,6 +24,7 @@ export function useActiveOption(ids: readonly string[], start: string | null) {
   const at = active === null ? -1 : ids.indexOf(active);
   const index = at === -1 ? null : at;
   const onKeyDown = (event: KeyboardEvent, choose: (id: string) => void, withEnds: boolean) => {
+    if (hasModifier(event)) return;
     const to = {
       ArrowDown: index === null ? 0 : (index + 1) % ids.length,
       ArrowUp: index === null ? ids.length - 1 : (index - 1 + ids.length) % ids.length,

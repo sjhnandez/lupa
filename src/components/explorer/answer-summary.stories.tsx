@@ -21,7 +21,7 @@ const co = (view: View, filters: QuerySpec['filters'] = opening.filters) => ({
   answer: queryAnswer('co', TODAY, 'es', { v: 1, filters, view }),
   dataset: DATASETS.co,
 });
-const spanishDark = { globals: { locale: 'es', theme: 'dark' } };
+const spanish = { globals: { locale: 'es' } };
 const phone = { globals: { viewport: { value: 'mobile1' } } };
 
 const meta = {
@@ -59,7 +59,7 @@ export const Breakdown: Story = {
     await expect(canvas.queryByText(/of the total$/)).toBeNull();
   },
 };
-export const BreakdownSpanishDark: Story = { ...spanishDark, args: co(opening.view) };
+export const BreakdownSpanish: Story = { ...spanish, args: co(opening.view) };
 export const BreakdownPhone: Story = phone;
 export const BreakdownWithOther: Story = {
   args: us({ kind: 'breakdown', metric: 'sum', by: 'merchant', limit: 5 }),
@@ -96,8 +96,8 @@ export const TrendByMonth: Story = {
   args: us(months, { period: year, direction: 'out' }),
   play: hasChart(/^Columns/),
 };
-export const TrendByMonthSpanishDark: Story = {
-  ...spanishDark,
+export const TrendByMonthSpanish: Story = {
+  ...spanish,
   args: co(months, { period: year, direction: 'out' }),
   play: hasChart(/^Columnas/),
 };
@@ -120,8 +120,8 @@ export const TrendByDay: Story = {
     await expect(document.activeElement).toHaveAccessibleName(/^Nov 1: /);
   },
 };
-export const TrendByDaySpanishDark: Story = {
-  ...spanishDark,
+export const TrendByDaySpanish: Story = {
+  ...spanish,
   args: co(daily, {}),
   play: hasChart(/^Línea/),
 };
@@ -139,8 +139,8 @@ export const CompareGrouped: Story = {
   args: us({ ...before, by: 'parent_category' }),
   play: hasChart(/^Changes/),
 };
-export const CompareGroupedSpanishDark: Story = {
-  ...spanishDark,
+export const CompareGroupedSpanish: Story = {
+  ...spanish,
   args: co({ ...before, by: 'merchant', limit: 5 }),
   play: hasChart(/^Cambios/),
 };
@@ -148,6 +148,23 @@ export const CompareGroupedPhone: Story = {
   ...phone,
   args: us({ ...before, by: 'category', limit: 5 }),
   play: hasChart(/^Changes/),
+};
+
+/** The comparison's other side is before the data starts. */
+export const CompareWithNoData: Story = {
+  args: us(
+    {
+      kind: 'compare',
+      metric: 'sum',
+      with: { type: 'range', from: '2024-01-01', to: '2024-01-31' },
+    },
+    { period: { type: 'range', from: '2026-01-01', to: '2026-01-31' }, direction: 'out' },
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/isn't a fair comparison/, {}, LOAD)).toBeVisible();
+    await expect(canvas.getByText('No data')).toBeVisible();
+  },
 };
 
 export const Total: Story = { args: us({ kind: 'total', metric: 'avg' }) };
@@ -170,8 +187,8 @@ export const Transactions: Story = {
     await expect(args.onPage).toHaveBeenCalledWith(1);
   },
 };
-export const TransactionsSpanishDark: Story = {
-  ...spanishDark,
+export const TransactionsSpanish: Story = {
+  ...spanish,
   args: { ...co(list), sort: { by: 'date', dir: 'desc' } },
 };
 export const TransactionsPhone: Story = {
@@ -184,6 +201,38 @@ export const TransactionsPhone: Story = {
     await userEvent.click(details);
     await expect(details).toHaveAttribute('aria-expanded', 'true');
     await expect(canvas.getByText('On the statement')).toBeVisible();
+  },
+};
+export const TransactionsLastPage: Story = {
+  args: {
+    answer: (() => {
+      const answer = us(list).answer;
+      const { view } = answer.result;
+      if (view.kind !== 'list') throw new Error('not a list');
+      const result = { ...answer.result, view: { ...view, page: 1, rows: view.rows.slice(0, 5) } };
+      return { ...answer, result };
+    })(),
+  },
+  play: async ({ canvasElement }) => {
+    const next = await within(canvasElement).findByRole('button', { name: 'Next' }, LOAD);
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+export const TransactionsNoSuchPage: Story = {
+  args: {
+    answer: (() => {
+      const answer = us(list).answer;
+      const { view } = answer.result;
+      if (view.kind !== 'list') throw new Error('not a list');
+      return { ...answer, result: { ...answer.result, view: { ...view, page: 40, rows: [] } } };
+    })(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Go to the first page' }, LOAD),
+    );
+    await expect(args.onPage).toHaveBeenCalledWith(0);
   },
 };
 export const MoneyIn: Story = {

@@ -8,6 +8,11 @@ import '../src/app/globals.css';
 
 const messages = { en, es } as const;
 
+/** The test runs set it (vitest.config.ts), to check every story in both themes. */
+const { VITE_STORIES_THEME: theme = 'light' } = (
+  import.meta as unknown as { env: Record<string, string | undefined> }
+).env;
+
 /** Every story renders inside the real message catalogue and theme, like the app. */
 const withIntlAndTheme: Decorator = (Story, context) => {
   const locale = context.globals.locale === 'es' ? 'es' : 'en';
@@ -44,7 +49,7 @@ const preview: Preview = {
       toolbar: { icon: 'contrast', items: ['light', 'dark'], dynamicTitle: true },
     },
   },
-  initialGlobals: { locale: 'en', theme: 'light' },
+  initialGlobals: { locale: 'en', theme },
   decorators: [withIntlAndTheme],
 };
 
