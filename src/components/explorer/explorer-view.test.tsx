@@ -37,8 +37,8 @@ type Call = {
 };
 let calls: Call[] = [];
 
-// The panels load on demand. The first import compiles them, which can take longer than a test waits.
-beforeAll(() => import('./filter-panels'));
+// These load on demand. The first import compiles them, which can take longer than a test waits.
+beforeAll(() => Promise.all([import('./filter-panels'), import('./transactions-table')]));
 
 beforeEach(() => {
   calls = [];
@@ -79,7 +79,7 @@ function open({ spec, initial }: { spec?: QuerySpec; initial?: ExplorerProps['in
         initial={
           initial === undefined
             ? {
-                request: { datasetId: 'us', spec: shown, locale: 'en' },
+                request: { datasetId: 'us', spec: shown, locale: 'en', page: 0 },
                 answer: answerTo(shown),
                 answeredAt: Date.now(),
               }
@@ -107,10 +107,10 @@ describe('ExplorerView', () => {
   it("shows the server's answer without asking again", () => {
     open();
     expect(
-      within(results()).getByText('Spending by category this month.', { selector: 'p' }),
+      within(results()).getByRole('heading', { name: 'Spending by category this month.' }),
     ).toBeInTheDocument();
     expect(moneyOut()).toBe(shownFor(opening));
-    expect(screen.getByRole('table', { name: 'Spending by category this month.' })).toBeVisible();
+    expect(screen.getByRole('figure', { name: 'Breakdown by category' })).toBeVisible();
     expect(calls).toEqual([]);
   });
 
@@ -228,7 +228,7 @@ describe('ExplorerView', () => {
 
   const initially = (change: Partial<NonNullable<ExplorerProps['initial']>>) => ({
     initial: {
-      request: { datasetId: 'us', spec: opening, locale: 'en' } as const,
+      request: { datasetId: 'us', spec: opening, locale: 'en', page: 0 } as const,
       answer: answerTo(opening),
       answeredAt: Date.now(),
       ...change,
@@ -261,6 +261,61 @@ describe('ExplorerView', () => {
     calls[0]?.answer(answerTo(august));
     await waitFor(() => {
       expect(selected()).toBe(answerTo(august).interpretation.labels.period);
+    });
+  });
+
+  it('keeps the page and the order of a list in the URL', async () => {
+    const list: QuerySpec = { v: 1, filters: opening.filters, view: { kind: 'list' } };
+    const { steps } = open({ spec: list });
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(steps).toHaveLength(1);
+    expect(steps[0]?.history).toBe('push');
+    expect(steps[0]?.query.get('page')).toBe('2');
+    expect(steps[0]?.query.get('s')).toBe(encodeSpec(list));
+    expect(calls[0]?.params.get('page')).toBe('1');
+
+    // The focus moves to the top of the list, and is still there when the page arrives.
+    const group = screen.getByRole('group', { name: /^Expenses/ });
+    expect(group).toHaveFocus();
+    const next = screen.getByRole('button', { name: 'Next' });
+    expect(next).toHaveAttribute('aria-disabled', 'true');
+    const { view } = answerTo(list).result;
+    if (view.kind !== 'list') throw new Error('not a list');
+    const second = {
+      ...view,
+      page: 1,
+      rows: view.rows.slice(0, 35).map((r) => ({ ...r, id: `2${r.id}` })),
+    };
+    calls[0]?.answer({ ...answerTo(list), result: { ...answerTo(list).result, view: second } });
+    expect(await screen.findByText('51–85, page 2 of 2')).toBeInTheDocument();
+    expect(group).toHaveFocus();
+
+    // Another order starts again from the first page.
+    await userEvent.click(screen.getByRole('button', { name: 'Amount' }));
+    const byAmount = { ...list, view: { kind: 'list', sort: { by: 'amount', dir: 'desc' } } };
+    expect(steps.at(-1)?.query.has('page')).toBe(false);
+    expect(calls.at(-1)?.spec).toEqual(byAmount);
+    expect(calls.at(-1)?.params.has('page')).toBe(false);
+  });
+
+  it('says both sides of a comparison, even with nothing on this one', async () => {
+    const compare: QuerySpec = {
+      v: 1,
+      filters: opening.filters,
+      view: { kind: 'compare', metric: 'sum', with: PERIOD_PRESETS.lastMonth },
+    };
+    const answer = answerTo(compare);
+    const { stats, view } = answer.result;
+    if (view.kind !== 'compare') throw new Error('not a comparison');
+    Object.assign(stats, { count: 0, outMinor: 0, inMinor: 0 });
+    view.current = { value: 0, count: 0 };
+    view.previous = { value: 12_000, count: 3 };
+    open({ spec: compare, initial: null });
+    calls[0]?.answer(answer);
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent.replace(/\s/g, ' ')).toBe(
+        'Updated. Nov 1 – 17, 2026: $0.00. Oct 1 – 17, 2026: $120.00',
+      );
     });
   });
 

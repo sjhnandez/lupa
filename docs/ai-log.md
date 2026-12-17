@@ -5,6 +5,39 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M2.4 · Turning a page lost the keyboard's place
+
+- **What was wrong:** "Next" moved the focus to the top of the list, and then the new page replaced the
+  list, focus and all. The next Tab started from the top of the document. The test only checked the focus
+  right after the click, with an answer that never changed.
+- **How it was caught:** `/code-review`, with eight more findings. Two others were sentences that the data
+  doesn't support: "Nothing changed" where one side had no data, and "comes first" of a group that was last
+  on screen.
+- **Fix:** the list stays in place and only its rows change. The captions say what the order and the data
+  allow. A property test now draws any valid query.
+- **Lesson:** check the focus after the answer arrives, not after the click. And a sentence that code writes
+  about data needs a test for each case where it would be false.
+
+### 2026-12-16 · M2.4 · Charts that only worked with a mouse
+
+- **What was wrong:** the trend showed its tooltip when the pointer moved. A tap presses without moving,
+  so on a phone nothing happened. The component tests passed, because they sent the same made-up
+  "pointer moved" events that the code listened for.
+- **How it was caught:** an end-to-end test that taps, on the emulated phones.
+- **Fix:** the chart also reacts to the press, and a tap elsewhere closes the tooltip.
+- **Lesson:** test what a person does, such as a tap, and not the event the code expects. For anything
+  under a pointer, that needs a real browser and a touch screen.
+
+### 2026-12-16 · M2.1, found in M2.4 · Footer links too close together on a narrow phone
+
+- **What was wrong:** in Spanish, at 320 pixels, the footer's links wrap to two lines 20 pixels apart.
+  WCAG 2.2 asks for 24. The accessibility checks ran on every page, but only at each browser's usual size,
+  and the test at 320 pixels only looked for sideways scrolling.
+- **How it was caught:** the first test to run axe at 320 pixels, written for the charts.
+- **Fix:** the links are 28 pixels tall.
+- **Lesson:** a layout that changes with the width needs its checks at the narrow width too, in the longer
+  language.
+
 ### 2026-12-16 · M2.3 · Clearing the filters broke the comparison
 
 - **What was wrong:** "Clear filters" removed the period in every view. A comparison needs one, so it

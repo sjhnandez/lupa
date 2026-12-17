@@ -221,6 +221,32 @@ export function withView(
   }
 }
 
+type ListSort = NonNullable<Extract<View, { kind: 'list' }>['sort']>;
+
+/** The order of a list: newest first unless the spec says otherwise. */
+export const listSort = (view: Extract<View, { kind: 'list' }>): ListSort =>
+  view.sort ?? { by: 'date', dir: 'desc' };
+
+/**
+ * A list sorted from a table header. The first time a column goes the way people mean it: the newest, the
+ * largest, or A to Z. Again turns it around.
+ */
+export function withSort(spec: QuerySpec, by: ListSort['by']): QuerySpec {
+  if (spec.view.kind !== 'list') return spec;
+  const now = listSort(spec.view);
+  const first = by === 'merchant' ? 'asc' : 'desc';
+  const dir = now.by !== by ? first : now.dir === 'asc' ? 'desc' : 'asc';
+  const { limit } = spec.view;
+  return {
+    ...spec,
+    view: {
+      kind: 'list',
+      ...(by === 'date' && dir === 'desc' ? {} : { sort: { by, dir } }),
+      ...(limit === undefined ? {} : { limit }),
+    },
+  };
+}
+
 // Categories. A parent in a filter stands for all its children.
 
 export type CategoryNode = { id: string; parentId: string | null };

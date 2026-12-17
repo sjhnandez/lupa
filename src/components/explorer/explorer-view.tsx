@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
+import { listSort, withSort } from '@/core/edit-spec';
 import { encodeSpec } from '@/core/encode';
 import type { PeriodContext } from '@/core/period';
 import type { QuerySpec } from '@/core/spec';
@@ -11,10 +12,10 @@ import { datasetFrom, DATASETS } from '@/data/catalog/datasets';
 import type { QueryAnswer } from '@/server/answer-query';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
-import { AnswerSummary } from './answer-summary';
+import { AnswerSummary, preloadView } from './answer-summary';
 import { answerKey, fetchAnswer, type AnswerRequest } from './fetch-answer';
 import { FilterBar } from './filter-bar';
-import { useTotals } from './totals';
+import { useSpokenAnswer } from './totals';
 import { useUrlState } from './use-url-state';
 import { VIEW_PANEL_ID, ViewBar, viewTabId } from './view-bar';
 
@@ -54,7 +55,8 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
   const datasetId = datasetFrom(url.ds, locale);
   const dataset = DATASETS[datasetId];
   const spec = url.s ?? defaultSpec;
-  const request: AnswerRequest = { datasetId, spec, locale };
+  const page = spec.view.kind === 'list' ? (url.page ?? 0) : 0;
+  const request: AnswerRequest = { datasetId, spec, locale, page };
 
   const { data, isPlaceholderData, isLoadingError, isFetching, refetch } = useQuery({
     queryKey: answerKey(request),
@@ -67,7 +69,7 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
     staleTime: ({ state }) => (state.data?.upToDate === false ? 0 : FRESH_MS),
   });
 
-  const totals = useTotals(data, dataset);
+  const spoken = useSpokenAnswer(data, dataset);
 
   const ctx: PeriodContext = { today, weekStart: dataset.weekStart };
   const labels = data && !isPlaceholderData ? data.interpretation.labels : null;
@@ -81,7 +83,8 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
     const now = Date.now();
     const settled = now - changedAt.current >= SETTLE_MS;
     changedAt.current = now;
-    setUrl(isDefault ? null : next, settled ? 'push' : 'replace');
+    preloadView(next.view.kind);
+    setUrl({ s: isDefault ? null : next }, settled ? 'push' : 'replace');
   };
 
   const section = useRef<HTMLElement>(null);
@@ -135,7 +138,18 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
             <div
               className={`transition-opacity duration-150 ${isPlaceholderData ? 'opacity-60' : ''}`}
             >
-              <AnswerSummary answer={data} dataset={dataset} />
+              <AnswerSummary
+                answer={data}
+                dataset={dataset}
+                isPending={isPlaceholderData}
+                sort={spec.view.kind === 'list' ? listSort(spec.view) : null}
+                onSort={(by) => {
+                  setSpec(withSort(spec, by));
+                }}
+                onPage={(to) => {
+                  setUrl({ page: to }, 'push');
+                }}
+              />
             </div>
           ) : (
             <p>{t('loading')}</p>
@@ -144,12 +158,7 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
       </section>
       {/* Screen readers announce this when it changes, not when the page opens. */}
       <p role="status" className="sr-only">
-        {data &&
-          t('updated', {
-            summary:
-              totals.map(({ label, value }) => `${label}: ${value}`).join('. ') ||
-              t('summary.empty'),
-          })}
+        {data && t('updated', { summary: spoken })}
       </p>
     </div>
   );

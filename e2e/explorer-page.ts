@@ -5,10 +5,11 @@ import type { Locator, Page } from '@playwright/test';
 export const results = (page: Page) => page.getByRole('region', { name: /Results|Resultados/ });
 
 /** The interpretation sentence. */
-export const sentence = (page: Page) => results(page).locator('p').first();
+export const sentence = (page: Page) => results(page).getByRole('heading', { level: 2 });
 
+/** A tile's value. Its change against the period before, if any, is the next `dd`. */
 export const total = (page: Page, name: string) =>
-  results(page).locator('dt', { hasText: name }).locator('xpath=following-sibling::dd');
+  results(page).locator('dt', { hasText: name }).locator('xpath=following-sibling::dd[1]');
 
 /** Runs `act` on the filters, opening and closing the phone's sheet around it if there is one. */
 export async function inFilters(

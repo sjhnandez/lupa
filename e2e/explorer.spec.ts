@@ -23,7 +23,7 @@ test('opens on spending this month by category, answered by the server', async (
   await expect(sentence(page)).toHaveText('Spending by category this month.');
   await expect(results(page)).toContainText('Nov 1 – 17, 2026');
   await expect(total(page, 'Money out')).toHaveText(/^\$[\d,]+\.\d\d$/);
-  await expect(results(page).getByRole('row')).not.toHaveCount(0);
+  await expect(results(page).getByRole('img', { name: /^Housing: / })).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(calls).toEqual([]);
   await expectNoAxeViolations(page);
@@ -36,6 +36,7 @@ test.describe('without JavaScript', () => {
     await page.goto('/es');
     await expect(sentence(page)).toHaveText('Gastos por categoría este mes.');
     await expect(total(page, 'Dinero que salió')).toHaveText(/^\$\s[\d.]+$/);
+    await expect(page.getByRole('img', { name: /^Vivienda: / })).toBeVisible();
   });
 });
 

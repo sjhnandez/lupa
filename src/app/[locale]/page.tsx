@@ -52,7 +52,9 @@ export default async function ExplorerPage({ searchParams }: PageProps<'/[locale
   const { datasetId } = url;
   const today = localDate(CATALOGS[datasetId].dataset.timeZone, appClock()());
   const opening = defaultSpec(today);
-  const initial = await firstAnswer({ datasetId, spec: url.spec ?? opening, locale });
+  const spec = url.spec ?? opening;
+  const page = spec.view.kind === 'list' ? url.page : 0;
+  const initial = await firstAnswer({ datasetId, spec, locale, page });
 
   const t = await getTranslations({ locale, namespace: 'Explorer' });
   return (

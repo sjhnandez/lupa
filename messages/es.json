@@ -37,7 +37,7 @@
   },
   "Explorer": {
     "title": "Explora tus gastos",
-    "intro": "Filtra tus movimientos y míralos de distintas maneras. Vienen en camino los gráficos y las preguntas en español o en inglés.",
+    "intro": "Filtra tus movimientos y míralos de distintas maneras. Vienen en camino las preguntas en español o en inglés.",
     "results": "Resultados",
     "loading": "Cargando…",
     "error": "No se pudieron cargar los resultados.",
@@ -64,21 +64,16 @@
       "in": "Dinero que entró",
       "count": "Movimientos",
       "empty": "Ningún movimiento coincide.",
-      "notYet": "Esta vista todavía no se dibuja. Estos son sus totales."
-    },
-    "breakdown": {
-      "group": "Grupo",
-      "amount": "Monto",
-      "count": "Movimientos",
-      "share": "Parte",
-      "other": "{label} ({groups})"
+      "more": "{size} más que el período anterior ({period})",
+      "less": "{size} menos que el período anterior ({period})",
+      "same": "Igual que el período anterior ({period})"
     },
     "filters": {
       "title": "Filtros",
       "button": "Filtros ({count})",
       "clear": "Quitar filtros",
       "loading": "Cargando…",
-      "failed": "Este filtro no se pudo cargar. Puede que Lupa se haya actualizado.",
+      "failed": "Esta parte no se pudo cargar. Puede que Lupa se haya actualizado.",
       "reload": "Recargar la página",
       "category": "Categoría",
       "anyCategory": "Todas",
@@ -176,6 +171,72 @@
       "limit": "Cuántos",
       "top": "Los primeros {count}",
       "all": "Todos"
+    },
+    "list": {
+      "date": "Fecha",
+      "merchant": "Comercio",
+      "category": "Categoría",
+      "account": "Cuenta",
+      "amount": "Monto",
+      "descriptor": "En el extracto",
+      "details": "Detalles",
+      "detailsOf": "Detalles de {merchant}, {date}",
+      "pages": "Páginas",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "range": "{from}–{to}, página {page} de {pages}",
+      "noSuchPage": "No hay movimientos en esta página.",
+      "first": "Ir a la primera página"
+    }
+  },
+  "Charts": {
+    "asTable": "Ver como tabla",
+    "bars": "Barras. Usa las flechas para pasar de una a otra.",
+    "line": "Línea por día. Usa las flechas para pasar de un día a otro.",
+    "columns": "Columnas. Usa las flechas para pasar de una a otra.",
+    "dumbbells": "Cambios. Usa las flechas para pasar de uno a otro.",
+    "legend": "Leyenda",
+    "other": "{label} ({groups})",
+    "transactions": "{count, plural, one {# movimiento} other {# movimientos}}",
+    "mark": "{label}: {value}, {transactions}.",
+    "markCount": "{label}: {transactions}.",
+    "markEmpty": "{label}: sin movimientos.",
+    "markChange": "{label}: {current}, y antes {previous}. {change}.",
+    "share": "{share} del total",
+    "partial": "no es el período completo",
+    "average": "Promedio {value}",
+    "noData": "Sin datos",
+    "aligned": "Uno de los períodos no ha terminado, así que el otro se corta al mismo número de días.",
+    "unfair": "Los datos no cubren uno de los períodos completo, así que la comparación no es justa.",
+    "change": {
+      "same": "Sin cambios",
+      "more": "{amount} más",
+      "less": "{amount} menos",
+      "morePercent": "{amount} más ({percent})",
+      "lessPercent": "{amount} menos ({percent})"
+    },
+    "caption": {
+      "first": "En primer lugar está {label}, con {value}.",
+      "firstShare": "En primer lugar está {label}, con {value}, el {share} del total.",
+      "highest": "Máximo: {label}, con {value}.",
+      "highestShown": "Máximo de estos: {label}, con {value}.",
+      "lowest": "Mínimo: {label}, con {value}.",
+      "compare": "El mayor cambio es el de {label}: {change}.",
+      "compareSame": "No cambió nada.",
+      "compareUnknown": "Un lado no tiene datos, así que no hay cambio que mostrar."
+    },
+    "table": {
+      "group": "Grupo",
+      "amount": "Monto",
+      "transactions": "Movimientos",
+      "share": "Parte",
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes",
+      "average": "Promedio",
+      "current": "Este período",
+      "previous": "Antes",
+      "change": "Cambio"
     }
   },
   "Evals": {
@@ -189,7 +250,7 @@
   "About": {
     "title": "Cómo funciona",
     "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento.",
-    "status": "Lupa todavía está en construcción. Los filtros ya funcionan. Los gráficos, la casilla para preguntar y los resúmenes aún no están.",
+    "status": "Lupa todavía está en construcción. Los filtros y los gráficos ya funcionan. La casilla para preguntar y los resúmenes aún no están.",
     "steps": {
       "title": "De la pregunta a la respuesta",
       "ask": "Preguntas en español o en inglés, o usas los filtros.",
@@ -234,7 +295,8 @@
       "title": "Qué puedes esperar",
       "keyboard": "Todas las páginas funcionan solo con el teclado, y siempre puedes ver dónde está el foco.",
       "contrast": "El texto tiene un contraste de al menos 4,5 a 1, en el tema claro y en el oscuro.",
-      "zoom": "Las páginas caben en una ventana de 320 píxeles de ancho, lo mismo que un zoom del 400 % en una pantalla de 1280. Nunca tienes que desplazarte de lado.",
+      "zoom": "Las páginas caben en una ventana de 320 píxeles de ancho, lo mismo que un zoom del 400 % en una pantalla de 1280. Solo una tabla ancha se desplaza de lado, dentro de su recuadro.",
+      "charts": "Puedes leer un gráfico con las flechas o verlo como tabla.",
       "motion": "Nada se mueve más allá de fundidos breves, que se detienen si tu dispositivo pide menos movimiento.",
       "language": "Todas las páginas están en español y en inglés, e indican su idioma a los lectores de pantalla."
     },
@@ -246,8 +308,7 @@
     "limitations": {
       "title": "Limitaciones conocidas",
       "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
-      "audit": "Ninguna persona experta e independiente la ha revisado.",
-      "unfinished": "Los gráficos y la lista de movimientos aún no están hechos. Esta página hablará de ellos cuando lo estén."
+      "audit": "Ninguna persona experta e independiente la ha revisado."
     },
     "contact": {
       "title": "¿Encontraste un problema?",

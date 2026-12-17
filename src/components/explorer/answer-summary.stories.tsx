@@ -1,91 +1,200 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { defaultSpec } from '@/core/default-spec';
-import type { QuerySpec } from '@/core/spec';
+import type { QuerySpec, View } from '@/core/spec';
 import { DATASETS } from '@/data/catalog/datasets';
 
 import { queryAnswer } from '../../../test/helpers/answers';
 
 import { AnswerSummary } from './answer-summary';
+import { PERIOD_PRESETS } from './period-presets';
 
 const TODAY = '2026-11-18';
 const opening = defaultSpec(TODAY);
+const year = PERIOD_PRESETS.thisYear;
+
+const us = (view: View, filters: QuerySpec['filters'] = opening.filters) => ({
+  answer: queryAnswer('us', TODAY, 'en', { v: 1, filters, view }),
+});
+const co = (view: View, filters: QuerySpec['filters'] = opening.filters) => ({
+  answer: queryAnswer('co', TODAY, 'es', { v: 1, filters, view }),
+  dataset: DATASETS.co,
+});
+const spanishDark = { globals: { locale: 'es', theme: 'dark' } };
+const phone = { globals: { viewport: { value: 'mobile1' } } };
 
 const meta = {
   title: 'Explorer/AnswerSummary',
   component: AnswerSummary,
-  args: { answer: queryAnswer('us', TODAY, 'en', opening), dataset: DATASETS.us },
+  args: {
+    ...us(opening.view),
+    dataset: DATASETS.us,
+    isPending: false,
+    sort: null,
+    onSort: fn(),
+    onPage: fn(),
+  },
 } satisfies Meta<typeof AnswerSummary>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const English: Story = {};
+/** Charts other than the bars load on demand. */
+const LOAD = { timeout: 5000 };
 
-export const Spanish: Story = {
-  globals: { locale: 'es' },
-  args: { answer: queryAnswer('co', TODAY, 'es', opening), dataset: DATASETS.co },
-};
-
-export const Dark: Story = { globals: { theme: 'dark' } };
-
-export const Phone: Story = { globals: { viewport: { value: 'mobile1' } } };
-
-const averages: QuerySpec = {
-  v: 1,
-  filters: { direction: 'out' },
-  view: { kind: 'breakdown', metric: 'avg', by: 'merchant', limit: 5 },
-};
-
-/** Averages have no shares, and the groups past the limit are one row. */
-export const WithoutShares: Story = {
-  args: { answer: queryAnswer('us', TODAY, 'en', averages) },
+export const Breakdown: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole('columnheader', { name: 'Share' })).toBeNull();
-    await expect(canvas.getByRole('rowheader', { name: /^Other \(\d+\)$/ })).toBeVisible();
+    // One tab stop, and the arrows move. The tooltip shows what the name says.
+    const bars = within(canvas.getByRole('group', { name: /^Bars/ })).getAllByRole('img');
+    await expect(bars.filter((bar) => bar.tabIndex === 0)).toEqual([bars[0]]);
+    await expect(bars[0]).toHaveAccessibleName(/^Housing: \$[\d,.]+, \d+ transactions\.$/);
+    bars[0]?.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(bars[1]).toHaveFocus();
+    await expect(canvas.getByText(/of the total$/)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByText(/of the total$/)).toBeNull();
   },
 };
-
-export const Average: Story = {
-  args: {
-    answer: queryAnswer('us', TODAY, 'en', {
-      v: 1,
-      filters: { categories: { include: ['coffee'] }, direction: 'out' },
-      view: { kind: 'total', metric: 'avg' },
-    }),
-  },
+export const BreakdownSpanishDark: Story = { ...spanishDark, args: co(opening.view) };
+export const BreakdownPhone: Story = phone;
+export const BreakdownWithOther: Story = {
+  args: us({ kind: 'breakdown', metric: 'sum', by: 'merchant', limit: 5 }),
+};
+export const BreakdownAsTable: Story = {
   play: async ({ canvasElement }) => {
-    // The average itself, not only the sum beside it.
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(/^Average expense on Coffee/)).toBeVisible();
-    await expect(canvas.getByText(/^\$\d\.\d\d$/)).toBeVisible();
+    const toggle = canvas.getByRole('button', { name: 'Show as table' });
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const table = await canvas.findByRole('table', {}, LOAD);
+    await expect(within(table).getByRole('rowheader', { name: 'Housing' })).toBeVisible();
+    await expect(canvas.queryByRole('group', { name: /^Bars/ })).toBeNull();
   },
 };
+/** Averages have no shares. */
+export const BreakdownOfAverages: Story = {
+  args: us({ kind: 'breakdown', metric: 'avg', by: 'merchant', limit: 5 }),
+};
+export const Weekdays: Story = {
+  args: us({ kind: 'breakdown', metric: 'count', by: 'weekday' }),
+};
 
+const hasChart =
+  (name: RegExp): NonNullable<Story['play']> =>
+  async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole('group', { name }, LOAD)).toBeVisible();
+  };
+
+const months: View = { kind: 'trend', metric: 'sum', bucket: 'month' };
+const daily: View = { kind: 'trend', metric: 'sum', bucket: 'day' };
+export const TrendByMonth: Story = {
+  args: us(months, { period: year, direction: 'out' }),
+  play: hasChart(/^Columns/),
+};
+export const TrendByMonthSpanishDark: Story = {
+  ...spanishDark,
+  args: co(months, { period: year, direction: 'out' }),
+  play: hasChart(/^Columnas/),
+};
+export const TrendByWeekPhone: Story = {
+  ...phone,
+  args: us({ kind: 'trend', metric: 'count', bucket: 'week' }, {}),
+  play: hasChart(/^Columns/),
+};
+export const TrendByDay: Story = {
+  args: us(daily),
+  play: async (context) => {
+    await hasChart(/^Line/)(context);
+    // The newest day is the tab stop; only it and its neighbours are in the page.
+    const days = within(context.canvasElement).getAllByRole('img');
+    await expect(days.length).toBeLessThanOrEqual(3);
+    const last = days.at(-1);
+    await expect(last).toHaveAccessibleName(/^Nov 17: /);
+    last?.focus();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{Home}');
+    await expect(document.activeElement).toHaveAccessibleName(/^Nov 1: /);
+  },
+};
+export const TrendByDaySpanishDark: Story = {
+  ...spanishDark,
+  args: co(daily, {}),
+  play: hasChart(/^Línea/),
+};
+
+const before: View = { kind: 'compare', metric: 'sum', with: PERIOD_PRESETS.lastMonth };
+export const Compare: Story = {
+  args: us(before),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/(more|less) \(\d+%\)$/, {}, LOAD)).toBeVisible();
+    await expect(canvas.getByText(/cut to the same number of days/)).toBeVisible();
+  },
+};
+export const CompareGrouped: Story = {
+  args: us({ ...before, by: 'parent_category' }),
+  play: hasChart(/^Changes/),
+};
+export const CompareGroupedSpanishDark: Story = {
+  ...spanishDark,
+  args: co({ ...before, by: 'merchant', limit: 5 }),
+  play: hasChart(/^Cambios/),
+};
+export const CompareGroupedPhone: Story = {
+  ...phone,
+  args: us({ ...before, by: 'category', limit: 5 }),
+  play: hasChart(/^Changes/),
+};
+
+export const Total: Story = { args: us({ kind: 'total', metric: 'avg' }) };
+
+const list: View = { kind: 'list' };
+export const Transactions: Story = {
+  args: { ...us(list), sort: { by: 'date', dir: 'desc' } },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const date = await canvas.findByRole('columnheader', { name: 'Date' }, LOAD);
+    await expect(date).toHaveAttribute('aria-sort', 'descending');
+    await expect(canvas.getByRole('columnheader', { name: 'Amount' })).not.toHaveAttribute(
+      'aria-sort',
+    );
+    await userEvent.click(canvas.getByRole('button', { name: 'Amount' }));
+    await expect(args.onSort).toHaveBeenCalledWith('amount');
+    await userEvent.click(canvas.getByRole('button', { name: 'Previous' }));
+    await expect(args.onPage).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
+    await expect(args.onPage).toHaveBeenCalledWith(1);
+  },
+};
+export const TransactionsSpanishDark: Story = {
+  ...spanishDark,
+  args: { ...co(list), sort: { by: 'date', dir: 'desc' } },
+};
+export const TransactionsPhone: Story = {
+  ...phone,
+  args: us(list),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [details] = await canvas.findAllByRole('button', { name: /^Details of / }, LOAD);
+    if (!details) throw new Error('no details');
+    await userEvent.click(details);
+    await expect(details).toHaveAttribute('aria-expanded', 'true');
+    await expect(canvas.getByText('On the statement')).toBeVisible();
+  },
+};
 export const MoneyIn: Story = {
-  args: {
-    answer: queryAnswer('us', TODAY, 'en', {
-      v: 1,
-      filters: { kinds: ['refund'] },
-      view: { kind: 'list' },
-    }),
-  },
+  args: us(list, { kinds: ['refund'] }),
   play: async ({ canvasElement }) => {
     const terms = within(canvasElement).getAllByRole('term');
     await expect(terms.map((term) => term.textContent)).toEqual(['Money in', 'Transactions']);
-    await expect(within(canvasElement).getByText(/This view isn't drawn yet/)).toBeVisible();
   },
 };
 
 export const Empty: Story = {
-  args: {
-    answer: queryAnswer('us', TODAY, 'en', {
-      ...opening,
-      filters: { ...opening.filters, text: 'nothing like this' },
-    }),
-  },
+  args: us(opening.view, { ...opening.filters, text: 'nothing like this' }),
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText('No transactions match.')).toBeVisible();
   },

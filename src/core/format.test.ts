@@ -90,12 +90,12 @@ describe.each(ALL)('formatting in %s', (_, locale, dataset) => {
 });
 
 describe('Colombian Spanish', () => {
-  it('names months in short dates and writes every thousand with the same K', () => {
+  it('names months in short dates and writes the amounts of one axis alike', () => {
     expect(formatShortDate('2026-08-01', 'es', co)).toBe('1 de ago de 2026');
-    const ticks = [100_000, 1_200_000, 98_700_000].map((minor) =>
+    const ticks = [0, 100_000, 1_200_000, 98_700_000].map((minor) =>
       formatCompactMoney(minor, 'es', co),
     );
-    expect(ticks.map(visible)).toEqual(['$1⍽K', '$12⍽K', '$987⍽K']);
+    expect(ticks.map(visible)).toEqual(['$0', '$1⍽K', '$12⍽K', '$987⍽K']);
   });
 });
 
