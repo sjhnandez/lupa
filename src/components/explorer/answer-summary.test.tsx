@@ -84,7 +84,7 @@ describe('the tiles', () => {
       expect.stringMatching(/^Money out: \$[\d,.]+, 12% more than Oct 1 – 17, 2026$/),
       expect.stringMatching(/^Transactions: \d+, 3% less than Oct 1 – 17, 2026$/),
     ]);
-    expect(arrow('Money out')).toHaveClass('text-worse');
+    expect(arrow('Money out')).toHaveClass('text-critical');
     expect(arrow('Transactions')).toHaveClass('text-ink-secondary');
   });
 
@@ -104,7 +104,7 @@ describe('the tiles', () => {
     expect(tiles()[1]).toBe('Money in: $25.00, $25.00 more than Oct 1 – 17, 2026');
     // Not "0% more".
     expect(tiles()[2]).toMatch(/^Transactions: \d+, 1 more than Oct 1 – 17, 2026$/);
-    expect(arrow('Money in')).toHaveClass('text-better');
+    expect(arrow('Money in')).toHaveClass('text-success');
   });
 
   it('have no change for dates that are not relative to today', () => {
@@ -220,7 +220,7 @@ describe('a chart', () => {
     view.change = { absolute: -8000, relative: -1 };
     show(answer);
     const change = await screen.findByText('$80.00 less (100%)');
-    expect(change.querySelector('svg')).toHaveClass('text-better');
+    expect(change.querySelector('svg')).toHaveClass('text-success');
   });
 
   it('says when nothing changed', async () => {

@@ -5,6 +5,16 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 
 ---
 
+### 2026-12-16 · M2.3, found in M2.5 · Every tab looked open in a contrast theme
+
+- **What was wrong:** the open view has a line under its tab, and the others have a transparent one. Forced
+  colours, such as Windows contrast themes, draw transparent borders too, so all five tabs had the line.
+- **How it was caught:** looking at screenshots with forced colours on, taken for the charts. axe can't see
+  it: the state was still right for screen readers.
+- **Fix:** the closed tabs' line takes the colour of the background, and a test compares the five.
+- **Lesson:** a transparent border is not "no border". Look at every state in forced colours, not only the
+  part being built.
+
 ### 2026-12-16 · M2.4 · Turning a page lost the keyboard's place
 
 - **What was wrong:** "Next" moved the focus to the top of the list, and then the new page replaced the

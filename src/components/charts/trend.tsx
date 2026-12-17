@@ -28,6 +28,15 @@ const COMPACT_FROM = 10_000;
 /** "nov de 2025" fits under a chart three times on a phone. "18 de nov de 2025" does not. */
 const LONG_NAME = 11;
 
+/** A column: at most 24 px, and 2 px from the next. */
+const COLUMN = 'min(24px, calc(100% - 2px))';
+
+/**
+ * How far past the average a column must rise, and the average above zero, for a gap where they cross.
+ * In hundredths of the height, about 7 px: closer, the gap would hide the column's end or the axis.
+ */
+const CLEAR = 3;
+
 /** At most `most` positions, evenly spread, with the first and the last. */
 function spread(count: number, most: number): Set<number> {
   if (count <= most) return new Set(range(count));
@@ -115,7 +124,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
       <p aria-hidden="true" className="col-span-2 mb-3 flex items-center gap-2 text-sm text-ink">
         {isLine && last && (
           <>
-            <span className="size-2.5 rounded-full bg-accent forced-colors:bg-[CanvasText]" />
+            <span className="size-2.5 rounded-full bg-accent" />
             {buckets[last.index]?.label}: {format(last.value)}
           </>
         )}
@@ -151,7 +160,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
         {ticks.map((tick) => (
           <div
             key={tick}
-            className={`absolute inset-x-0 border-t ${tick === 0 ? 'border-axis' : 'border-grid'}`}
+            className={`absolute inset-x-0 border-t ${tick === 0 ? 'border-axis' : 'border-grid forced-colors:opacity-40'}`}
             style={{ bottom: `${scale(tick)}%` }}
           />
         ))}
@@ -164,15 +173,24 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
               style={{ left: `${(index / count) * 100}%`, width: `${100 / count}%` }}
             >
               <div
-                className={`rounded-t-[4px] bg-accent forced-colors:bg-[CanvasText] ${
+                className={`rounded-t-[4px] bg-accent ${
                   shown === index ? 'outline-2 outline-offset-1 outline-ink' : ''
                 }`}
                 style={{
-                  width: 'min(24px, calc(100% - 2px))',
+                  width: COLUMN,
                   height: `${y(value)}%`,
                   minHeight: value > 0 ? 2 : 0,
                 }}
               />
+              {average !== null && Math.min(y(average), y(value) - y(average)) > CLEAR && (
+                // The dashes show in this gap. Their gray is close to the column's colour, and in forced
+                // colours it is the same.
+                <div
+                  data-gap
+                  className="absolute left-1/2 h-[4.5px] -translate-x-1/2 translate-y-1/2 bg-card"
+                  style={{ width: COLUMN, bottom: `${y(average)}%` }}
+                />
+              )}
             </div>
           ))}
 
@@ -180,7 +198,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
           aria-hidden="true"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className="absolute inset-0 size-full overflow-visible text-accent forced-colors:text-[CanvasText]"
+          className="absolute inset-0 size-full overflow-visible text-accent"
         >
           {isLine && (
             <>
@@ -281,7 +299,7 @@ function Dot({ left, bottom }: { left: number; bottom: number }) {
   return (
     <div
       aria-hidden="true"
-      className="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent ring-2 ring-card forced-colors:bg-[CanvasText]"
+      className="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-accent ring-2 ring-card"
       style={{ left: `${left}%`, bottom: `${bottom}%` }}
     />
   );

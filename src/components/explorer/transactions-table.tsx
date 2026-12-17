@@ -234,7 +234,7 @@ function PageButton({ label, off, onClick }: { label: string; off: boolean; onCl
       type="button"
       aria-disabled={off}
       onClick={onClick}
-      className={`${buttonClass} aria-disabled:cursor-not-allowed aria-disabled:border-hairline aria-disabled:text-ink-secondary aria-disabled:no-underline`}
+      className={`${buttonClass} aria-disabled:cursor-not-allowed aria-disabled:border-hairline aria-disabled:text-ink-secondary aria-disabled:no-underline forced-colors:aria-disabled:text-[GrayText]`}
     >
       {label}
     </button>

@@ -65,6 +65,28 @@ for (const [name, spec] of Object.entries(VIEWS)) {
   }
 }
 
+// Forced colours, as in a Windows contrast theme: shapes tell apart what colours no longer do.
+for (const [name, view] of [
+  ['breakdown', { kind: 'breakdown', metric: 'sum', by: 'merchant', limit: 5 }],
+  ['months', VIEWS.months?.view],
+  ['comparison-grouped', VIEWS['comparison-grouped']?.view],
+] as const) {
+  test(`${name}, forced colours`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the same on a phone');
+    if (!view) throw new Error(`no such view: ${name}`);
+    await page.emulateMedia({
+      colorScheme: 'dark',
+      forcedColors: 'active',
+      reducedMotion: 'reduce',
+    });
+    const filters = { period: name === 'months' ? thisYear : thisMonth, direction: 'out' } as const;
+    await page.goto(`/en?s=${encodeSpec({ v: 1, filters, view })}`);
+    await page.evaluate(() => document.fonts.ready);
+    await normalizeVersion(page);
+    await expect(page).toHaveScreenshot(`${name}-forced-colors.png`, { fullPage: true });
+  });
+}
+
 // The explorer as it opens, in both languages and both themes, and the two content pages.
 for (const locale of ['en', 'es'] as const) {
   for (const colorScheme of ['light', 'dark'] as const) {

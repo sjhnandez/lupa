@@ -263,3 +263,31 @@ describe('links', () => {
     }
   });
 });
+
+describe('docs/design/palette-check.md', () => {
+  const text = read('docs/design/palette-check.md');
+  const css = read('src/styles/tokens.css');
+  const themes = { light: css.indexOf(':root {'), dark: css.indexOf(":root[data-theme='dark'] {") };
+  const value = (theme: 'light' | 'dark', token: string) =>
+    new RegExp(`${token}: (#[0-9a-f]{6});`).exec(css.slice(themes[theme]))?.[1];
+
+  const checked = tables(text, 'Colours', 'Tokens, in order');
+  it.each(checked)('%s: the colours checked are the ones in use', (_name, tokens = '') => {
+    const names = [...tokens.matchAll(/`(--[a-z0-9-]+)`/g)].map(([, name]) => name ?? '');
+    expect(names.length).toBeGreaterThan(1);
+    for (const theme of ['light', 'dark'] as const) {
+      const colours = names.map((name) => value(theme, name)).join(',');
+      const command = text
+        .split('\n')
+        .filter((line) => line.startsWith(`$ node validate_palette.js "${colours}" `));
+      expect(command).toEqual([expect.stringContaining(`--mode ${theme}`)]);
+    }
+  });
+
+  it('has the output of a run that passed for each', () => {
+    expect(checked).toHaveLength(2);
+    expect(text.match(/^\$ node validate_palette/gm)).toHaveLength(4);
+    expect(text.match(/→ (ALL CHECKS PASS|NO CHECK FAILS)/g)).toHaveLength(4);
+    expect(text).not.toContain('[FAIL]');
+  });
+});

@@ -28,10 +28,16 @@ function blockAfter(selector: string, from = 0): Block {
 const light = blockAfter(':root {');
 const darkBySystem = blockAfter(":root:not([data-theme='light'])");
 const darkByChoice = blockAfter(":root[data-theme='dark']");
+const forced: Block = {};
+for (const [, name, value] of css
+  .slice(css.indexOf('@media (forced-colors: active)'))
+  .matchAll(/(--[a-z0-9-]+): (\w+);/g)) {
+  if (name !== undefined && value !== undefined) forced[name] = value;
+}
 
 const themes = { light, dark: darkByChoice };
 const surfaces = ['--surface-page', '--surface-card'];
-const textTokens = ['--ink', '--ink-secondary'];
+const textTokens = ['--ink', '--ink-secondary', '--success'];
 const nonTextTokens = [
   '--border-control',
   '--accent',
@@ -39,8 +45,30 @@ const nonTextTokens = [
   '--chart-muted',
   '--chart-previous',
   '--chart-current',
-  '--change-worse',
-  '--change-better',
+  '--series-2',
+  '--series-3',
+  '--status-good',
+  '--status-warning',
+  '--status-serious',
+  '--status-critical',
+];
+/** Lines that only decorate. */
+const decorative = ['--hairline', '--chart-grid', '--chart-axis'];
+
+/**
+ * Under 3:1 in the palette itself. They may be used only with words beside them: a label, an icon with
+ * its text, or a table (docs/design/palette-check.md).
+ */
+const needWords = [
+  'light: --series-2 on --surface-card',
+  'light: --series-2 on --surface-page',
+  'light: --series-3 on --surface-card',
+  'light: --series-3 on --surface-page',
+  'light: --status-good on --surface-page',
+  'light: --status-serious on --surface-card',
+  'light: --status-serious on --surface-page',
+  'light: --status-warning on --surface-card',
+  'light: --status-warning on --surface-page',
 ];
 
 function pairs(foregrounds: string[]) {
@@ -63,7 +91,22 @@ describe('tokens.css', () => {
     expect(contrastRatio(block[fg] ?? '', block[bg] ?? '')).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it.each(pairs(nonTextTokens))('$theme: $fg against $bg is at least 3:1', ({ block, fg, bg }) => {
-    expect(contrastRatio(block[fg] ?? '', block[bg] ?? '')).toBeGreaterThanOrEqual(AA_NON_TEXT);
+  it('has marks of at least 3:1, but for the ones that always come with words', () => {
+    const low = pairs(nonTextTokens)
+      .filter(({ block, fg, bg }) => contrastRatio(block[fg] ?? '', block[bg] ?? '') < AA_NON_TEXT)
+      .map(({ theme, fg, bg }) => `${theme}: ${fg} on ${bg}`);
+    expect(low.sort()).toEqual(needWords);
+  });
+
+  it('has a rule for every token', () => {
+    expect([...surfaces, ...textTokens, ...nonTextTokens, ...decorative].sort()).toEqual(
+      Object.keys(light).sort(),
+    );
+  });
+
+  it("gives every token one of the visitor's own colours when colours are forced", () => {
+    expect(Object.keys(forced).sort()).toEqual(Object.keys(light).sort());
+    const system = ['Canvas', 'CanvasText', 'ButtonBorder', 'Highlight'];
+    expect(Object.values(forced).filter((value) => !system.includes(value))).toEqual([]);
   });
 });

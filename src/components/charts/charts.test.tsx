@@ -215,6 +215,25 @@ describe('Trend', () => {
     expect(tooltip()).not.toHaveTextContent('not the whole period');
   });
 
+  it('has a gap for the average only in the columns that rise clearly past it', () => {
+    const [bucket] = months.buckets;
+    if (!bucket) throw new Error('no months');
+    const gaps = (values: number[], average: number) => {
+      const buckets = values.map((value, i) => ({ ...bucket, start: String(i), value }));
+      const { container, unmount } = renderWithIntl(
+        <Trend view={{ ...months, average, buckets }} dataset={us} />,
+      );
+      const columns = [...container.querySelectorAll('.bg-accent')].map((bar) => bar.parentElement);
+      const found = columns.map((column) => column?.querySelector('[data-gap]') != null);
+      unmount();
+      return found;
+    };
+    // The scale ends at 10,000: one far past the average, one just past it, one under it.
+    expect(gaps([10_000, 5_100, 2_000], 5_000)).toEqual([true, false, false]);
+    // An average close to zero would hide the axis.
+    expect(gaps([10_000, 5_000, 0], 100)).toEqual([false, false, false]);
+  });
+
   it('follows the pointer to the nearest mark', () => {
     renderWithIntl(<Trend view={months} dataset={us} />);
     const plot = screen.getByRole('group');
@@ -288,7 +307,7 @@ describe('a comparison', () => {
     const words = screen.getByText(
       less ? /^\$[\d,.]+ less \(\d+%\)$/ : /^\$[\d,.]+ more \(\d+%\)$/,
     );
-    expect(words.querySelector('svg')).toHaveClass(less ? 'text-better' : 'text-worse');
+    expect(words.querySelector('svg')).toHaveClass(less ? 'text-success' : 'text-critical');
     expect(screen.getByText(/^One of the periods is still going/)).toBeInTheDocument();
   });
 
@@ -302,8 +321,8 @@ describe('a comparison', () => {
       unmount();
       return classes;
     };
-    expect(arrowFor('out')).toContain('text-worse');
-    expect(arrowFor('in')).toContain('text-better');
+    expect(arrowFor('out')).toContain('text-critical');
+    expect(arrowFor('in')).toContain('text-success');
     expect(arrowFor('neutral')).toContain('text-ink-secondary');
   });
 

@@ -76,7 +76,8 @@ export function ViewBar({
               onClick={() => {
                 onChange(withView(spec, kind, ctx, parents));
               }}
-              className="min-h-10 border-b-3 border-transparent px-3 font-medium text-ink-secondary hover:text-ink aria-selected:border-accent aria-selected:text-ink"
+              // Forced colours would draw the transparent line too, under every tab.
+              className="min-h-10 border-b-3 border-transparent px-3 font-medium text-ink-secondary hover:text-ink aria-selected:border-accent aria-selected:text-ink forced-colors:not-aria-selected:border-[Canvas]"
             >
               {t(kind)}
             </button>

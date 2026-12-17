@@ -182,7 +182,7 @@ function Ring({ left }: { left?: number }) {
   return (
     <span
       aria-hidden="true"
-      className={`size-3 rounded-full border-2 border-previous bg-card forced-colors:border-[CanvasText] ${className}`}
+      className={`size-3 rounded-full border-2 border-previous bg-card ${className}`}
       style={style}
     />
   );
@@ -194,7 +194,7 @@ function Filled({ left }: { left?: number }) {
   return (
     <span
       aria-hidden="true"
-      className={`size-3 rounded-full bg-current-period ring-2 ring-card forced-colors:bg-[CanvasText] ${className}`}
+      className={`size-3 rounded-full bg-current-period ring-2 ring-card ${className}`}
       style={style}
     />
   );
