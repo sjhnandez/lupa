@@ -9,6 +9,8 @@ import { DEFAULT_GROUPS } from '@/core/query';
 import { METRICS } from '@/core/spec-values';
 import type { QuerySpec, View } from '@/core/spec';
 
+import { hasModifier } from '../has-modifier';
+
 import { SelectField } from './field';
 
 const KINDS = ['list', 'total', 'breakdown', 'trend', 'compare'] as const;
@@ -48,7 +50,7 @@ export function ViewBar({
       Home: 0,
       End: all.length - 1,
     }[event.key];
-    if (to === undefined) return;
+    if (to === undefined || hasModifier(event)) return;
     event.preventDefault();
     all[to]?.focus();
   };

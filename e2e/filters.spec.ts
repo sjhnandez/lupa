@@ -129,25 +129,33 @@ test.describe('with the keyboard', () => {
   });
 });
 
-test('no panel has axe violations, in either theme', async ({ page }) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
-    await page.goto('/en');
-    const button = page.getByRole('button', { name: /^Filters \(/ });
-    const phone = await button.isVisible();
-    if (phone) await button.click();
-    const filters = phone ? page.getByRole('dialog', { name: 'Filters' }) : page;
-    for (const name of ['Period', 'Category', 'Merchant', 'Amount']) {
-      await menu(filters, name).click();
-      await expect(
-        page.getByRole('dialog', { name }).locator('input, [role=listbox]').first(),
-      ).toBeVisible();
-      await expectNoAxeViolations(page);
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog', { name })).toHaveCount(0);
+const PANELS = {
+  en: ['Period', 'Category', 'Merchant', 'Amount'],
+  es: ['Período', 'Categoría', 'Comercio', 'Monto'],
+} as const;
+
+for (const locale of LOCALES) {
+  test(`no panel has axe violations, in either theme, ${locale}`, async ({ page }) => {
+    test.slow();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`/${locale}`);
+      const button = page.getByRole('button', { name: /^(Filters|Filtros) \(/ });
+      const phone = await button.isVisible();
+      if (phone) await button.click();
+      const filters = phone ? page.getByRole('dialog', { name: /^(Filters|Filtros)$/ }) : page;
+      for (const name of PANELS[locale]) {
+        await menu(filters, name).click();
+        await expect(
+          page.getByRole('dialog', { name }).locator('input, [role=listbox]').first(),
+        ).toBeVisible();
+        await expectNoAxeViolations(page);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog', { name })).toHaveCount(0);
+      }
     }
-  }
-});
+  });
+}
 
 test.describe('after a new deployment', () => {
   test.use({ allowedConsoleErrors: [/Failed to load|ERR_FAILED|NetworkError|access control/] });

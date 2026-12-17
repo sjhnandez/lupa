@@ -39,19 +39,21 @@ export default defineConfig({
           setupFiles: ['./test/setup/dom.ts'],
         },
       },
-      {
-        extends: true,
+      // Every story in both themes (plan 10.2). A story with a theme of its own keeps it.
+      ...(['light', 'dark'] as const).map((theme) => ({
+        extends: true as const,
         plugins: [storybookTest({ configDir: path.join(import.meta.dirname, '.storybook') })],
         test: {
-          name: 'storybook',
+          name: `storybook-${theme}`,
+          env: { VITE_STORIES_THEME: theme },
           browser: {
             enabled: true,
             headless: true,
             provider: playwright({}),
-            instances: [{ browser: 'chromium' }],
+            instances: [{ browser: 'chromium' as const }],
           },
         },
-      },
+      })),
       {
         extends: true,
         test: {

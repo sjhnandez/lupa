@@ -31,7 +31,3 @@ export const Spanish: Story = {
     await expect(within(canvasElement).getByText(/se guardan 30 días/)).toBeVisible();
   },
 };
-
-export const Dark: Story = {
-  globals: { theme: 'dark' },
-};

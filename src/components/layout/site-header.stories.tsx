@@ -34,10 +34,6 @@ export const Spanish: Story = {
   },
 };
 
-export const Dark: Story = {
-  globals: { theme: 'dark' },
-};
-
 export const Phone: Story = {
   globals: { viewport: { value: 'mobile1' } },
 };

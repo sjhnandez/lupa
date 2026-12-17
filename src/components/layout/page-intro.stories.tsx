@@ -14,6 +14,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Light: Story = {};
+export const English: Story = {};
 
-export const Dark: Story = { globals: { theme: 'dark' } };
+export const Spanish: Story = {
+  globals: { locale: 'es' },
+  args: {
+    title: 'Explora tus gastos',
+    intro: 'Filtra tus movimientos y míralos de distintas maneras.',
+  },
+};
