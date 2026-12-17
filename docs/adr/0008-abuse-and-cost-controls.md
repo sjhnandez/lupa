@@ -28,12 +28,48 @@ limits, then a budget reservation, the call, validation, and settlement at the r
   demo's money.
 - **Observability:** every AI request is logged to `ai_requests` (kept 30 days), feeding /stats.
 
+## How it works (M3.2)
+
+The rules are in `src/server/` and their SQL in `src/db/`. The routes that call them come in M3.3.
+
+- **Kill switch:** no AI call unless `AI_ENABLED` is exactly `true`, also for the fake.
+- **Bot check:** a missing secret, a test key in production, or an outage at Cloudflare all count as a
+  failed check. The examples, the cache and the filters don't need it, so they keep working.
+- **Who a visitor is:** an IPv4 address, or the first 64 bits of an IPv6 one, because a single
+  connection gets every address that shares them. Requests without an address share one limit. The hash
+  uses a key made from `IP_HASH_SECRET` and the UTC date; on Vercel, a secret that is missing or
+  shorter than 32 characters is an error.
+- **Limits:** the hour, the day and everyone's day are counted in one transaction, and a refused request
+  isn't counted in any of them. The 400 a day are for questions only: the budget already bounds
+  explanations.
+- **Budget:** days and months are UTC's. Both rows are locked, always the month first, so that two requests
+  can't each take the last cents or wait for each other. A reservation is settled in the day it was
+  made.
+- **Reservations left behind:** a request that dies before it settles keeps its money reserved. The daily
+  cron counts what is still reserved on past days as spent, since nobody knows what it cost.
+- **Prices** are in `src/core/pricing.ts`, checked against
+  [Anthropic's page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-17. The plan's
+  starting values were right, but Haiku 5.5 has a second price: a request whose prompt is over 100,000
+  tokens, cached ones included, costs five times as much. A model that isn't in the table is charged at
+  the highest rates on the page.
+- **Cache and recordings** are checked again when they are read, since the catalog may have changed. Only
+  an explanation whose numbers were verified is kept.
+- **Recorded examples** are in `data/examples/recordings.json`, written by
+  `pnpm examples:record --real`. It records an answer only if it shows the same as the query the example
+  should become, that day and on two later ones. A recording is no longer used once its example means
+  something else: "since August" changes every August.
+
 ## Consequences
 
 - When a limit or the budget is reached, the interface says so with fixed messages, and the
   examples and filters keep working (plan 4.6).
 - Recorded examples cover the first minute of most visits at no cost.
 - Errors are never cached, so a transient failure doesn't stick.
+- A call can cost more than it reserved. The ledger then counts the real cost and refuses the next one, so
+  the calls under way at that moment can take the total a little over the cap. The spend limit in the
+  Anthropic Console is the last line.
+- A trace doesn't tell 1-hour cache writes from 5-minute ones, and they are priced as the latter. A
+  module that uses 1-hour caching would need the contract to say so.
 
 ## Alternatives considered
 

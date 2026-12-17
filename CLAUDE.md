@@ -77,10 +77,10 @@ ADR 0001.
 | `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                           |
 | `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |
 | `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`   |
+| `pnpm examples:record`                                          | Asks the fake the 48 examples, as a dry run. `--real` records `src/ai/`: the maintainer's      |
 | `pnpm bench:query`                                              | Times `/api/query` per view kind against `pnpm start`; fails over 300 ms at p95                |
 
-Later milestones add `pnpm eval` and `pnpm examples:record` (that last one is the maintainer's, in
-real mode).
+Later milestones add `pnpm eval`.
 
 Modules that Node scripts import directly (`src/core`, `src/data`, `src/db`) use relative imports
 with `.ts` extensions and no `@/` alias, because Node runs those scripts without a bundler.
@@ -100,9 +100,12 @@ src/core/              pure TypeScript: spec, dates, period, validate, query, co
                        result, facts, numbers, describe, format, encode, pricing, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/,
                        examples (the example questions)
-src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants
+src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants; the SQL of
+                       the AI guards: ai-budget, rate-limits, ai-cache
+data/examples/         recorded answers to the example questions (written by examples:record)
 src/server/            answer-query, explorer-url, respond, reason, params, clock, cron-auth, ai-registry,
-                       catalog-context; M3: turnstile, rate limit, budget, cache, examples, log
+                       catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
+                       rate-limit, outcome, ai-log
 src/ai-contract/       the AI contract: types, schemas, errors, checks, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,

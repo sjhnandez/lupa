@@ -2,6 +2,7 @@ import { createAi } from '@/ai';
 import { createFakeAi } from '@/ai-contract/fake';
 import type { AiModule, CreateAi } from '@/ai-contract/types';
 
+import { aiEnabled } from './ai-config';
 import { reasonFor } from './reason';
 
 type Env = Record<string, string | undefined>;
@@ -42,12 +43,16 @@ export function currentAi(): Registered {
   return (current ??= registeredAi());
 }
 
-export type AiStatus = { implementation: 'fake' | 'real'; configured: boolean };
+export type AiStatus = { implementation: 'fake' | 'real'; configured: boolean; enabled: boolean };
 
-/** For /api/health: which module this deployment asks for, and whether it has one to call. */
+/**
+ * For /api/health: which module this deployment asks for, whether it has one to call, and whether the
+ * kill switch lets it.
+ */
 export function aiStatus(registered = currentAi(), env: Env = process.env): AiStatus {
   return {
     implementation: env.AI_IMPL === 'fake' ? 'fake' : 'real',
     configured: 'ai' in registered,
+    enabled: aiEnabled(env),
   };
 }

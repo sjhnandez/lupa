@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   ensureDays: vi.fn(),
   applyRetention: vi.fn(),
+  closeBudgetDays: vi.fn(),
   sharedDb: vi.fn(() => ({ fake: 'db' })),
 }));
 
 vi.mock('@/data/materialize', () => ({ ensureDays: mocks.ensureDays }));
 vi.mock('@/db/retention', () => ({ applyRetention: mocks.applyRetention }));
+vi.mock('@/db/ai-budget', () => ({ closeBudgetDays: mocks.closeBudgetDays }));
 vi.mock('@/db/client', () => ({ sharedDb: mocks.sharedDb }));
 
 const { GET } = await import('./route');
@@ -26,6 +28,7 @@ describe('GET /api/cron/daily', () => {
       Promise.resolve({ datasetId, insertedDays: 1 }),
     );
     mocks.applyRetention.mockResolvedValue({ aiRequests: 3, aiCache: 2, rateLimits: 1 });
+    mocks.closeBudgetDays.mockResolvedValue({ closed: 1 });
   });
 
   afterEach(() => {
@@ -42,6 +45,7 @@ describe('GET /api/cron/daily', () => {
       expect(mocks.sharedDb).not.toHaveBeenCalled();
       expect(mocks.ensureDays).not.toHaveBeenCalled();
       expect(mocks.applyRetention).not.toHaveBeenCalled();
+      expect(mocks.closeBudgetDays).not.toHaveBeenCalled();
     },
   );
 
@@ -52,13 +56,14 @@ describe('GET /api/cron/daily', () => {
     expect(mocks.ensureDays).not.toHaveBeenCalled();
   });
 
-  it('materializes both datasets, then applies retention', async () => {
+  it('materializes both datasets, closes past days of the budget and applies retention', async () => {
     const response = await GET(request(`Bearer ${SECRET}`));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       steps: [
         { step: 'materialize:us', ok: true, result: { datasetId: 'us', insertedDays: 1 } },
         { step: 'materialize:co', ok: true, result: { datasetId: 'co', insertedDays: 1 } },
+        { step: 'budget', ok: true, result: { closed: 1 } },
         { step: 'retention', ok: true, result: { aiRequests: 3, aiCache: 2, rateLimits: 1 } },
       ],
       failed: [],
@@ -66,6 +71,7 @@ describe('GET /api/cron/daily', () => {
     expect(mocks.ensureDays).toHaveBeenCalledTimes(2);
     expect(mocks.ensureDays).toHaveBeenNthCalledWith(1, { fake: 'db' }, 'us');
     expect(mocks.ensureDays).toHaveBeenNthCalledWith(2, { fake: 'db' }, 'co');
+    expect(mocks.closeBudgetDays).toHaveBeenCalledWith({ fake: 'db' });
     expect(mocks.applyRetention).toHaveBeenCalledWith({ fake: 'db' });
   });
 
@@ -84,6 +90,7 @@ describe('GET /api/cron/daily', () => {
     expect(body.steps.map((s) => [s.step, s.ok])).toEqual([
       ['materialize:us', false],
       ['materialize:co', true],
+      ['budget', true],
       ['retention', true],
     ]);
     expect(log).toHaveBeenCalledWith('cron/daily: materialize:us failed: us broke');

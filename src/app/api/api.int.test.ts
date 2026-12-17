@@ -6,6 +6,7 @@ import { PAGE_SIZE } from '@/core/query';
 import type { QuerySpec, View } from '@/core/spec';
 import type { DatasetId } from '@/data/catalog';
 import { ensureDaysThrottled, resetEnsureThrottle } from '@/data/materialize';
+import { reserveBudget, settleBudget } from '@/db/ai-budget';
 import { createDb, sharedDb } from '@/db/client';
 import { runMigrations } from '@/db/migrate';
 import { seedCatalog } from '@/db/seed';
@@ -45,6 +46,9 @@ beforeAll(async () => {
   vi.stubEnv('VERCEL', undefined);
   vi.stubEnv('DATABASE_URL', url);
   vi.stubEnv('AI_IMPL', 'fake');
+  for (const name of ['AI_ENABLED', 'AI_BUDGET_DAILY_USD', 'AI_BUDGET_MONTHLY_USD']) {
+    vi.stubEnv(name, undefined);
+  }
   vi.stubEnv('LUPA_TODAY', TODAY);
   vi.stubEnv('LUPA_ALLOW_TODAY_OVERRIDE', '1');
 }, 120_000);
@@ -317,6 +321,13 @@ describe('GET /api/merchants', () => {
 });
 
 describe('GET /api/health', () => {
+  const spend = async (usd: number) => {
+    const caps = { dayUsd: 0.5, monthUsd: 5 };
+    const reserved = await reserveBudget(sharedDb(), usd, caps, new Date());
+    if (!reserved.ok) throw new Error('no room');
+    return reserved;
+  };
+
   it('is 200 when the database answers', async () => {
     const response = await health();
     expect(response.status).toBe(200);
@@ -324,8 +335,28 @@ describe('GET /api/health', () => {
     expect(await response.json()).toEqual({
       status: 'ok',
       database: 'ok',
-      ai: { implementation: 'fake', configured: true },
-      budget: 'not_tracked',
+      ai: { implementation: 'fake', configured: true, enabled: false },
+      budget: 'available',
     });
+  });
+
+  it('says when the AI budget is used up, which is no reason to be down', async () => {
+    const { reservation } = await spend(0.49);
+    const response = await health();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: 'ok', budget: 'day_exhausted' });
+    await settleBudget(sharedDb(), reservation, 5);
+    expect(await (await health()).json()).toMatchObject({ budget: 'month_exhausted' });
+  });
+
+  it('does not know the budget when a cap makes no sense, and logs it', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubEnv('AI_BUDGET_DAILY_USD', 'a lot');
+    const response = await health();
+    vi.stubEnv('AI_BUDGET_DAILY_USD', undefined);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: 'ok', budget: 'unknown' });
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('AI_BUDGET_DAILY_USD'));
+    log.mockRestore();
   });
 });
