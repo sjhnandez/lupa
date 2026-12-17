@@ -6,6 +6,7 @@ import { aiRequests } from '@/db/schema';
 import type { Locale } from '@/i18n/routing';
 
 import type { AiRoute } from './ai-config';
+import { tokenTotals } from './ai-meta';
 import { reasonFor } from './reason';
 
 /** One request to the AI routes, however it was answered (plan 6.5, 10.5). */
@@ -24,6 +25,8 @@ export type AiRequest = {
   aiVersion: string | null;
   /** Only for calls made now. A recorded or stored answer uses no tokens. */
   trace?: Trace;
+  /** What the budget counted for it, when that isn't what the trace adds up to. */
+  costUsd?: number;
   latencyMs: number;
   ipHash?: string;
 };
@@ -31,8 +34,7 @@ export type AiRequest = {
 function row(request: AiRequest) {
   const { result, trace } = request;
   const calls = trace?.calls ?? [];
-  const total = (count: (call: Trace['calls'][number]) => number) =>
-    calls.reduce((sum, call) => sum + count(call), 0);
+  const tokens = tokenTotals(calls);
   // The visitor left: nothing went wrong.
   const aborted = 'error' in result && result.error === 'aborted';
   return {
@@ -46,11 +48,11 @@ function row(request: AiRequest) {
     errorCode: 'error' in result && !aborted ? result.error : null,
     model: request.model,
     aiVersion: request.aiVersion,
-    inputTokens: total((call) => call.inputTokens),
-    outputTokens: total((call) => call.outputTokens),
-    cacheReadTokens: total((call) => call.cacheReadTokens),
-    cacheWriteTokens: total((call) => call.cacheWriteTokens),
-    costUsd: costUsd(calls).toFixed(6),
+    inputTokens: tokens.input,
+    outputTokens: tokens.output,
+    cacheReadTokens: tokens.cacheRead,
+    cacheWriteTokens: tokens.cacheWrite,
+    costUsd: (request.costUsd ?? costUsd(calls)).toFixed(6),
     latencyMs: Math.round(request.latencyMs),
     toolCalls: trace?.toolCalls.length ?? 0,
     ipHash: request.ipHash,
@@ -79,4 +81,12 @@ export async function logAiRequest(db: Db, request: AiRequest): Promise<void> {
   } catch (error) {
     console.error(`ai_requests: ${requestId} wasn't stored: ${reasonFor(error)}`);
   }
+}
+
+/**
+ * Notes a request that was turned away by the bot check or a limit. In the log only: anyone can send as
+ * many of these as they like, and they would fill the table.
+ */
+export function logTurnedAway(requestId: string, route: AiRoute, reason: string): void {
+  console.info(JSON.stringify({ event: 'ai_turned_away', requestId, route, reason }));
 }

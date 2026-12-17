@@ -94,7 +94,7 @@ may lack: if Playwright says so, ask the maintainer to run
 
 ```
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
-src/app/api/           route handlers: cron/daily, query, merchants, health; ask, explain (M3)
+src/app/api/           route handlers: cron/daily, query, merchants, ask, explain, health
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, dates, period, validate, query, compile, engine,
                        result, facts, numbers, describe, format, encode, pricing, contrast
@@ -105,7 +105,8 @@ src/db/                Drizzle schema, client, migrations, seed, url, run-query,
 data/examples/         recorded answers to the example questions (written by examples:record)
 src/server/            answer-query, explorer-url, respond, reason, params, clock, cron-auth, ai-registry,
                        catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
-                       rate-limit, outcome, ai-log
+                       rate-limit, outcome, ai-log; the AI routes: ask, explain, live-call (what they
+                       share), event-stream
 src/ai-contract/       the AI contract: types, schemas, errors, checks, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,

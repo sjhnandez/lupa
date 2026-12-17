@@ -1,14 +1,12 @@
 import { z } from 'zod';
 
-import { decodeSpecText } from '@/core/encode';
 import { MAX_PAGE } from '@/core/query';
-import { validateSpec } from '@/core/validate';
-import { specCatalog } from '@/data/catalog';
 import { sharedDb } from '@/db/client';
 import { routing } from '@/i18n/routing';
 import { answerQuery } from '@/server/answer-query';
 import { appClock } from '@/server/clock';
 import { DatasetParam, readParams } from '@/server/params';
+import { readSpec } from '@/server/read-spec';
 import { answering, badRequest, cached, uncached } from '@/server/respond';
 
 /**
@@ -33,28 +31,18 @@ const Params = z.object({
     .default(0),
 });
 
-const UNREADABLE = {
-  too_large: 'The spec is over the size limit.',
-  invalid_spec: 'The spec is not base64url-encoded JSON.',
-};
-
 export function GET(request: Request): Promise<Response> {
   return answering('api/query', async () => {
     const read = readParams(request, Params);
     if (!read.ok) return badRequest('invalid_request', read.problems);
     const { ds: datasetId, s, locale, page } = read.params;
 
-    const decoded = decodeSpecText(s);
-    if (!decoded.ok) {
-      const { code } = decoded;
-      return badRequest('invalid_spec', [{ code, path: '', message: UNREADABLE[code] }]);
-    }
-    const valid = validateSpec(decoded.value, specCatalog(datasetId));
-    if (!valid.ok) return badRequest('invalid_spec', valid.errors);
+    const asked = readSpec(s, datasetId);
+    if (!asked.ok) return badRequest('invalid_spec', asked.problems);
 
     const answer = await answerQuery(
       sharedDb(),
-      { datasetId, spec: valid.spec, locale, page },
+      { datasetId, spec: asked.spec, locale, page },
       appClock(),
     );
     return answer.upToDate ? cached(answer, CACHE_SECONDS) : uncached(answer);

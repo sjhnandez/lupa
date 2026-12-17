@@ -7,6 +7,13 @@ import type { Problem } from './respond';
 /** `ds`, the dataset: the same name as in the explorer's URL (plan 7.11). */
 export const DatasetParam = z.enum(DATASET_IDS);
 
+const problemsIn = (error: z.ZodError): Problem[] =>
+  error.issues.map((issue) => ({
+    code: 'invalid_request',
+    path: issue.path.map(String).join('.'),
+    message: issue.message,
+  }));
+
 /**
  * Reads a request's query string. Unknown parameters are ignored, and the first of a repeated one
  * counts, as in URLSearchParams.get.
@@ -21,12 +28,30 @@ export function readParams<Shape extends z.ZodRawShape>(
   );
   const parsed = schema.safeParse(given);
   if (parsed.success) return { ok: true, params: parsed.data };
-  return {
-    ok: false,
-    problems: parsed.error.issues.map((issue) => ({
-      code: 'invalid_request',
-      path: issue.path.map(String).join('.'),
-      message: issue.message,
-    })),
-  };
+  return { ok: false, problems: problemsIn(parsed.error) };
+}
+
+/** Several times what a question, a 4 KB spec and a bot-check token take together. */
+export const MAX_BODY = 32_768;
+
+/** Reads a request's JSON body. Unknown fields are ignored here too. */
+export async function readBody<Shape extends z.ZodRawShape>(
+  request: Request,
+  schema: z.ZodObject<Shape>,
+): Promise<{ ok: true; body: z.output<z.ZodObject<Shape>> } | { ok: false; problems: Problem[] }> {
+  const refuse = (message: string) => ({
+    ok: false as const,
+    problems: [{ code: 'invalid_request', path: '', message }],
+  });
+  const text = await request.text();
+  if (text.length > MAX_BODY) return refuse('The body is over the size limit.');
+  let given: unknown;
+  try {
+    given = JSON.parse(text);
+  } catch {
+    return refuse('The body is not JSON.');
+  }
+  const parsed = schema.safeParse(given);
+  if (parsed.success) return { ok: true, body: parsed.data };
+  return { ok: false, problems: problemsIn(parsed.error) };
 }

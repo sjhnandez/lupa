@@ -80,6 +80,8 @@ localized messages, apart from that checked Explain text.
   maintainer adds `--real`. It also compares the trace with the searches that were really made.
 - **The registry** (`src/server/ai-registry.ts`) refuses the fake in production even when a key is set, so
   the stub in `src/ai/` can't answer there by accident.
+- **`AiError`** has a code and, since M3.3, an optional `trace`: what was used before it failed. A module that
+  leaves it out is charged everything set aside for the call ([ADR 0008](0008-abuse-and-cost-controls.md)).
 - **The fake** knows the example questions, obeys the magic prefixes of plan 7.10, and guesses the rest by
   keywords. The evals (M4) will give it their cases as its oracle.
 - **Four example questions changed** from plan 4.7, because the answers were poor. The rules didn't change.

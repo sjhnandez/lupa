@@ -4,9 +4,9 @@ Lupa turns a question about spending into a typed query, and ordinary code answe
 writes SQL and never sees a transaction. This page shows the parts, how a request moves through them,
 and where each rule is enforced. The reasons are in the [decision records](adr/README.md).
 
-**Built so far:** the data, the query engine, the read routes (M1), and the explorer with its filters
-and views (M2). The question box and the summaries come in M3. Parts that don't exist yet are dashed
-below.
+**Built so far:** the data, the query engine, the read routes (M1), the explorer with its filters and views
+(M2), and the routes that ask the AI, which answer with a stand-in for now. The question box and the
+summaries on the page come later in M3. Parts that don't exist yet are dashed below.
 
 ## The parts
 
@@ -22,17 +22,17 @@ flowchart LR
   P --> R[Name and format the result] --> U
   K --> S[findMerchants] --> P
 
-  A -.-> G["Guards: examples, cache, bot check, limits, budget"]
-  E -.-> G
-  G -.-> M["src/ai, the maintainer's module"]
+  A --> G["Guards: examples, cache, bot check, limits, budget"]
+  E --> G
+  G --> M["src/ai, the maintainer's module"]
   M -.->|Claude API| C[(Anthropic)]
   M -.->|merchant lookup| S
-  E -.-> F["Facts, computed by code"] -.-> M
+  E --> F["Facts, computed by code"] --> M
 
   D[generateDay] --> N[ensureDays] --> P
 
   classDef later stroke-dasharray: 5 5
-  class A,E,G,M,C later
+  class M,C later
 ```
 
 **Everything meets in the QuerySpec,** a small JSON object that says what to show: filters and one of
@@ -82,10 +82,10 @@ When something goes wrong, the route answers with JSON and a code
 If the missing days can't be added within 4 seconds, the answer comes from the days already there, says
 `upToDate: false`, and isn't cached.
 
-## Asking a question (M3)
+## Asking a question
 
-This is the plan for `/api/ask`. The guards, `findMerchants`, `/api/query` and the checks on a query exist
-today; the route that joins them comes next.
+`POST /api/ask` takes JSON: `question`, `locale`, `ds` and the Turnstile `token`. It answers with
+`{ outcome, meta }`: a query, a choice between queries or a fixed refusal, and what making it took.
 
 ```mermaid
 sequenceDiagram
@@ -118,30 +118,64 @@ sequenceDiagram
 **The guards run from the cheapest to the dearest,** and the first that has an answer or a reason to refuse
 ends the request ([ADR 0008](adr/0008-abuse-and-cost-controls.md)):
 
-| Guard                                                 | Where                                          | Refuses with                  |
-| ----------------------------------------------------- | ---------------------------------------------- | ----------------------------- |
-| Kill switch                                           | [`ai-config.ts`](../src/server/ai-config.ts)   | 503 `ai_disabled`             |
-| Recorded example                                      | [`examples.ts`](../src/server/examples.ts)     | –                             |
-| 24-hour cache                                         | [`ai-cache.ts`](../src/server/ai-cache.ts)     | –                             |
-| Bot check                                             | [`turnstile.ts`](../src/server/turnstile.ts)   | 403 `bot_check_failed`        |
-| 10 questions an hour and 30 a day, 400 among everyone | [`rate-limit.ts`](../src/server/rate-limit.ts) | 429, with the seconds to wait |
-| Budget: USD 0.50 a day and 5 a month                  | [`ai-budget.ts`](../src/db/ai-budget.ts)       | 503 `budget_exhausted`        |
+| Guard                                                 | Where                                          | Refuses with           |
+| ----------------------------------------------------- | ---------------------------------------------- | ---------------------- |
+| Kill switch                                           | [`ai-config.ts`](../src/server/ai-config.ts)   | 503 `ai_disabled`      |
+| Recorded example                                      | [`examples.ts`](../src/server/examples.ts)     | –                      |
+| 24-hour cache                                         | [`ai-cache.ts`](../src/server/ai-cache.ts)     | –                      |
+| Bot check                                             | [`turnstile.ts`](../src/server/turnstile.ts)   | 403 `bot_check_failed` |
+| 10 questions an hour and 30 a day, 400 among everyone | [`rate-limit.ts`](../src/server/rate-limit.ts) | 429 `rate_limited`     |
+| Budget: USD 0.50 a day and 5 a month                  | [`ai-budget.ts`](../src/db/ai-budget.ts)       | 503 `budget_exhausted` |
+
+A call that fails has a code too. The interface has a fixed message for each, in both languages:
+
+| Status | Code             | Meaning                                                                        |
+| ------ | ---------------- | ------------------------------------------------------------------------------ |
+| 503    | `ai_busy`        | Anthropic is overloaded, or limits us. Not the visitor's limit, which is a 429 |
+| 504    | `ai_timeout`     | No answer in 15 seconds, or 30 for an explanation                              |
+| 422    | `ai_refused`     | The model declined                                                             |
+| 502    | `invalid_output` | What came back isn't a valid query                                             |
+| 502    | `ai_failed`      | Anything else; the reason is in the log                                        |
+
+A 429 says when to come back, in `resetsAt` and the `Retry-After` header, and whose limit it is, in `scope`.
+A `budget_exhausted` says whether the day or the month is used up, in `period`.
+
+**When the visitor leaves, the call stops,** and the budget is still settled: that work runs in Next.js's
+`after`. On Vercel a route hears about it only because `vercel.json` sets `supportsCancellation`.
 
 What a question means is defined in the [interpretation rules](interpretation-rules.md), which the AI
 module follows and the evals grade.
 
+## Explaining a view
+
+`POST /api/explain` takes the query, `s`, encoded as in the URL, with `ds`, `locale` and `token`. The server runs
+that query itself and writes the facts from the result, so a visitor can't slip in numbers. Then come the
+same guards, except that there are no recorded examples, and the limits are 20 an hour and 60 a day.
+
+The answer is a stream of server-sent events. A refusal by a guard comes before it, as JSON with a status.
+
+| Event   | Data                            | When                                     |
+| ------- | ------------------------------- | ---------------------------------------- |
+| `meta`  | `source`, `model`, `aiVersion`  | First                                    |
+| `delta` | `text`                          | Any number of times                      |
+| `done`  | `text`, `verified`, `meta`      | Last. Its text replaces the one streamed |
+| `error` | `error`, one of the codes above | Last, instead of `done`                  |
+
+Before `done`, `checkNumbers` reads every number in the text back and looks for it in the facts. If one isn't
+there, `verified` is `false`: the interface hides the text, and it isn't cached.
+
 ## Where the code lives
 
-| Folder                                                  | What it holds                                                                                                           |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| [`src/core/`](../src/core/query.ts)                     | The QuerySpec, periods, the SQL compiler, the in-memory engine, results, facts and formatting                           |
-| [`src/data/`](../src/data/materialize.ts)               | The catalog, the generator, and adding days to Postgres ([data.md](data.md))                                            |
-| [`src/db/`](../src/db/run-query.ts)                     | The schema, migrations, connections, the query runner and merchant search                                               |
-| [`src/server/`](../src/server/answer-query.ts)          | What the routes share: answering a query, reading parameters, error answers, the clock, and the guards of the AI routes |
-| [`src/app/api/`](../src/app/api/query/route.ts)         | The routes: `query`, `merchants`, `health`, `cron/daily`                                                                |
-| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx) | The pages, in `/en` and `/es`                                                                                           |
-| [`src/ai-contract/`](../src/ai-contract/types.ts)       | The types between the app and the AI module, and a stand-in for tests                                                   |
-| [`src/ai/`](../src/ai/index.ts)                         | The AI module, written by the maintainer by hand                                                                        |
+| Folder                                                  | What it holds                                                                                                               |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [`src/core/`](../src/core/query.ts)                     | The QuerySpec, periods, the SQL compiler, the in-memory engine, results, facts and formatting                               |
+| [`src/data/`](../src/data/materialize.ts)               | The catalog, the generator, and adding days to Postgres ([data.md](data.md))                                                |
+| [`src/db/`](../src/db/run-query.ts)                     | The schema, migrations, connections, the query runner and merchant search                                                   |
+| [`src/server/`](../src/server/answer-query.ts)          | What the routes share: answering a query, reading parameters, error answers, the clock, and the AI routes with their guards |
+| [`src/app/api/`](../src/app/api/query/route.ts)         | The routes: `query`, `merchants`, `ask`, `explain`, `health`, `cron/daily`                                                  |
+| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx) | The pages, in `/en` and `/es`                                                                                               |
+| [`src/ai-contract/`](../src/ai-contract/types.ts)       | The types between the app and the AI module, and a stand-in for tests                                                       |
+| [`src/ai/`](../src/ai/index.ts)                         | The AI module, written by the maintainer by hand                                                                            |
 
 **`src/core/` does no I/O.** It reads no clock, network or database: the date and the rows are passed in.
 Its one tie to the database is that the compiler imports the table definitions, to name the columns.
@@ -155,7 +189,7 @@ Its one tie to the database is that the compiler imports the table definitions, 
 | No text from a question becomes SQL                    | Columns come from fixed lists, and every value is a bound parameter                                                                                         |
 | No query runs long                                     | Postgres stops it after 2 seconds. The URL carries at most 4 KB                                                                                             |
 | The same question on the same date has the same answer | The generator is a pure function, and tests fix the date with `LUPA_TODAY` ([ADR 0003](adr/0003-synthetic-deterministic-data.md))                           |
-| A summary contains only numbers computed by code       | `buildFacts` writes them and `checkNumbers` reads them back. The route that uses them comes in M3                                                           |
+| A summary contains only numbers computed by code       | `buildFacts` writes them, and `checkNumbers` reads them back before `/api/explain` ends                                                                     |
 | `src/ai/` is written by hand                           | Permissions, a hook and a CI job ([ADR 0010](adr/0010-authorship-boundary-and-model-selection.md))                                                          |
 
 ## Where it runs
