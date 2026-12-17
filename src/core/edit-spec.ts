@@ -1,4 +1,5 @@
 import { addDays, daysBetween, daysInMonth, formatDate, parseDate } from './dates.ts';
+import { currentMonth } from './default-spec.ts';
 import { dataWindow, previousPeriod, resolvePeriod, type PeriodContext } from './period.ts';
 import { LIMITS } from './spec-values.ts';
 import type { Filters, Metric, Period, QuerySpec, View } from './spec.ts';
@@ -43,8 +44,6 @@ export function countFilters(filters: Filters): number {
 }
 
 // Periods.
-
-const THIS_MONTH: Period = { type: 'relative', unit: 'month', offset: 0, toDate: true };
 
 /** What a period can be compared with: the one just before it, or the same one a year earlier. */
 export type ComparisonKind = 'before' | 'yearBefore';
@@ -123,7 +122,7 @@ export function withPeriod(
   wanted: Period | undefined,
   ctx: PeriodContext,
 ): QuerySpec {
-  const period = spec.view.kind === 'compare' ? (wanted ?? THIS_MONTH) : wanted;
+  const period = spec.view.kind === 'compare' ? (wanted ?? currentMonth(ctx.today)) : wanted;
   const next = withFilters(spec, { period });
   if (spec.view.kind !== 'compare' || period === undefined) return next;
   if (wanted === undefined) return withComparison(next, 'before', ctx);
@@ -140,7 +139,7 @@ export function withComparison(
   ctx: PeriodContext,
 ): QuerySpec {
   if (spec.view.kind !== 'compare') return spec;
-  const period = spec.filters.period ?? THIS_MONTH;
+  const period = spec.filters.period ?? currentMonth(ctx.today);
   return {
     ...withFilters(spec, { period }),
     view: { ...spec.view, with: comparisonFor(period, kind, ctx) },
@@ -149,7 +148,7 @@ export function withComparison(
 
 /** The comparisons that differ: the year before this one is also a year earlier. */
 export function comparisonKinds(period: Period | undefined, ctx: PeriodContext): ComparisonKind[] {
-  const of = period ?? THIS_MONTH;
+  const of = period ?? currentMonth(ctx.today);
   const yearBefore = comparisonFor(of, 'yearBefore', ctx);
   return comparisonKind(of, yearBefore, ctx) === 'before' ? ['before'] : ['before', 'yearBefore'];
 }
@@ -171,12 +170,13 @@ const WIDE: Period = { type: 'last_n_days', n: 90 };
 export function widened(spec: QuerySpec, ctx: PeriodContext): QuerySpec | null {
   const { period } = spec.filters;
   if (period === undefined) return null;
-  if (spec.view.kind !== 'compare') return withPeriod(spec, undefined, ctx);
   const own = resolvePeriod(period, ctx);
-  const wide = resolvePeriod(WIDE, ctx);
-  const { to: lastDay } = dataWindow(ctx.today);
-  const to = own.to < lastDay ? own.to : lastDay;
-  if (own.from <= wide.from || to > wide.to) return null;
+  if (spec.view.kind !== 'compare') {
+    const all = dataWindow(ctx.today);
+    const hasAll = own.from <= all.from && own.to >= all.to;
+    return hasAll ? null : withPeriod(spec, undefined, ctx);
+  }
+  if (own.from <= resolvePeriod(WIDE, ctx).from) return null;
   return withComparison(withFilters(spec, { period: WIDE }), 'before', ctx);
 }
 
@@ -227,7 +227,7 @@ export function withView(
     case 'trend':
       return { ...spec, view: { kind, metric, bucket: defaultBucket(filters.period, ctx) } };
     case 'compare': {
-      const period = filters.period ?? THIS_MONTH;
+      const period = filters.period ?? currentMonth(ctx.today);
       const group = by === 'account' || by === 'weekday' ? null : by;
       return {
         ...withFilters(spec, { period }),

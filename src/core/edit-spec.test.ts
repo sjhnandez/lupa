@@ -222,8 +222,10 @@ describe('widened', () => {
     expect(widened(spec({ period: range('2020-01-01', '2020-01-31') }), ctx)).toEqual(spec({}));
   });
 
-  it('has nothing wider than all dates', () => {
+  it('has nothing wider than all dates, or than a period with every day of data', () => {
     expect(widened(spec({ text: 'x' }), ctx)).toBeNull();
+    expect(widened(spec({ period: { type: 'range', from: '2020-01-01' } }), ctx)).toBeNull();
+    expect(widened(spec({ period: range('2020-01-01', '2026-11-16') }), ctx)).not.toBeNull();
   });
 
   it('gives a comparison the last 90 days and the 90 before', () => {
@@ -248,6 +250,17 @@ describe('widened', () => {
     expect(widened(compare(range('2026-01-01', '2026-01-10')), ctx)).toBeNull();
     expect(widened(compare(range('2025-06-01', '2026-11-17')), ctx)).toBeNull();
   });
+});
+
+it('on the 1st, a comparison without a period is of last month, which has data', () => {
+  const first = { ...ctx, today: '2026-12-01' };
+  const start = spec({ text: 'x' }, { kind: 'compare', metric: 'sum', with: lastMonth });
+  expect(withoutFilters(start, first)).toEqual(
+    spec({ period: lastMonth }, {
+      ...start.view,
+      with: { type: 'relative', unit: 'month', offset: -2 },
+    } as View),
+  );
 });
 
 describe('withComparison', () => {

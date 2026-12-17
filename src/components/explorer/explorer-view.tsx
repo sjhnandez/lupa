@@ -79,11 +79,12 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
   const [chosenNames, setChosenNames] = useState<Record<string, string>>({});
   const merchantNames = { ...chosenNames, ...data?.merchantNames };
 
-  const setSpec = (next: QuerySpec) => {
+  /** `isStep`: a step of its own in the history, however soon after the last change. */
+  const setSpec = (next: QuerySpec, isStep = false) => {
     const isDefault = encodeSpec(next) === encodeSpec(defaultSpec);
     const now = Date.now();
-    const settled = now - changedAt.current >= SETTLE_MS;
-    changedAt.current = now;
+    const settled = isStep || now - changedAt.current >= SETTLE_MS;
+    changedAt.current = isStep ? 0 : now;
     preloadView(next.view.kind);
     setUrl({ s: isDefault ? null : next }, settled ? 'push' : 'replace');
   };
@@ -101,7 +102,7 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
       : {
           kind: wider ? 'widen' : 'clear',
           go: () => {
-            setSpec(next);
+            setSpec(next, true);
             stayInResults();
           },
         };

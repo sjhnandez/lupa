@@ -36,6 +36,7 @@ export function AccessibilityContent() {
       <Section title={t('limitations.title')}>
         <ul className={bulletListClass}>
           <li>{t('limitations.screenReader')}</li>
+          <li>{t('limitations.dimmed')}</li>
           <li>{t('limitations.audit')}</li>
         </ul>
       </Section>

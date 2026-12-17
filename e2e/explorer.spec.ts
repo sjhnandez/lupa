@@ -124,7 +124,7 @@ test('keeps the previous answer in place, dimmed, while the next one loads', asy
   release();
   await expect(frame).toHaveCSS('opacity', '1');
   await expect(total(page, 'Money out')).not.toHaveText(before ?? '');
-  await expect(page.getByRole('status')).toContainText('Updated. Money out: $');
+  await expect(page.getByRole('status')).toContainText(/^Updated\. .+\. Money out: \$/);
 });
 
 test.describe('when the answer fails', () => {

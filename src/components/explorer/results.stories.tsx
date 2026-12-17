@@ -44,7 +44,7 @@ export const Loading: Story = {
 /** The answer before stays, dimmed, while the next one loads. */
 export const Refreshing: Story = {
   args: { isPending: true },
-  // Dimmed text is under 4.5:1 for a moment, like any control that can't be used yet.
+  // Dimmed to 60% (plan 7.11), secondary text is under 4.5:1. docs/accessibility.md has the exception.
   parameters: { a11y: { options: { rules: { 'color-contrast': { enabled: false } } } } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

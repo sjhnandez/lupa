@@ -309,6 +309,7 @@
     },
     "limitations": {
       "title": "Limitaciones conocidas",
+      "dimmed": "Mientras cargan resultados nuevos, los anteriores se ven atenuados, con menos contraste.",
       "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
       "audit": "Ninguna persona experta e independiente la ha revisado."
     },

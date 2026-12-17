@@ -137,7 +137,7 @@ describe('ExplorerView', () => {
     expect(results()).toHaveAttribute('aria-busy', 'false');
     expect(screen.getByRole('tabpanel').firstElementChild).not.toHaveClass('opacity-60');
     expect(screen.getByRole('status')).toHaveTextContent(
-      `Updated. Money out: ${shownFor(lastMonth)}. Transactions: ${String(answerTo(lastMonth).result.stats.count)}`,
+      `Updated. Spending by category last month. Money out: ${shownFor(lastMonth)}. Transactions: ${String(answerTo(lastMonth).result.stats.count)}`,
     );
   });
 
@@ -314,7 +314,7 @@ describe('ExplorerView', () => {
     calls[0]?.answer(answer);
     await waitFor(() => {
       expect(screen.getByRole('status').textContent.replace(/\s/g, ' ')).toBe(
-        'Updated. Nov 1 – 17, 2026: $0.00. Oct 1 – 17, 2026: $120.00',
+        'Updated. Spending this month, compared with last month. Nov 1 – 17, 2026: $0.00. Oct 1 – 17, 2026: $120.00',
       );
     });
   });
@@ -323,7 +323,9 @@ describe('ExplorerView', () => {
     open({ spec: { ...opening, filters: { ...opening.filters, text: 'nothing like this' } } });
     expect(within(results()).getByText('No transactions match.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent('Updated. No transactions match.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Updated. Spending with “nothing like this” in the description by category this month. No transactions match.',
+    );
   });
 
   it('looks across all dates when asked, and then without the filters', async () => {
@@ -353,6 +355,10 @@ describe('ExplorerView', () => {
     await waitFor(() => {
       expect(clear).not.toHaveClass('invisible');
     });
+    // Both answers are empty, and the second still says something new.
+    expect(screen.getByRole('status').textContent).toMatch(
+      /across all dates\. No transactions match\.$/,
+    );
     await userEvent.click(clear);
     const noFilters = { ...rent, filters: {} };
     expect(calls[1]?.spec).toEqual(noFilters);
@@ -360,6 +366,8 @@ describe('ExplorerView', () => {
     await waitFor(() => {
       expect(results()).toHaveAttribute('aria-busy', 'false');
     });
+    // Two steps, however quick, so that Back goes through both.
+    expect(steps.map((step) => step.history)).toEqual(['push', 'push']);
     // Nothing left to change.
     expect(within(results()).getByText('No transactions match.')).toBeInTheDocument();
     expect(within(results()).queryByRole('button')).toBeNull();
