@@ -31,6 +31,7 @@ const meta = {
     ...us(opening.view),
     dataset: DATASETS.us,
     isPending: false,
+    wayOut: null,
     sort: null,
     onSort: fn(),
     onPage: fn(),
@@ -190,12 +191,5 @@ export const MoneyIn: Story = {
   play: async ({ canvasElement }) => {
     const terms = within(canvasElement).getAllByRole('term');
     await expect(terms.map((term) => term.textContent)).toEqual(['Money in', 'Transactions']);
-  },
-};
-
-export const Empty: Story = {
-  args: us(opening.view, { ...opening.filters, text: 'nothing like this' }),
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('No transactions match.')).toBeVisible();
   },
 };

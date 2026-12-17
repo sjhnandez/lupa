@@ -50,6 +50,7 @@ function show(answer: QueryAnswer, props: Partial<ComponentProps<typeof AnswerSu
       answer={answer}
       dataset={DATASETS.us}
       isPending={false}
+      wayOut={null}
       sort={null}
       {...handlers}
       {...props}
@@ -369,6 +370,7 @@ describe('any valid query', () => {
             answer={answer}
             dataset={DATASETS.us}
             isPending={false}
+            wayOut={null}
             sort={null}
             onSort={vi.fn()}
             onPage={vi.fn()}

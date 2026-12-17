@@ -1,5 +1,5 @@
 import { addDays, daysBetween, daysInMonth, formatDate, parseDate } from './dates.ts';
-import { previousPeriod, resolvePeriod, type PeriodContext } from './period.ts';
+import { dataWindow, previousPeriod, resolvePeriod, type PeriodContext } from './period.ts';
 import { LIMITS } from './spec-values.ts';
 import type { Filters, Metric, Period, QuerySpec, View } from './spec.ts';
 
@@ -157,6 +157,27 @@ export function comparisonKinds(period: Period | undefined, ctx: PeriodContext):
 /** Without any filter, in the same view. */
 export function withoutFilters(spec: QuerySpec, ctx: PeriodContext): QuerySpec {
   return withPeriod({ ...spec, filters: {} }, undefined, ctx);
+}
+
+/** As wide as a comparison gets: with 90 days more before them, well inside the data. */
+const WIDE: Period = { type: 'last_n_days', n: 90 };
+
+/**
+ * The same query over more days, for one that finds nothing. Null when there are no more.
+ *
+ * It goes to all dates at once, so if there is still nothing, the dates aren't why. A comparison needs two
+ * periods with data: the last 90 days, if they include its own, and the 90 before.
+ */
+export function widened(spec: QuerySpec, ctx: PeriodContext): QuerySpec | null {
+  const { period } = spec.filters;
+  if (period === undefined) return null;
+  if (spec.view.kind !== 'compare') return withPeriod(spec, undefined, ctx);
+  const own = resolvePeriod(period, ctx);
+  const wide = resolvePeriod(WIDE, ctx);
+  const { to: lastDay } = dataWindow(ctx.today);
+  const to = own.to < lastDay ? own.to : lastDay;
+  if (own.from <= wide.from || to > wide.to) return null;
+  return withComparison(withFilters(spec, { period: WIDE }), 'before', ctx);
 }
 
 // Views.

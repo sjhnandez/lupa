@@ -64,6 +64,8 @@
       "in": "Money in",
       "count": "Transactions",
       "empty": "No transactions match.",
+      "widen": "Widen the date range",
+      "clear": "Clear filters",
       "more": "{size} more than {period}",
       "less": "{size} less than {period}",
       "same": "Same as {period}"

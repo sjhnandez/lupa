@@ -64,6 +64,8 @@
       "in": "Dinero que entró",
       "count": "Movimientos",
       "empty": "Ningún movimiento coincide.",
+      "widen": "Ampliar las fechas",
+      "clear": "Quitar filtros",
       "more": "{size} más que el período anterior ({period})",
       "less": "{size} menos que el período anterior ({period})",
       "same": "Igual que el período anterior ({period})"

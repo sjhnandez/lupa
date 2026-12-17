@@ -27,7 +27,6 @@ behind it.
 ## Not done yet
 
 - **Screen readers:** NVDA with Firefox and VoiceOver on iOS, in M5.
-- **The explorer:** forced colours, and its empty, loading and error states, come later in M2.
 
 When something here changes, change the statement too, and the review date in
 `src/components/content/accessibility-content.tsx`.

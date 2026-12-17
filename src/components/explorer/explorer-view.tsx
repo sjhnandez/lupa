@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
-import { listSort, withSort } from '@/core/edit-spec';
+import { listSort, widened, withoutFilters, withSort } from '@/core/edit-spec';
 import { encodeSpec } from '@/core/encode';
 import type { PeriodContext } from '@/core/period';
 import type { QuerySpec } from '@/core/spec';
@@ -12,9 +12,10 @@ import { datasetFrom, DATASETS } from '@/data/catalog/datasets';
 import type { QueryAnswer } from '@/server/answer-query';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
-import { AnswerSummary, preloadView } from './answer-summary';
+import { preloadView, type WayOut } from './answer-summary';
 import { answerKey, fetchAnswer, type AnswerRequest } from './fetch-answer';
 import { FilterBar } from './filter-bar';
+import { Results } from './results';
 import { useSpokenAnswer } from './totals';
 import { useUrlState } from './use-url-state';
 import { VIEW_PANEL_ID, ViewBar, viewTabId } from './view-bar';
@@ -88,11 +89,22 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
   };
 
   const section = useRef<HTMLElement>(null);
-  const retry = () => {
-    // The button is about to go: keep the keyboard's place in the results.
-    section.current?.focus();
-    void refetch();
-  };
+  /** For a button that its own answer takes away: the keyboard keeps its place. */
+  const stayInResults = () => section.current?.focus();
+
+  const wider = widened(spec, ctx);
+  const without = withoutFilters(spec, ctx);
+  const next = wider ?? without;
+  const wayOut: WayOut | null =
+    encodeSpec(next) === encodeSpec(spec)
+      ? null
+      : {
+          kind: wider ? 'widen' : 'clear',
+          go: () => {
+            setSpec(next);
+            stayInResults();
+          },
+        };
 
   return (
     <div className="mt-8">
@@ -123,37 +135,24 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
         className="mt-6"
       >
         <div id={VIEW_PANEL_ID} role="tabpanel" aria-labelledby={viewTabId(spec.view.kind)}>
-          {isLoadingError ? (
-            <div role="alert">
-              <p>{t('error')}</p>
-              <button
-                type="button"
-                onClick={retry}
-                className="mt-3 min-h-10 rounded-md border border-control bg-card px-4 font-medium text-ink hover:underline"
-              >
-                {t('retry')}
-              </button>
-            </div>
-          ) : data ? (
-            <div
-              className={`transition-opacity duration-150 ${isPlaceholderData ? 'opacity-60' : ''}`}
-            >
-              <AnswerSummary
-                answer={data}
-                dataset={dataset}
-                isPending={isPlaceholderData}
-                sort={spec.view.kind === 'list' ? listSort(spec.view) : null}
-                onSort={(by) => {
-                  setSpec(withSort(spec, by));
-                }}
-                onPage={(to) => {
-                  setUrl({ page: to }, 'push');
-                }}
-              />
-            </div>
-          ) : (
-            <p>{t('loading')}</p>
-          )}
+          <Results
+            answer={data}
+            hasFailed={isLoadingError}
+            onRetry={() => {
+              void refetch();
+              stayInResults();
+            }}
+            dataset={dataset}
+            isPending={isPlaceholderData}
+            wayOut={isPlaceholderData ? null : wayOut}
+            sort={spec.view.kind === 'list' ? listSort(spec.view) : null}
+            onSort={(by) => {
+              setSpec(withSort(spec, by));
+            }}
+            onPage={(to) => {
+              setUrl({ page: to }, 'push');
+            }}
+          />
         </div>
       </section>
       {/* Screen readers announce this when it changes, not when the page opens. */}
