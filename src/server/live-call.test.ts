@@ -4,7 +4,7 @@ import { AiError } from '@/ai-contract/errors';
 import type { Trace } from '@/ai-contract/types';
 import type { Db } from '@/db/client';
 
-import { callLimit, readTrace, settle, tryToCache, untilStopped } from './live-call';
+import { callLimit, patience, readTrace, settle, tryToCache, untilStopped } from './live-call';
 
 // The guards themselves, and the budget, are in guards.int.test.ts and src/app/api/ai.int.test.ts.
 const settleBudget = vi.hoisted(() => vi.fn());
@@ -70,6 +70,24 @@ describe('untilStopped', () => {
   });
 });
 
+describe('patience', () => {
+  it('runs out once, however often it is asked to wait', async () => {
+    const controller = new AbortController();
+    const { wait, end } = patience(controller.signal, 100);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(wait(Promise.resolve(1))).resolves.toBe(1);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(60);
+    await expect(wait(Promise.resolve(2))).resolves.toBe(2);
+    await vi.advanceTimersByTimeAsync(60);
+    // Nobody was waiting when it ran out. The next one hears it at once.
+    const late = new Promise<never>(() => undefined);
+    await expect(wait(late)).rejects.toMatchObject({ code: 'aborted' });
+    end();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
 describe('callLimit', () => {
   // AbortSignal.timeout has a clock of its own, which fake timers don't move.
   beforeEach(() => {
@@ -82,20 +100,23 @@ describe('callLimit', () => {
 
   it('fires when the visitor leaves', () => {
     const visitor = new AbortController();
-    const { signal, codeFor } = callLimit('ask', visitor.signal);
+    const { signal, codeFor, codeForNothing } = callLimit('ask', visitor.signal);
     expect(signal.aborted).toBe(false);
+    expect(codeForNothing()).toBe('invalid_output');
     visitor.abort();
     expect(signal.aborted).toBe(true);
     // Whatever the module made of it: nothing went wrong.
     expect(codeFor(new AiError('aborted'))).toBe('aborted');
     expect(codeFor(new AiError('upstream'))).toBe('aborted');
     expect(codeFor(new Error('socket closed'))).toBe('aborted');
+    expect(codeForNothing()).toBe('aborted');
     expect(console.error).not.toHaveBeenCalled();
   });
 
   it('fires when the time is up', async () => {
-    const { signal, codeFor } = callLimit('ask', never, 5);
+    const { signal, codeFor, codeForNothing } = callLimit('ask', never, 5);
     await passed(signal);
+    expect(codeForNothing()).toBe('timeout');
     expect(codeFor(new AiError('aborted'))).toBe('timeout');
     expect(codeFor(new Error('socket closed'))).toBe('timeout');
     // It failed for a reason of its own.

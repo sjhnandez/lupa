@@ -72,6 +72,32 @@ export function hashIp(ip: string | null, secret: string, now: Date): string {
   return hmac(today, visitor(ip)).digest('hex');
 }
 
+function buckets(now: Date): { hour: string; day: string } {
+  const stamp = now.toISOString().replace(/\D/g, '');
+  return { hour: `h:${stamp.slice(0, 10)}`, day: `d:${stamp.slice(0, 8)}` };
+}
+
+/**
+ * Rows of `ai_requests` for answers that were recorded or cached: an hour for one visitor, and a day for
+ * everyone. The answers themselves have no limit, and neither do their lines in the log.
+ */
+export const FREE_ROWS = { hour: 60, day: 5000 };
+
+/** Whether there is room for the row of such an answer. Counts it if so. */
+export async function mayKeepRow(
+  db: Db,
+  { headers }: Request,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const { hour, day } = buckets(now);
+  const visitorHash = hashIp(clientIp(headers), ipHashSecret(), now);
+  const full = await countRequest(db, [
+    { key: `row:${visitorHash}`, bucket: hour, limit: FREE_ROWS.hour },
+    { key: 'row:everyone', bucket: day, limit: FREE_ROWS.day },
+  ]);
+  return full.length === 0;
+}
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -94,9 +120,7 @@ export async function checkRateLimit(
   ipHash: string,
   now: Date,
 ): Promise<RateLimited | null> {
-  const stamp = now.toISOString().replace(/\D/g, '');
-  const hour = `h:${stamp.slice(0, 10)}`;
-  const day = `d:${stamp.slice(0, 8)}`;
+  const { hour, day } = buckets(now);
   const own = `${route}:${ipHash}`;
   const everyone: Counter = { key: 'ask:everyone', bucket: day, limit: QUESTIONS_A_DAY };
   const full = await countRequest(db, [

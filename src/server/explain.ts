@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { AiError } from '@/ai-contract/errors';
+import { AiError, type AiErrorCode } from '@/ai-contract/errors';
 import { ExplainEventSchema } from '@/ai-contract/schemas';
 import type { ExplainEvent, ExplainInput, Trace } from '@/ai-contract/types';
 import { hashSpec } from '@/core/encode';
@@ -21,13 +21,14 @@ import { eventStream, type Send } from './event-stream';
 import {
   admit,
   callLimit,
+  patience,
   readTrace,
   settle,
   tryToCache,
-  untilStopped,
   type AiDeps,
 } from './live-call';
 import { DatasetParam, readBody } from './params';
+import { mayKeepRow } from './rate-limit';
 import { readSpec } from './read-spec';
 import { badRequest } from './respond';
 
@@ -53,22 +54,30 @@ export type ExplainEvents = {
 
 type Done = Extract<ExplainEvent, { type: 'done' }>;
 
-/** Passes the text on as it comes, until the last event. Null when the module breaks its contract. */
+/**
+ * Passes the text on as it comes, until the last event. `done` is null when the module breaks its contract,
+ * which still costs what the trace says, if there is one.
+ */
 async function relay(
   events: AsyncIterator<unknown>,
   signal: AbortSignal,
   send: Send<ExplainEvents>,
-): Promise<Done | null> {
+): Promise<{ done: Done | null; trace: Trace | undefined }> {
+  const { wait, end } = patience(signal);
   try {
     for (;;) {
-      const next = await untilStopped(events.next(), signal);
-      if (next.done) return null;
+      const next = await wait(events.next());
+      if (next.done) return { done: null, trace: undefined };
       const event = ExplainEventSchema.safeParse(next.value).data;
-      if (!event) return null;
-      if (event.type === 'done') return event.text.trim() === '' ? null : event;
-      send('delta', { text: event.text });
+      if (event?.type === 'delta') {
+        send('delta', { text: event.text });
+        continue;
+      }
+      const trace = readTrace((next.value as { trace?: unknown } | null)?.trace);
+      return { done: event && event.text.trim() !== '' ? event : null, trace };
     }
   } finally {
+    end();
     // Lets the module clean up. Not awaited: one that ignores its signal might never answer.
     void Promise.resolve(events.return?.()).catch(() => undefined);
   }
@@ -98,17 +107,13 @@ export async function explain(request: Request, deps: AiDeps): Promise<Response>
   const requestId = randomUUID();
   const specHash = await hashSpec(spec);
   const latencyMs = () => performance.now() - started;
-  const log = (about: Pick<AiRequest, 'source' | 'result'> & Partial<AiRequest>) =>
-    logAiRequest(db, {
-      requestId,
-      route: 'explain',
-      datasetId,
-      locale,
-      specHash,
-      ...by,
-      latencyMs: latencyMs(),
-      ...about,
-    });
+  const log = (
+    about: Pick<AiRequest, 'source' | 'result'> & Partial<AiRequest>,
+    mayKeep?: () => Promise<boolean>,
+  ) => {
+    const asked = { requestId, route: 'explain', datasetId, locale, specHash } as const;
+    return logAiRequest(db, { ...asked, ...by, latencyMs: latencyMs(), ...about }, mayKeep);
+  };
   const sendDone = (
     send: Send<ExplainEvents>,
     source: AnswerMeta['source'],
@@ -125,7 +130,7 @@ export async function explain(request: Request, deps: AiDeps): Promise<Response>
       send('meta', { source: 'cache', ...by });
       send('delta', { text: stored.text });
       sendDone(send, 'cache', stored);
-      await log({ source: 'cache', result: { kind: 'verified' } });
+      await log({ source: 'cache', result: { kind: 'verified' } }, () => mayKeepRow(db, request));
     });
     keepAlive(finished);
     return response;
@@ -151,11 +156,11 @@ export async function explain(request: Request, deps: AiDeps): Promise<Response>
         send('meta', { source: 'live', ...by });
         let done: Done | null = null;
         let trace: Trace | undefined;
-        let code: ReturnType<typeof limit.codeFor> = 'invalid_output';
+        let code: AiErrorCode = 'invalid_output';
         try {
           const events = ai.explain(input, { model: by.model, signal: limit.signal, requestId });
-          done = await relay(events[Symbol.asyncIterator](), limit.signal, send);
-          trace = done?.trace;
+          ({ done, trace } = await relay(events[Symbol.asyncIterator](), limit.signal, send));
+          code = limit.codeForNothing();
         } catch (error) {
           code = limit.codeFor(error);
           trace = error instanceof AiError ? readTrace(error.trace) : undefined;

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { AiError } from '@/ai-contract/errors';
+import { AiError, type AiErrorCode } from '@/ai-contract/errors';
 import type { AiModule, ParseOutcome, ParseResult, Trace } from '@/ai-contract/types';
 import { cleanQuestion, MAX_QUESTION } from '@/core/question';
 import { CATALOGS, specCatalog, type DatasetId } from '@/data/catalog';
@@ -28,6 +28,7 @@ import {
 } from './live-call';
 import { readOutcome } from './outcome';
 import { DatasetParam, readBody } from './params';
+import { mayKeepRow } from './rate-limit';
 import { badRequest, uncached } from './respond';
 
 const Body = z.object({
@@ -64,7 +65,10 @@ type Live = {
     outcome: ParseOutcome,
     from: Pick<AnswerMeta, 'source' | 'model' | 'aiVersion'>,
   ) => Response;
-  log: (about: Pick<AiRequest, 'source' | 'result'> & Partial<AiRequest>) => Promise<void>;
+  log: (
+    about: Pick<AiRequest, 'source' | 'result'> & Partial<AiRequest>,
+    mayKeep?: () => Promise<boolean>,
+  ) => Promise<void>;
 };
 
 /** Steps 5 to 11 of plan 7.8: a question that nobody has an answer to yet. */
@@ -85,7 +89,7 @@ async function askLive(deps: AiDeps, live: Live): Promise<Response> {
   const limit = callLimit('ask', request.signal, deps.timeoutMs);
   let outcome: ParseOutcome | null = null;
   let trace: Trace | undefined;
-  let code: ReturnType<typeof limit.codeFor> = 'invalid_output';
+  let code: AiErrorCode = 'invalid_output';
   try {
     const returned: unknown = await untilStopped(
       ai.parse(
@@ -102,6 +106,7 @@ async function askLive(deps: AiDeps, live: Live): Promise<Response> {
       limit.signal,
     );
     outcome = readOutcome(returned, specCatalog(datasetId));
+    code = limit.codeForNothing();
     // An answer that can't be used was paid for all the same.
     trace = outcome?.trace ?? readTrace((returned as { trace?: unknown } | null)?.trace);
   } catch (error) {
@@ -132,18 +137,13 @@ export async function ask(request: Request, deps: AiDeps): Promise<Response> {
   const requestId = randomUUID();
   const today = localDate(CATALOGS[datasetId].dataset.timeZone, deps.clock());
   const latencyMs = () => performance.now() - started;
-  const log: Live['log'] = (about) =>
-    logAiRequest(db, {
-      requestId,
-      route: 'ask',
-      datasetId,
-      locale,
-      question,
-      model: null,
-      aiVersion: null,
-      latencyMs: latencyMs(),
-      ...about,
-    });
+  const log: Live['log'] = (about, mayKeep) => {
+    const asked = { requestId, route: 'ask', datasetId, locale, question } as const;
+    const by = { model: null, aiVersion: null };
+    return logAiRequest(db, { ...asked, ...by, latencyMs: latencyMs(), ...about }, mayKeep);
+  };
+  // Nothing stops anyone from asking for these again and again, but the table must not grow with them.
+  const mayKeep = () => mayKeepRow(db, request);
   const respond: Live['respond'] = ({ result, trace }, from) => {
     const { source, model, aiVersion } = from;
     const meta = answerMeta({ source, model, aiVersion, latencyMs: latencyMs() }, trace);
@@ -154,7 +154,7 @@ export async function ask(request: Request, deps: AiDeps): Promise<Response> {
   if (recording) {
     const { outcome, model, aiVersion } = recording;
     const from = { source: 'recorded', model, aiVersion } as const;
-    keepAlive(log({ ...from, result: { kind: outcome.result.kind } }));
+    keepAlive(log({ ...from, result: { kind: outcome.result.kind } }, mayKeep));
     return respond(outcome, from);
   }
 
@@ -165,7 +165,7 @@ export async function ask(request: Request, deps: AiDeps): Promise<Response> {
   const stored = await cachedOutcome(db, cacheKey, specCatalog(datasetId), new Date());
   if (stored) {
     const from = { source: 'cache', model, aiVersion: ai.version } as const;
-    keepAlive(log({ ...from, result: { kind: stored.result.kind } }));
+    keepAlive(log({ ...from, result: { kind: stored.result.kind } }, mayKeep));
     return respond(stored, from);
   }
 

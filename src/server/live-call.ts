@@ -35,6 +35,8 @@ export type AiDeps = {
 /** How long a call may take. The contract holds the module to the same time. */
 const TIMEOUT_MS: Record<AiRoute, number> = { ask: PARSE_LIMITS.ms, explain: EXPLAIN_LIMITS.ms };
 
+const NOTHING_USED: Trace = { calls: [], toolCalls: [], repairs: 0 };
+
 export type Admitted =
   | { ok: true; ipHash: string; reservation: Reservation }
   /** `stored` is for the log: this one got past the limits, so there can't be too many of them. */
@@ -60,14 +62,6 @@ export async function admit(
     logTurnedAway(requestId, route, `rate_limited: ${limited.scope}`);
     return { ok: false, response: rateLimited(limited) };
   }
-  // Whoever has left by now costs nothing.
-  if (signal.aborted) {
-    return {
-      ok: false,
-      response: failed({ error: 'aborted' }),
-      stored: { ipHash, error: 'aborted' },
-    };
-  }
   const reserved = await reserveBudget(db, RESERVE_USD[route], caps, now);
   if (!reserved.ok) {
     return {
@@ -76,18 +70,23 @@ export async function admit(
       stored: { ipHash, error: 'budget_exhausted' },
     };
   }
+  // Whoever has left by now costs nothing: nobody has called the module yet.
+  if (signal.aborted) {
+    await settle(db, reserved.reservation, NOTHING_USED);
+    return {
+      ok: false,
+      response: failed({ error: 'aborted' }),
+      stored: { ipHash, error: 'aborted' },
+    };
+  }
   return { ok: true, ipHash, reservation: reserved.reservation };
 }
 
 /**
- * The promise's value. Once the signal fires, the module has ABORT_MS to stop and say what it used; after
- * that, nobody waits for it any longer.
+ * Waits for a module, but not for ever: once the signal fires, it has ABORT_MS to stop and say what it used.
+ * That time is counted once, however many times `wait` is called. Call `end` when done.
  */
-export async function untilStopped<T>(
-  work: Promise<T>,
-  signal: AbortSignal,
-  graceMs: number = ABORT_MS,
-): Promise<T> {
+export function patience(signal: AbortSignal, graceMs: number = ABORT_MS) {
   let timer: NodeJS.Timeout | undefined;
   let stop: () => void = () => undefined;
   const gaveUp = new Promise<never>((_, reject) => {
@@ -99,11 +98,28 @@ export async function untilStopped<T>(
     if (signal.aborted) stop();
     else signal.addEventListener('abort', stop, { once: true });
   });
+  // It may run out while nobody waits.
+  gaveUp.catch(() => undefined);
+  return {
+    wait: <T>(work: Promise<T>): Promise<T> => Promise.race([work, gaveUp]),
+    end: () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    },
+  };
+}
+
+/** The same for a module that answers once. */
+export async function untilStopped<T>(
+  work: Promise<T>,
+  signal: AbortSignal,
+  graceMs?: number,
+): Promise<T> {
+  const { wait, end } = patience(signal, graceMs);
   try {
-    return await Promise.race([work, gaveUp]);
+    return await wait(work);
   } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', stop);
+    end();
   }
 }
 
@@ -123,6 +139,9 @@ export function callLimit(route: AiRoute, visitor: AbortSignal, timeoutMs = TIME
       console.error(`api/${route}: the AI module failed: ${reasonFor(error)}`);
       return 'upstream';
     },
+    /** For a module that ended without an error, but also without an answer that can be used. */
+    codeForNothing: (): AiErrorCode =>
+      visitor.aborted ? 'aborted' : timeout.aborted ? 'timeout' : 'invalid_output',
   };
 }
 

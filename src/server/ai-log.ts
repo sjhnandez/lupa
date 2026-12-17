@@ -60,10 +60,14 @@ function row(request: AiRequest) {
 }
 
 /**
- * Keeps a request in `ai_requests` for 30 days, and writes a line to the log without the question or the
- * address. Never throws: the visitor has their answer, whether or not this works.
+ * Keeps a request in `ai_requests` for 30 days, if `mayKeep` agrees, and writes a line to the log without the
+ * question or the address. Never throws: the visitor has their answer, whether or not this works.
  */
-export async function logAiRequest(db: Db, request: AiRequest): Promise<void> {
+export async function logAiRequest(
+  db: Db,
+  request: AiRequest,
+  mayKeep: () => Promise<boolean> = () => Promise.resolve(true),
+): Promise<void> {
   const stored = row(request);
   const { requestId } = request;
   console.info(
@@ -77,7 +81,7 @@ export async function logAiRequest(db: Db, request: AiRequest): Promise<void> {
     }),
   );
   try {
-    await db.insert(aiRequests).values(stored);
+    if (await mayKeep()) await db.insert(aiRequests).values(stored);
   } catch (error) {
     console.error(`ai_requests: ${requestId} wasn't stored: ${reasonFor(error)}`);
   }

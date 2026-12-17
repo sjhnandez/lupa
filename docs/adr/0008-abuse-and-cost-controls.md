@@ -67,14 +67,16 @@ The rules are in `src/server/` and their SQL in `src/db/`. The next section has 
   7.9 doesn't have. The budget counts that. Without a trace nobody knows, so it counts everything set
   aside: USD 0.03 or 0.02. An answer that can't be used is charged like any other.
 - **When the visitor leaves,** the module's signal fires. It has two seconds to stop and say what it used, as
-  the contract tests ask; then the route stops waiting. The same goes for a call that runs out of time.
+  the contract tests ask; then the route stops waiting, even if words keep coming. The same goes for a call
+  that runs out of time.
 - **On Vercel,** a route hears that its visitor left only with `supportsCancellation` in `vercel.json`, and then
   [the function is ended](https://vercel.com/docs/functions/functions-api-reference). What must still
   happen, above all settling the budget, is handed to Next.js's `after`. If even that is cut off, the
   reservation stays, and the cron counts it as spent. Both routes may run for 60 seconds, also set there.
-- **What is kept in `ai_requests`:** every answer, and every request that got past the limits. Those that the
-  bot check or a limit turned away only get a line in the log, because anyone can send as many as they like
-  and fill the table.
+- **What is kept in `ai_requests`:** every request that got past the limits. Anyone can send as many of the others
+  as they like, and must not fill the table. So one that the bot check or a limit turned away only gets a
+  line in the log, and recorded and cached answers get a row up to 60 times an hour for one visitor and
+  5,000 times a day for everyone. Past that, /stats counts too few of them.
 - **Explain runs the query before the guards,** since its cache key contains the facts. That costs no more than
   `/api/query`, which is open to everyone.
 - **`meta`** describes the answer, also when it was recorded or cached: the tokens and the cost are what it took

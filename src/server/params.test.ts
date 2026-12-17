@@ -61,6 +61,26 @@ describe('readBody', () => {
     });
   });
 
+  it('stops reading at the size limit', async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        if (sent > 100) controller.close();
+        else controller.enqueue(new Uint8Array(MAX_BODY / 2).fill(120));
+      },
+    });
+    const request = new Request('https://lupa.example/api/x', {
+      method: 'POST',
+      body: endless,
+      duplex: 'half',
+    } as RequestInit);
+    expect(await readBody(request, Schema)).toMatchObject({
+      problems: [{ message: 'The body is over the size limit.' }],
+    });
+    expect(sent).toBeLessThan(10);
+  });
+
   it('refuses what is not an object, up to the size limit', async () => {
     for (const body of ['null', '[]', `"${'x'.repeat(MAX_BODY - 2)}"`]) {
       const result = await readText(body);

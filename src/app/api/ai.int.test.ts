@@ -215,6 +215,19 @@ describe('POST /api/ask', () => {
     expect((await stored())[0]?.ipHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('keeps a row for only so many stored answers, which anyone can ask for', async () => {
+    const more = { token: undefined };
+    await askFor(COFFEE);
+    for (let i = 0; i < 65; i++) expect((await askFor(COFFEE, more)).status).toBe(200);
+    await finished();
+    expect(await stored()).toHaveLength(1 + 60);
+    // Each still has its line in the log, and another visitor their own share.
+    expect(logLines()).toHaveLength(1 + 65);
+    await askFor(COFFEE, more, { ip: '192.0.2.2' });
+    await finished();
+    expect(await stored()).toHaveLength(1 + 60 + 1);
+  });
+
   it('keeps answers apart by dataset and language', async () => {
     const sources: string[] = [];
     for (const more of [{}, { ds: 'co' }, { locale: 'es' }, {}]) {
@@ -252,7 +265,9 @@ describe('POST /api/ask', () => {
     });
     expect(siteverify).not.toHaveBeenCalled();
     await finished();
-    expect(await sharedDb().$count(rateLimits)).toBe(0);
+    // Only its row in the table is counted.
+    const counters = await sharedDb().select().from(rateLimits);
+    expect(counters.map(({ key }) => key.split(':')[0])).toEqual(['row', 'row']);
     // And nothing was spent now.
     expect(await stored()).toMatchObject([
       { source: 'recorded', resultKind: 'query', model: 'claude-sonnet-5-5', costUsd: '0.000000' },
@@ -412,8 +427,57 @@ describe('POST /api/ask', () => {
         depsWith({ parse }, { botCheck }),
       );
       expect(parse).not.toHaveBeenCalled();
-      expect(await ledger()).toBeUndefined();
+      expect(await ledger()).toEqual([0, 0]);
       expect((await stored())[0]).toMatchObject({ resultKind: 'aborted' });
+    });
+
+    it.each(['the visitor leaves', 'the time is up'])(
+      'and knows why when %s and the module just returns nothing',
+      async (why) => {
+        const visitor = new AbortController();
+        const parse = (_input: ParseInput, { signal }: CallOptions) =>
+          new Promise<ParseOutcome>((resolve) => {
+            signal.addEventListener('abort', () => {
+              resolve(undefined as unknown as ParseOutcome);
+            });
+            if (why === 'the visitor leaves') visitor.abort();
+          });
+        const request = post(question(COFFEE), { signal: visitor.signal });
+        await ask(request, depsWith({ parse }, { timeoutMs: 100 }));
+        expect((await stored())[0]).toMatchObject(
+          why === 'the time is up'
+            ? { resultKind: null, errorCode: 'ai_timeout' }
+            : { resultKind: 'aborted', errorCode: null },
+        );
+      },
+    );
+
+    it('before it calls anything if the visitor left while money was set aside', async () => {
+      const parse = vi.fn<AiModule['parse']>(() => Promise.reject(new AiError('aborted')));
+      // Someone else holds the month, so the reservation has to wait.
+      await ask(post(question('#off')), depsWith({}));
+      const holder = await sharedDb().$client.connect();
+      const visitor = new AbortController();
+      let work: Promise<Response>;
+      try {
+        await holder.query('begin; select from ai_budget for update');
+        work = ask(post(question(COFFEE), { signal: visitor.signal }), depsWith({ parse }));
+        await vi.waitFor(async () => {
+          const { rows } = await sharedDb().$client.query<{ n: number }>(
+            `select count(*)::int as n from pg_stat_activity
+             where datname = current_database() and wait_event_type = 'Lock'`,
+          );
+          expect(rows[0]?.n).toBe(1);
+        });
+        visitor.abort();
+      } finally {
+        await holder.query('commit');
+        holder.release();
+      }
+      await work;
+      expect(parse).not.toHaveBeenCalled();
+      expect(await ledger()).toEqual([0, 0]);
+      expect((await stored()).at(-1)).toMatchObject({ resultKind: 'aborted', costUsd: '0.000000' });
     });
 
     it('leaves the rest to `after`, so that the budget is settled without the visitor', async () => {
@@ -721,13 +785,56 @@ describe('POST /api/explain', () => {
   it.each<[string, unknown[]]>([
     ['no last event', [{ type: 'delta', text: 'You ' }]],
     ['an event of another kind', [{ type: 'thought', text: 'Hm' }, done('You spent.')]],
-    ['an empty text', [done('  ')]],
+    ['a last event of another shape', [{ type: 'done', text: 'You spent.' }]],
   ])('ends the stream with an error for %s', async (_, sent) => {
     const events = await explainWith({ explain: says(...sent) });
     expect(events.at(-1)).toEqual({ event: 'error', data: { error: 'invalid_output' } });
     expect(events.some(({ event }) => event === 'done')).toBe(false);
-    // Nobody can tell what it cost.
+    // No trace, so nobody can tell what it cost.
     expect(await ledger()).toEqual([0, 0.02]);
+  });
+
+  it.each(['  ', 42])(
+    'charges what an unusable last event (%j) says that it cost',
+    async (text) => {
+      const events = await explainWith({ explain: says({ ...done(''), text }) });
+      expect(events.at(-1)).toEqual({ event: 'error', data: { error: 'invalid_output' } });
+      expect(await ledger()).toEqual([0, COST]);
+      expect(await stored()).toMatchObject([{ costUsd: '0.004000', inputTokens: 1000 }]);
+    },
+  );
+
+  it('stops listening to a module that goes on and on after its signal', async () => {
+    const start = performance.now();
+    const events = await explainWith(
+      {
+        explain: async function* () {
+          while (performance.now() - start < 8000) {
+            yield { type: 'delta', text: 'and ' };
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+        },
+      },
+      { timeoutMs: 50 },
+    );
+    // Two seconds to stop, counted once.
+    expect(performance.now() - start).toBeLessThan(4000);
+    expect(events.at(-1)).toEqual({ event: 'error', data: { error: 'ai_timeout' } });
+  });
+
+  it('knows that the time was up when the module ends without a word', async () => {
+    const events = await explainWith(
+      {
+        explain: async function* (_input, { signal }) {
+          yield { type: 'delta', text: 'You ' };
+          await new Promise((resolve) => {
+            signal.addEventListener('abort', resolve);
+          });
+        },
+      },
+      { timeoutMs: 50 },
+    );
+    expect(events.at(-1)).toEqual({ event: 'error', data: { error: 'ai_timeout' } });
   });
 
   it('stops when the time is up', async () => {
