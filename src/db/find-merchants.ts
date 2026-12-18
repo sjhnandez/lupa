@@ -1,5 +1,6 @@
 import type pg from 'pg';
 
+import { number, oneOf, text } from '../core/rows.ts';
 import { foldForSearch, MAX_MERCHANT_QUERY, type MerchantMatch } from '../core/search-text.ts';
 import type { DatasetId } from '../data/catalog/types.ts';
 
@@ -48,10 +49,12 @@ export async function findMerchants(
 ): Promise<MerchantMatch[]> {
   const folded = foldForSearch(query.slice(0, MAX_MERCHANT_QUERY));
   if (!/[\p{L}\p{N}]/u.test(folded)) return [];
-  const rows = (await runStatement(pool, {
-    sql: SEARCH,
-    params: [datasetId, folded, MIN_SIMILARITY, Math.min(Math.max(1, limit), MAX_MERCHANTS)],
-  })) as MerchantRow[];
+  const rows = (
+    await runStatement(pool, {
+      sql: SEARCH,
+      params: [datasetId, folded, MIN_SIMILARITY, Math.min(Math.max(1, limit), MAX_MERCHANTS)],
+    })
+  ).map(readRow);
   const guessing = rows[0]?.match === 'similar';
   return rows
     .filter((row) => guessing || row.match !== 'similar')
@@ -71,3 +74,14 @@ type MerchantRow = {
   match: MerchantMatch['match'];
   score: number;
 };
+
+const MATCHES = ['exact', 'word', 'similar'] as const satisfies readonly MerchantMatch['match'][];
+
+/** `similarity()` is a real, which the driver returns as a number. */
+const readRow = (row: Record<string, unknown>): MerchantRow => ({
+  id: text(row.id, 'id'),
+  name: text(row.name, 'name'),
+  category_id: text(row.category_id, 'category_id'),
+  match: oneOf(MATCHES, row.match, 'match'),
+  score: number(row.score, 'score'),
+});

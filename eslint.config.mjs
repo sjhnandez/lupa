@@ -37,6 +37,20 @@ export default defineConfig([
     rules: {
       // Numbers read fine in template literals; everything else must be converted on purpose.
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      // A new member of a union (a view kind, an error code) fails every switch that doesn't
+      // name it, even one with a default.
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+    },
+  },
+  {
+    // The pure modules: a cast there passes on a value nobody checked, such as a database row or
+    // an index out of range. Parse it (src/core/rows.ts), narrow it with a type guard that checks
+    // what it claims, or use `must` (src/core/must.ts). Tests, stories, scripts and components
+    // keep their casts.
+    files: ['src/{core,server,data,db}/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/*.int.test.ts'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
     },
   },
   {

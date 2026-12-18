@@ -10,6 +10,7 @@ import {
   previousMonth,
   weekday,
 } from '../../core/dates.ts';
+import { must } from '../../core/must.ts';
 import {
   MONTH_FACTORS,
   PROFILES,
@@ -270,7 +271,7 @@ function chooseMerchant(s: Setup, stream: Stream, categoryId: string, trip: bool
     return stream.pick(tail);
   if (named.length === 0) throw new Error(`No merchants for ${s.datasetId} ${categoryId}`);
   const weights = named.map((_, rank) => 1 / (rank + 1) ** ZIPF_EXPONENT);
-  return named[stream.weighted(weights)] as NamedMerchant;
+  return must(named[stream.weighted(weights)], 'a weighted merchant');
 }
 
 function baseDay(datasetId: DatasetId, date: string): BaseDay {
@@ -336,7 +337,7 @@ function baseDay(datasetId: DatasetId, date: string): BaseDay {
   if (day === p.savings.day) {
     add('checking', p.savings.merchant, -toMinor(s, p.savings.amount), 'transfer');
     add('savings', p.savings.merchant, toMinor(s, p.savings.amount), 'transfer');
-    (drafts.at(-1) as Draft).descriptor = TEXT[datasetId].savingsCredit;
+    must(drafts.at(-1), 'the savings credit').descriptor = TEXT[datasetId].savingsCredit;
   }
   if (day === lastDay) {
     const typical = merchant(s, p.interest.merchant).typical;
@@ -430,7 +431,7 @@ function baseDay(datasetId: DatasetId, date: string): BaseDay {
     const holiday = Stream.of(datasetId, date, 'holiday');
     const count = Math.min(holiday.poisson(HOLIDAY_GIFTS_PER_DAY), PER_CATEGORY_CAP);
     for (let i = 0; i < count; i += 1) {
-      const categoryId = HOLIDAY_CATEGORIES[holiday.weighted(HOLIDAY_WEIGHTS)] as string;
+      const categoryId = must(HOLIDAY_CATEGORIES[holiday.weighted(HOLIDAY_WEIGHTS)], 'a category');
       const m = chooseMerchant(s, holiday, categoryId, false);
       const typical = m.typical * p.everydayScale * (p.categoryScale?.[categoryId] ?? 1);
       const role: AccountRole = holiday.chance(p.creditShare) ? 'credit' : 'checking';
@@ -445,12 +446,12 @@ function baseDay(datasetId: DatasetId, date: string): BaseDay {
   const corrections = Stream.of(datasetId, date, 'duplicate');
   if (drafts.length > everydayStart && corrections.chance(DUPLICATE_CHANCE)) {
     const index = corrections.int(everydayStart, drafts.length - 1);
-    drafts.splice(index + 1, 0, { ...(drafts[index] as Draft) });
+    drafts.splice(index + 1, 0, { ...must(drafts[index], 'the duplicated draft') });
     duplicateAt.add(index + 1);
   }
 
   const rows = drafts.map((d, i) => ({ id: txnId(datasetId, date, i + 1), ...d }));
-  const duplicates = new Set([...duplicateAt].map((i) => (rows[i] as Transaction).id));
+  const duplicates = new Set([...duplicateAt].map((i) => must(rows[i], 'a duplicate').id));
   return remember(BASE_CACHE, key, { rows, duplicates });
 }
 

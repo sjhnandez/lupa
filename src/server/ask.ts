@@ -22,6 +22,7 @@ import {
   callLimit,
   readTrace,
   settle,
+  traceIn,
   tryToCache,
   untilStopped,
   type AiDeps,
@@ -108,7 +109,7 @@ async function askLive(deps: AiDeps, live: Live): Promise<Response> {
     outcome = readOutcome(returned, specCatalog(datasetId));
     code = limit.codeForNothing();
     // An answer that can't be used was paid for all the same.
-    trace = outcome?.trace ?? readTrace((returned as { trace?: unknown } | null)?.trace);
+    trace = outcome?.trace ?? traceIn(returned);
   } catch (error) {
     code = limit.codeFor(error);
     trace = error instanceof AiError ? readTrace(error.trace) : undefined;

@@ -41,9 +41,12 @@ export type Usage = Pick<
   'model' | 'inputTokens' | 'outputTokens' | 'cacheReadTokens' | 'cacheWriteTokens'
 >;
 
+/** Whether a model id has a price here, and so can be charged to the budget. */
+export const isModelId = (model: string): model is ModelId => Object.hasOwn(PRICES, model);
+
 function ratesFor({ model, inputTokens, cacheReadTokens, cacheWriteTokens }: Usage): Rates {
-  if (!Object.hasOwn(PRICES, model)) return UNKNOWN_MODEL;
-  const price = PRICES[model as ModelId];
+  if (!isModelId(model)) return UNKNOWN_MODEL;
+  const price = PRICES[model];
   const prompt = inputTokens + cacheReadTokens + cacheWriteTokens;
   return price.long && prompt > price.long.over ? price.long : price;
 }

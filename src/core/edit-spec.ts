@@ -21,6 +21,9 @@ const isEmpty = (value: unknown): boolean =>
 
 /** Without keys that hold nothing, at any level: the schema refuses empty lists. */
 function compact<T extends object>(value: T): T {
+  // Dropping keys keeps the type only because every key it drops is optional. That holds for the
+  // filters, its one use (`withFilters`); the type can't say so.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- see above
   return Object.fromEntries(
     Object.entries(value)
       .filter(([, v]) => !isEmpty(v))
