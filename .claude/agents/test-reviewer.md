@@ -50,9 +50,12 @@ never delete or edit one. Leave `src/ai/` out: its tests are the maintainer's.
    - tests that read source files as text (`readFileSync` of a `.ts` or `.tsx` file);
    - tests that compare a list of exports or keys with a copy of the same list;
    - test files with the same content once whitespace is removed (`cksum` after `tr -d`);
-   - code whose mutants survive: `nice -n 10 pnpm mutation --mutate <one file> --concurrency 2`,
-     one named file at a time and never the whole suite at full concurrency, which froze this
-     server once.
+   - code in `src/core/` or `src/server/` whose mutants survive:
+     `nice -n 10 pnpm mutation --mutate <one file> --concurrency 2`, one named file at a time and
+     never the whole suite at full concurrency, which froze this server once. Stryker runs only
+     the Node unit tests (`vitest.stryker.config.ts`: `src/**/*.test.ts`), not the component,
+     integration, contract or end-to-end tests, so a survivor means nothing until you've checked
+     that none of those covers it. Don't use it on other directories.
 2. **Read the evidence** for each lead, at most 30 files: the whole test, the code it exercises,
    that code's other callers, the tests that overlap it, and its history
    (`git log --follow --format='%h %s' -- <file>`), which says why it was written.
