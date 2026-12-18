@@ -104,10 +104,10 @@ src/core/              pure TypeScript: spec, dates, period, validate, query, co
                        result, facts, numbers, describe, format, encode, pricing, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/,
                        examples (the example questions)
-src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants; the SQL of
-                       the AI guards: ai-budget, rate-limits, ai-cache
+src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants, reason (what
+                       every log says of a failure); the SQL of the AI guards: ai-budget, rate-limits, ai-cache
 data/examples/         recorded answers to the example questions (written by examples:record)
-src/server/            answer-query, explorer-url, respond, reason, params, clock, cron-auth, ai-registry,
+src/server/            answer-query, explorer-url, respond, params, clock, cron-auth, ai-registry,
                        catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
                        rate-limit, outcome, ai-log; the AI routes: ask, explain, live-call (what they
                        share), event-stream

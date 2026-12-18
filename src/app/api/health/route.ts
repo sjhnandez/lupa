@@ -3,7 +3,7 @@ import { sharedDb } from '@/db/client';
 import { runStatement } from '@/db/run-query';
 import { aiConfig, RESERVE_USD } from '@/server/ai-config';
 import { aiStatus } from '@/server/ai-registry';
-import { reasonFor } from '@/server/reason';
+import { reasonFor } from '@/db/reason';
 
 /**
  * GET /api/health (plan 7.7): whether the database answers, through the path every data query

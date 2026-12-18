@@ -1,6 +1,6 @@
 import { QueryTimeoutError } from '@/db/run-query';
 
-import { reasonFor } from './reason';
+import { reasonFor } from '@/db/reason';
 
 /**
  * Answers of the read routes (plan 7.7): JSON either way, with a code in `error` when something

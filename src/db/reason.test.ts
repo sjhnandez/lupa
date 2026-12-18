@@ -1,9 +1,9 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { describe, expect, it } from 'vitest';
 
-import { QueryTimeoutError } from '@/db/run-query';
+import { QueryTimeoutError } from './run-query.ts';
 
-import { reasonFor } from './reason';
+import { reasonFor } from './reason.ts';
 
 describe('reasonFor', () => {
   it.each<[string, unknown, string]>([

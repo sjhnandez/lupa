@@ -1,8 +1,21 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
+import { builtinRules } from 'eslint/use-at-your-own-risk';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import tseslint from 'typescript-eslint';
+
+// Our own rules, each a copy of no-restricted-syntax under its own name. One no-restricted-syntax
+// would do, but a file matched by two blocks gets only the last block's list, so a second block
+// would switch the first one's restrictions off without a word. Each rule's message names what to
+// use instead; /correct adds rules here for mistakes the AI log shows twice.
+const restrictedSyntax = builtinRules.get('no-restricted-syntax');
+const lupa = { rules: { 'log-reasons': restrictedSyntax } };
+
+const LOG_REASONS_MESSAGE =
+  "Say why it failed with reasonFor(error) (src/db/reason.ts): a Drizzle error's message is the " +
+  "whole statement with every parameter and its reason is in `cause`, and a refused host's " +
+  'AggregateError has no message.';
 
 // Plan 10.1: typescript-eslint strict (type-aware), jsx-a11y strict and react-hooks.
 // eslint-config-next registers the react, react-hooks, jsx-a11y, import and @next/next plugins
@@ -56,6 +69,35 @@ export default defineConfig([
   {
     files: ['**/*.{jsx,tsx}'],
     rules: jsxA11y.flatConfigs.strict.rules,
+  },
+  {
+    // An error's message is no reason: Drizzle's is the whole statement with every parameter. The
+    // cron logged it in M1.3, through a variable, and M1.8 copied it twice (AI log, 2026-12-16, "The
+    // logs left out why a query failed"). So reading it off an error fails anywhere but reasonFor,
+    // and so does logging the error itself. Tests read messages to check them.
+    files: ['**/*.{ts,tsx,mts,mjs}'],
+    ignores: ['src/db/reason.ts', '**/*.test.{ts,tsx}', '**/*.stories.tsx', 'e2e/**', 'test/**'],
+    plugins: { lupa },
+    rules: {
+      'lupa/log-reasons': [
+        'error',
+        {
+          selector:
+            'MemberExpression[object.name=/^(e|err|error|cause)$/][property.name=/^(message|stack)$/]',
+          message: LOG_REASONS_MESSAGE,
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='console'] > Identifier[name=/^(e|err|error|cause)$/]",
+          message: LOG_REASONS_MESSAGE,
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='console'] CallExpression[callee.name='String'] > Identifier[name=/^(e|err|error|cause)$/]",
+          message: LOG_REASONS_MESSAGE,
+        },
+      ],
+    },
   },
   {
     // Config files and scripts written in plain JavaScript aren't type-checked.
