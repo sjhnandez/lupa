@@ -59,7 +59,13 @@ deployment, and a free tier next to the functions in iad1.
 - **What happens at the limit** (seen on 2026-12-16, with nine preview branches and main): the
   deployment fails in the Neon step, before the build, with "Resource provisioning failed". It
   never got main's variables, so the check above is a second line of defence. Deleting the
-  preview deployments of merged branches frees their Neon branches.
+  preview deployments of merged branches frees their Neon branches. It happened again on
+  2026-12-17, after ten pull requests in a day.
+- **Previews go when their pull request closes** (`.github/workflows/preview-cleanup.yml`, which
+  runs `scripts/preview-cleanup.ts`): merged or not, the branch's preview deployments are removed,
+  never a production one and never main's. It needs a Vercel token in the
+  `VERCEL_PREVIEW_CLEANUP_TOKEN` secret and the `VERCEL_PROJECT_ID` and `VERCEL_TEAM_ID`
+  variables; without them it skips with a notice, and old previews are deleted by hand.
 - **The query runner** (`src/db/run-query.ts`, M1.6) opens a read-only transaction with
   `SET LOCAL ROLE lupa_reader` and `SET LOCAL statement_timeout = '2s'`, then sends the compiled
   query over the extended protocol (`queryMode: 'extended'`), which rejects a second statement.
@@ -98,8 +104,8 @@ deployment, and a free tier next to the functions in iad1.
   statement per query (above).
 - Preview deployments get isolated data. Branches are deleted with their last deployment, not
   with the pull request, so the 10-branch limit can run out; when it does, preview builds fail
-  with a message that says so instead of touching production. Deleting old preview deployments
-  frees branches.
+  with a message that says so instead of touching production. The cleanup workflow removes a
+  pull request's previews when it closes, which frees its branch.
 - The Neon cold start after 5 idle minutes adds up to about a second to the first query.
 
 ## Alternatives considered
