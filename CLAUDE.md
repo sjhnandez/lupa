@@ -34,6 +34,7 @@ Also:
 - TypeScript stays strict. Any `any` needs a comment saying why. Lint makes every `switch` over a
   union name each member, and bans casts in `src/core`, `src/server`, `src/data` and `src/db`
   outside tests: parse rows with `src/core/rows.ts`, narrow with a type guard, or use `must`.
+  Components read arrows, Home, End and Space only through `keyAction` (`src/components/keys.ts`).
 - No new dependency without an ADR (`/adr`), with its exact version (`saveExact` is on).
 - Every UI change passes axe and the keyboard checks (Storybook tests and the e2e suite).
 - The interpretation rules (docs/interpretation-rules.md) change only together with the eval

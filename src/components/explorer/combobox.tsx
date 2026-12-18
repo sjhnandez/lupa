@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
-import { hasModifier } from '../has-modifier';
+import { keyAction } from '../keys';
 
 export type Option = {
   id: string;
@@ -24,12 +24,12 @@ export function useActiveOption(ids: readonly string[], start: string | null) {
   const at = active === null ? -1 : ids.indexOf(active);
   const index = at === -1 ? null : at;
   const onKeyDown = (event: KeyboardEvent, choose: (id: string) => void, withEnds: boolean) => {
-    const to = {
+    const to = keyAction(event, {
       ArrowDown: index === null ? 0 : (index + 1) % ids.length,
       ArrowUp: index === null ? ids.length - 1 : (index - 1 + ids.length) % ids.length,
       ...(withEnds ? { Home: 0, End: ids.length - 1 } : {}),
-    }[event.key];
-    if (to !== undefined && ids.length > 0 && !hasModifier(event)) {
+    });
+    if (to !== undefined && ids.length > 0) {
       event.preventDefault();
       setActive(ids[to] ?? null);
     } else if (event.key === 'Enter' && index !== null && active !== null) {
