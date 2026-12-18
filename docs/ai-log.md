@@ -261,9 +261,11 @@ reads the log for mistakes that happened twice and turns each into a check.
 - **Fix:** `reasonFor` (now `src/db/reason.ts`), tested with Drizzle's own error class.
 - **Lesson:** build the errors in a test the way the library does, or the test checks an error that
   can't happen.
-- **Enforced by:** lint `lupa/log-reasons`, which names `reasonFor` and fails on reading an error's
-  `message` or `stack` anywhere else outside tests, and on logging the error itself. `reasonFor` moved
-  to `src/db`, so the pool's own logs, the last two that printed `error.message`, use it too.
+- **Enforced by:** lint `lupa/log-reasons` (`lint/log-reasons.mjs`, tested in
+  `test/log-reasons.test.ts`), which names `reasonFor`. It goes by type, not by name: outside
+  `reasonFor` and tests, it fails on reading `message` or `stack` off any Error, on an Error in a
+  template or `String()`, and on handing `console` an Error or a value of unknown type. `reasonFor`
+  moved to `src/db`, so the pool's own logs, the last two that printed `error.message`, use it too.
 
 ### 2026-12-16 · M1.7 · Right numbers under wrong names
 

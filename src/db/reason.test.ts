@@ -26,6 +26,11 @@ describe('reasonFor', () => {
       'refused ::1; refused 127.0.0.1',
     ],
     [
+      'the message of an AggregateError that has one',
+      new AggregateError([new Error('refused ::1')], 'every address refused'),
+      'every address refused',
+    ],
+    [
       "our own message over the driver's, when ours says more",
       new QueryTimeoutError({ cause: new Error('canceling statement') }),
       'The query took longer than 2s.',

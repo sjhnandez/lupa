@@ -121,6 +121,7 @@ messages/              en.json, es.json (scripts/i18n-check.ts keeps them in ste
 e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
 test/                  shared test helpers, setup files and repository-level tests
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
+lint/                  our own ESLint rules (log-reasons), each with a test in test/
 docs/                  plan, architecture, interpretation rules, data, ADRs, AI log; test/docs.test.ts
                        checks their examples and links against the code
 .claude/               settings (permissions, hooks), agents, commands
