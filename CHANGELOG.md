@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/sjhnandez/lupa/compare/v0.16.0...v0.16.1) (2026-12-18)
+
+
+### Documentation
+
+* **ai-log:** the mistakes caught while adapting gstack and pstack ([#119](https://github.com/sjhnandez/lupa/issues/119)) ([e2a42d4](https://github.com/sjhnandez/lupa/commit/e2a42d4a51123a641dfe2f880a0129907a4a908b)), closes [#114](https://github.com/sjhnandez/lupa/issues/114)
+
 ## [0.16.0](https://github.com/sjhnandez/lupa/compare/v0.15.0...v0.16.0) (2026-12-17)
 
 
