@@ -9,7 +9,7 @@ import { DEFAULT_GROUPS } from '@/core/query';
 import { METRICS } from '@/core/spec-values';
 import type { QuerySpec, View } from '@/core/spec';
 
-import { hasModifier } from '../has-modifier';
+import { keyAction } from '../keys';
 
 import { SelectField } from './field';
 
@@ -44,13 +44,13 @@ export function ViewBar({
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const all = [...(tabs.current?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])];
     const at = all.indexOf(event.currentTarget);
-    const to = {
+    const to = keyAction(event, {
       ArrowRight: (at + 1) % all.length,
       ArrowLeft: (at - 1 + all.length) % all.length,
       Home: 0,
       End: all.length - 1,
-    }[event.key];
-    if (to === undefined || hasModifier(event)) return;
+    });
+    if (to === undefined) return;
     event.preventDefault();
     all[to]?.focus();
   };
