@@ -79,7 +79,7 @@ ADR 0001.
 | `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |
 | `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`   |
 | `pnpm examples:record`                                          | Asks the fake the 48 examples, as a dry run. `--real` records `src/ai/`: the maintainer's      |
-| `pnpm bench:query`                                              | Times `/api/query` per view kind against `pnpm start`; fails over 300 ms at p95                |
+| `pnpm bench:query`                                              | Times `/api/query` per view kind on `pnpm start`; fails over 300 ms at p95; see `/measure`     |
 
 Later milestones add `pnpm eval`.
 
