@@ -41,3 +41,31 @@ export function previewsOf(deployments: readonly Deployment[], branch: string): 
     .filter((each) => each.branch === branch && each.target !== 'production')
     .map((each) => each.uid);
 }
+
+/** What one DELETE came to: removed, already gone (404), or failed with its status. */
+export type Removal = 'removed' | 'gone' | { failed: string };
+
+/**
+ * Removes every id, one after another, and gives the ones that failed. A failure doesn't stop
+ * the rest: each preview left behind keeps the branch's Neon branch alive.
+ */
+export async function removeAll(
+  ids: readonly string[],
+  remove: (id: string) => Promise<Removal>,
+): Promise<{ removed: number; gone: number; failed: string[] }> {
+  let removed = 0;
+  let gone = 0;
+  const failed: string[] = [];
+  for (const id of ids) {
+    let result: Removal;
+    try {
+      result = await remove(id);
+    } catch (error) {
+      result = { failed: error instanceof Error ? error.name : 'an unknown error' };
+    }
+    if (result === 'removed') removed++;
+    else if (result === 'gone') gone++;
+    else failed.push(`${id} (${result.failed})`);
+  }
+  return { removed, gone, failed };
+}

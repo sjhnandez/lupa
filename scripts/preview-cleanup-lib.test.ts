@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { parsePage, previewsOf, type Deployment } from './preview-cleanup-lib.ts';
+import {
+  parsePage,
+  previewsOf,
+  removeAll,
+  type Deployment,
+  type Removal,
+} from './preview-cleanup-lib.ts';
 
 const deployment = (uid: string, branch: string | undefined, target: string | null = null) => ({
   uid,
@@ -66,5 +72,27 @@ describe('parsePage', () => {
   it('refuses an answer that is not a list of deployments with ids', () => {
     expect(() => parsePage({ error: { code: 'forbidden' } })).toThrow('without a list');
     expect(() => parsePage({ deployments: [{ target: 'preview' }] })).toThrow('without an id');
+  });
+});
+
+describe('removeAll', () => {
+  it('tries every id after one fails, and counts one already gone as done', async () => {
+    const outcomes: Record<string, Removal> = { a: { failed: '429' }, b: 'gone', c: 'removed' };
+    const tried: string[] = [];
+    const result = await removeAll(['a', 'b', 'c'], (id) => {
+      tried.push(id);
+      return Promise.resolve(outcomes[id] ?? 'removed');
+    });
+    expect(tried).toEqual(['a', 'b', 'c']);
+    expect(result).toEqual({ removed: 1, gone: 1, failed: ['a (429)'] });
+  });
+
+  it('goes on after a request that throws, such as a timeout', async () => {
+    const result = await removeAll(['a', 'b'], (id) =>
+      id === 'a'
+        ? Promise.reject(new DOMException('slow', 'TimeoutError'))
+        : Promise.resolve('removed'),
+    );
+    expect(result).toEqual({ removed: 1, gone: 0, failed: ['a (TimeoutError)'] });
   });
 });

@@ -3,7 +3,13 @@
  * Run by .github/workflows/preview-cleanup.yml with the branch in BRANCH, and VERCEL_TOKEN,
  * VERCEL_PROJECT_ID and VERCEL_TEAM_ID. Without the token it says so and changes nothing.
  */
-import { parsePage, previewsOf, type Deployment } from './preview-cleanup-lib.ts';
+import {
+  parsePage,
+  previewsOf,
+  removeAll,
+  type Deployment,
+  type Removal,
+} from './preview-cleanup-lib.ts';
 
 const API = 'https://api.vercel.com';
 const { VERCEL_TOKEN: token, VERCEL_PROJECT_ID: project, VERCEL_TEAM_ID: team } = process.env;
@@ -45,9 +51,33 @@ for (let until: number | null = null, pages = 0; pages < 20; pages++) {
 }
 
 const ids = previewsOf(deployments, branch);
-for (const id of ids) {
-  await vercel(`/v13/deployments/${encodeURIComponent(id)}?teamId=${encodeURIComponent(team)}`, {
-    method: 'DELETE',
-  });
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** One DELETE; a 404 means it's gone already, and a 429 is tried once more after a pause. */
+async function remove(id: string, retried = false): Promise<Removal> {
+  const response = await fetch(
+    `${API}/v13/deployments/${encodeURIComponent(id)}?teamId=${encodeURIComponent(team ?? '')}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token ?? ''}` },
+      signal: AbortSignal.timeout(15_000),
+    },
+  );
+  if (response.ok) return 'removed';
+  if (response.status === 404) return 'gone';
+  if (response.status === 429 && !retried) {
+    const after = Number(response.headers.get('retry-after'));
+    await wait(Math.min(Number.isFinite(after) && after > 0 ? after * 1000 : 5000, 30_000));
+    return remove(id, true);
+  }
+  return { failed: String(response.status) };
 }
-console.log(`✓ Removed ${String(ids.length)} preview deployments of ${branch}.`);
+
+const { removed, gone, failed } = await removeAll(ids, remove);
+console.log(
+  `Removed ${String(removed)} preview deployments of ${branch}; ${String(gone)} were gone already.`,
+);
+if (failed.length > 0) {
+  console.error(`✗ Not removed, so the Neon branch stays: ${failed.join(', ')}.`);
+  process.exit(1);
+}

@@ -63,9 +63,12 @@ deployment, and a free tier next to the functions in iad1.
   2026-12-17, after ten pull requests in a day.
 - **Previews go when their pull request closes** (`.github/workflows/preview-cleanup.yml`, which
   runs `scripts/preview-cleanup.ts`): merged or not, the branch's preview deployments are removed,
-  never a production one and never main's. It needs a Vercel token in the
-  `VERCEL_PREVIEW_CLEANUP_TOKEN` secret and the `VERCEL_PROJECT_ID` and `VERCEL_TEAM_ID`
-  variables; without them it skips with a notice, and old previews are deleted by hand.
+  never a production one and never main's. It runs on `pull_request_target`, so the workflow and
+  script that hold the token are main's, never the closed branch's, and a delete that fails
+  doesn't stop the others. It needs a Vercel token in the `VERCEL_PREVIEW_CLEANUP_TOKEN` secret,
+  stored as an Actions secret and as a Dependabot secret since a run Dependabot starts may get only
+  the latter, and the `VERCEL_PROJECT_ID` and `VERCEL_TEAM_ID` variables. Without them it skips
+  with a notice, and old previews are deleted by hand.
 - **The query runner** (`src/db/run-query.ts`, M1.6) opens a read-only transaction with
   `SET LOCAL ROLE lupa_reader` and `SET LOCAL statement_timeout = '2s'`, then sends the compiled
   query over the extended protocol (`queryMode: 'extended'`), which rejects a second statement.
