@@ -134,4 +134,5 @@ checks the Spanish, and merges. Every review, `/code-review` and the agents alik
 every consumer, AI output, dates, and what not to flag.
 
 Review helpers: the `a11y-reviewer`, `security-reviewer` and `test-reviewer` agents, and the
-`/check`, `/adr`, `/ai-log` and `/review-ai` commands.
+`/check`, `/adr`, `/ai-log`, `/review-ai` and `/blast-radius` commands (`/blast-radius`: what a
+change breaks outside its diff, with the one fact it's safe because of proven by running code).
