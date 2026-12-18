@@ -136,6 +136,11 @@ reads the log for mistakes that happened twice and turns each into a check.
 - **Fix:** no pixel may differ. The first attempt still allowed each pixel's colour to shift, which
   `/code-review` caught.
 - **Lesson:** try a gate on a change it must stop. A tolerance chosen by feel is a guess.
+- **Enforced by:** `test/visual-tolerance.test.ts`, which reads the visual config: `maxDiffPixels`
+  and `threshold` are set to 0, since Playwright's default threshold is 0.2; no project loosens them or
+  skips its screenshots; and the config never skips or rewrites the baselines. It parses every
+  Playwright file, and a screenshot whose options allow a difference, or can't be read where they are
+  written, fails. It fails on both configs that let a change through.
 
 ### 2026-12-16 · M2.3, found in M2.7 · The same bug, fixed in one place only
 
