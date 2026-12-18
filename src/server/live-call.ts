@@ -12,7 +12,7 @@ import { failed, rateLimited, type AiFailure } from './ai-failure';
 import { logTurnedAway } from './ai-log';
 import type { Registered } from './ai-registry';
 import { checkRateLimit, clientIp, hashIp, ipHashSecret } from './rate-limit';
-import { reasonFor } from './reason';
+import { reasonFor } from '@/db/reason';
 import type { passesBotCheck } from './turnstile';
 
 /**

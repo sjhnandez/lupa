@@ -4,6 +4,12 @@ import nextTs from 'eslint-config-next/typescript';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import tseslint from 'typescript-eslint';
 
+import { logReasons } from './lint/log-reasons.mjs';
+
+// Our own rules (lint/): each message names what to use instead. /correct adds rules here for
+// mistakes the AI log shows twice.
+const lupa = { rules: { 'log-reasons': logReasons } };
+
 // Plan 10.1: typescript-eslint strict (type-aware), jsx-a11y strict and react-hooks.
 // eslint-config-next registers the react, react-hooks, jsx-a11y, import and @next/next plugins
 // and already turns on every react-hooks rule, including the React Compiler ones.
@@ -56,6 +62,21 @@ export default defineConfig([
   {
     files: ['**/*.{jsx,tsx}'],
     rules: jsxA11y.flatConfigs.strict.rules,
+  },
+  {
+    // An error's own text is no reason (lint/log-reasons.mjs). Type-aware, so it reads TypeScript
+    // only; tests read messages to check them, and the maintainer's module is theirs to decide.
+    files: ['**/*.{ts,tsx,mts}'],
+    ignores: [
+      'src/db/reason.ts',
+      '**/*.test.{ts,tsx}',
+      '**/*.stories.tsx',
+      'e2e/**',
+      'test/**',
+      'src/ai/**',
+    ],
+    plugins: { lupa },
+    rules: { 'lupa/log-reasons': 'error' },
   },
   {
     // Config files and scripts written in plain JavaScript aren't type-checked.

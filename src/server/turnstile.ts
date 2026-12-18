@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { reasonFor } from './reason';
+import { reasonFor } from '@/db/reason';
 
 type Env = Record<string, string | undefined>;
 

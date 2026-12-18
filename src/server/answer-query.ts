@@ -12,7 +12,7 @@ import { ensureDaysThrottled, localDate, type Clock } from '@/data/materialize';
 import type { PooledDb } from '@/db/client';
 import { runQuery } from '@/db/run-query';
 
-import { reasonFor } from './reason';
+import { reasonFor } from '@/db/reason';
 import { within } from './within';
 
 export type QueryAnswer = {
