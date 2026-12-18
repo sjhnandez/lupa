@@ -13,6 +13,17 @@ export type Commit = {
   files: string[];
 };
 
+/**
+ * What to pass `git log` for `--since`: a date from its first second (git reads a bare date as
+ * that day at the current time of day, which would leave out the morning), a ref up to HEAD, or
+ * the last 7 days.
+ */
+export function logRange(since: string | undefined): string[] {
+  if (since === undefined) return ['--since=7 days ago', 'HEAD'];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(since)) return [`--since=${since} 00:00:00`, 'HEAD'];
+  return [`${since}..HEAD`];
+}
+
 /** `git log` with this format and `--name-only` gives what `parseLog` reads. */
 export const LOG_FORMAT = '%x1e%H%x1f%cI%x1f%an%x1f%s';
 

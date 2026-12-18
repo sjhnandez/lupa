@@ -8,7 +8,7 @@
  */
 import { execFileSync } from 'node:child_process';
 
-import { LOG_FORMAT, parseLog, report } from './retro-lib.ts';
+import { LOG_FORMAT, logRange, parseLog, report } from './retro-lib.ts';
 
 const at = process.argv.indexOf('--since');
 const since = at === -1 ? undefined : process.argv[at + 1];
@@ -17,16 +17,9 @@ if (at !== -1 && (since === undefined || since.startsWith('-'))) {
   process.exit(1);
 }
 
-const range =
-  since === undefined
-    ? ['--since=7 days ago', 'HEAD']
-    : /^\d{4}-\d{2}-\d{2}$/.test(since)
-      ? [`--since=${since}`, 'HEAD']
-      : [`${since}..HEAD`];
-
 const output = execFileSync(
   'git',
-  ['log', '--no-merges', `--format=${LOG_FORMAT}`, '--name-only', ...range],
+  ['log', '--no-merges', `--format=${LOG_FORMAT}`, '--name-only', ...logRange(since)],
   { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
 );
 

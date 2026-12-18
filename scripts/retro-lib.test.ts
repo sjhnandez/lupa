@@ -6,6 +6,7 @@ import {
   isAutomated,
   isFix,
   isTest,
+  logRange,
   parseLog,
   report,
   reverts,
@@ -19,6 +20,17 @@ const commit = (
   subject = `fix: ${hash}`,
   author = 'The maintainer',
 ): Commit => ({ hash: hash.padEnd(40, '0'), date, author, subject, files });
+
+describe('logRange', () => {
+  it('starts a date at midnight, which git would otherwise take at the current time of day', () => {
+    expect(logRange('2026-12-14')).toEqual(['--since=2026-12-14 00:00:00', 'HEAD']);
+  });
+
+  it('takes anything else as a ref, and defaults to the last 7 days', () => {
+    expect(logRange('v0.9.0')).toEqual(['v0.9.0..HEAD']);
+    expect(logRange(undefined)).toEqual(['--since=7 days ago', 'HEAD']);
+  });
+});
 
 describe('parseLog', () => {
   it('reads the format the script asks git for, files and all', () => {
