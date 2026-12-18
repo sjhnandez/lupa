@@ -7,6 +7,74 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-17 · PR #113 · A way to reproduce a bug that could have called the real AI
+
+- **What was wrong:** `/blast-radius` told the agent to reproduce a risk in the running app with
+  `pnpm build && pnpm start`. Without `AI_IMPL=fake`, `registeredAi` loads the maintainer's
+  module whenever a key is set (and `next start` loads `.env*` files), so following the command
+  could have called the Claude API (rule 2).
+- **How it was caught:** `/code-review`, which followed the command to `src/server/ai-registry.ts`.
+- **Fix:** reproducing always runs on the fake: the end-to-end suite, or `AI_IMPL=fake` with
+  `scripts/with-test-db.ts`. The command says what happens without it.
+- **Lesson:** an instruction that starts the app names the mode it runs in; the default is the
+  real module.
+- **Enforced by:** nothing: a judgement call, under CLAUDE.md rule 2. Every command in
+  `.claude/commands/` that starts the app could be checked for `AI_IMPL=fake`: a candidate for
+  `/correct`.
+
+### 2026-12-17 · PR #113 · A claim that the tests run the maintainer's module
+
+- **What was wrong:** `/blast-radius` and `/review-ai` said that `pnpm test` and
+  `pnpm test:contract` run the AI module, so a review could take a fact about it as far as "ran
+  it". In fake mode the contract runs on the fake, and the module holds only `index.ts`: neither
+  suite runs a line of it.
+- **How it was caught:** `/code-review`, which read `scripts/test-contract.ts` and listed the
+  module.
+- **Fix:** both commands say the module's code runs only in tests the maintainer writes for it,
+  and that without one a fact about it stops at reasoning.
+- **Lesson:** before writing what a suite covers, read what it includes.
+- **Enforced by:** nothing: a judgement call.
+
+### 2026-12-17 · PR #118 · A date range that started at the current time of day
+
+- **What was wrong:** `pnpm retro --since 2026-12-16` passed the date to git as it was, and git
+  reads a bare date as that day at the current time. A run in the evening left out the morning
+  of the milestone's first day, the exact use `/ai-log` now suggests.
+- **How it was caught:** `/code-review`, which ran `git log` with both forms on this repository.
+- **Fix:** a date starts at `00:00:00`; the range is built in `retro-lib.ts`.
+- **Lesson:** run a date-handling tool against real data at an awkward hour before trusting its
+  edges.
+- **Enforced by:** `logRange` in `scripts/retro-lib.test.ts`.
+
+### 2026-12-17 · PR #112 · Mutants that survive because Stryker doesn't run the tests
+
+- **What was wrong:** the test reviewer's sweep counted surviving mutants in any file as a lead.
+  Stryker runs only the Node unit tests (`vitest.stryker.config.ts`), so a file covered by
+  component, integration or end-to-end tests, such as `src/core/compile.ts` with its
+  `compile.int.test.ts`, shows survivors those tests catch. The sweep could have called the only
+  tests of that code low value.
+- **How it was caught:** `/code-review`, which read the Stryker config.
+- **Fix:** the lead is used only in `src/core/` and `src/server/`, after checking the other
+  suites for each survivor.
+- **Lesson:** before using a tool's output as evidence, check what it ran.
+- **Enforced by:** nothing: a judgement call.
+
+### 2026-12-17 · PR #109 · A review rule that the plan's own guard order breaks
+
+- **What was wrong:** the new review checklist called any cache hit that skips Turnstile, the
+  limits or the budget a trust-boundary bug. Plan 7.8 puts recorded examples and the cache before
+  them on purpose, so every review following the checklist would have flagged the designed
+  pipeline in `ask.ts` and `explain.ts`.
+- **How it was caught:** `/code-review`, which read plan 7.8.
+- **Fix:** a skip is a finding only when plan 7.8 doesn't allow it.
+- **Lesson:** three of these five came from text adapted from gstack and pstack and not checked
+  against this repository (this one, the Stryker lead in #112, and what the suites run in #113),
+  and a fourth, `pnpm retro`'s 48-hour follow-ups, was caught by running it before review. A rule
+  taken from another project is checked against the plan and the config it will meet before it
+  ships.
+- **Enforced by:** nothing: a judgement call. A class for `/correct`, which may find a check for
+  part of it.
+
 ### 2026-12-17 · M3.3 · A time limit that started again with every word
 
 - **What was wrong:** `/api/explain` gave the AI module two seconds to stop once its signal fired, but counted
