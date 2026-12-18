@@ -1,0 +1,44 @@
+# A Neon preview branch goes only with its branch's last preview deployment, and Neon Free stops at
+# 10 branches, counting main; past that every preview fails with "Resource provisioning failed"
+# (ADR 0004). So when a pull request closes, merged or not, its branch's previews are removed.
+name: Preview cleanup
+
+# pull_request_target, not pull_request: it runs this workflow and script as they are on main, never
+# as the closed branch has them, since they hold a token for the team's Vercel projects. Nothing
+# from the pull request is checked out or run; its branch name only goes in through BRANCH.
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: preview-cleanup-${{ github.event.pull_request.number }}
+
+jobs:
+  remove-previews:
+    # Under pull_request_target a fork's pull request would run with the secrets, and its previews
+    # aren't ours to remove: only branches of this repository.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # main, by name: a pull request closed with conflicts has no merge commit to check out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install: 'false'
+      # The token is the maintainer's, scoped to the team that owns the project, and stored under the
+      # same name as an Actions secret and a Dependabot secret: when Dependabot closes its own pull
+      # request, a run may get only Dependabot secrets. Without it the script skips with a notice.
+      - run: node scripts/preview-cleanup.ts
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_PREVIEW_CLEANUP_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
