@@ -12,6 +12,8 @@ import tseslint from 'typescript-eslint';
 const restrictedSyntax = builtinRules.get('no-restricted-syntax');
 const lupa = { rules: { 'plain-keys': restrictedSyntax } };
 
+// What a keyboard event is called where it is handled: e, ev, evt, event, or a name ending in Event.
+const KEY_EVENT = '/^(e|ev|evt|event|[a-zA-Z]*Event)$/';
 // The keys that keyAction (src/components/keys.ts) owns, as event.key and as event.code.
 const PLAIN_KEY = '/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown| |Space|Spacebar)$/';
 const PLAIN_KEYS_MESSAGE =
@@ -75,15 +77,17 @@ export default defineConfig([
   {
     // A key that moves, read without keyAction, takes Alt and the left arrow from the browser. It
     // happened in the charts, the view tabs and both lists of options (AI log, 2026-12-16, "The same
-    // bug, fixed in one place only"). Tests and stories press keys; they don't handle them.
-    files: ['src/**/*.{ts,tsx}'],
+    // bug, fixed in one place only"). Tests and stories press keys; they don't handle them. Only the
+    // pages and components handle keys, and a lookup counts only when its key comes off an event, so
+    // `labels[row.key]` elsewhere is no concern of this rule.
+    files: ['src/{app,components}/**/*.{ts,tsx}'],
     ignores: ['src/components/keys.ts', '**/*.test.{ts,tsx}', '**/*.stories.tsx'],
     plugins: { lupa },
     rules: {
       'lupa/plain-keys': [
         'error',
         {
-          selector: 'MemberExpression[computed=true][property.property.name=/^(key|code)$/]',
+          selector: `MemberExpression[computed=true][property.object.name=${KEY_EVENT}][property.property.name=/^(key|code)$/]`,
           message: PLAIN_KEYS_MESSAGE,
         },
         {

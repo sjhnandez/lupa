@@ -149,7 +149,7 @@ reads the log for mistakes that happened twice and turns each into a check.
 - **Lesson:** a finding is about a pattern, not a line. Search for its siblings before closing it.
 - **Enforced by:** `keyAction` (`src/components/keys.ts`), the one way to read the keys that move, which
   leaves them to the browser with a modifier; lint `lupa/plain-keys` fails on comparing `event.key` with
-  them, or looking them up by it, anywhere else in `src/`.
+  them, or looking anything up by it, anywhere else in the pages and components.
 
 ### 2026-12-16 · M2.3, found in M2.5 · Every tab looked open in a contrast theme
 
