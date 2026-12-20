@@ -148,9 +148,13 @@ reads the log for mistakes that happened twice and turns each into a check.
   going back. The code review of M2.4 had found exactly this in the charts. It was fixed there, and nobody
   looked for the other places that handle arrow keys.
 - **How it was caught:** by reading the tabs' code to write a keyboard journey.
-- **Fix:** one shared check (`src/components/has-modifier.ts`) for the charts, the tabs and the lists of
-  options, which had it too, with tests.
+- **Fix:** one shared check for the charts, the tabs and the lists of options, which had it too, with
+  tests. Its code review then found Ctrl and Space still choosing a period, and Shift and Enter no longer
+  choosing an option (#92).
 - **Lesson:** a finding is about a pattern, not a line. Search for its siblings before closing it.
+- **Enforced by:** `keyAction` (`src/components/keys.ts`), the one way to read the keys that move, which
+  leaves them to the browser with a modifier; lint `lupa/plain-keys` fails on comparing `event.key` with
+  them, or looking anything up by it, anywhere else in the pages and components.
 
 ### 2026-12-16 · M2.3, found in M2.5 · Every tab looked open in a contrast theme
 
