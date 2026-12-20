@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
-import { hasModifier } from '../has-modifier';
+import { keyAction } from '../keys';
 
 /**
  * The marks of a chart as one tab stop (plan 7.12): the arrow keys, Home and End move between them, and
@@ -40,15 +40,15 @@ export function useMarks(count: number, start: number) {
   }, [shown]);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const to = {
+    const to = keyAction(event, {
       ArrowRight: current + 1,
       ArrowDown: current + 1,
       ArrowLeft: current - 1,
       ArrowUp: current - 1,
       Home: 0,
       End: count - 1,
-    }[event.key];
-    if (to === undefined || hasModifier(event)) return;
+    });
+    if (to === undefined) return;
     event.preventDefault();
     if (to < 0 || to >= count || to === current) return;
     moved.current = true;

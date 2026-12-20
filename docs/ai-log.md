@@ -136,6 +136,11 @@ reads the log for mistakes that happened twice and turns each into a check.
 - **Fix:** no pixel may differ. The first attempt still allowed each pixel's colour to shift, which
   `/code-review` caught.
 - **Lesson:** try a gate on a change it must stop. A tolerance chosen by feel is a guess.
+- **Enforced by:** `test/visual-tolerance.test.ts`, which reads the visual config: `maxDiffPixels`
+  and `threshold` are set to 0, since Playwright's default threshold is 0.2; no project loosens them or
+  skips its screenshots; and the config never skips or rewrites the baselines. It parses every
+  Playwright file, and a screenshot whose options allow a difference, or can't be read where they are
+  written, fails. It fails on both configs that let a change through.
 
 ### 2026-12-16 · M2.3, found in M2.7 · The same bug, fixed in one place only
 
@@ -143,9 +148,13 @@ reads the log for mistakes that happened twice and turns each into a check.
   going back. The code review of M2.4 had found exactly this in the charts. It was fixed there, and nobody
   looked for the other places that handle arrow keys.
 - **How it was caught:** by reading the tabs' code to write a keyboard journey.
-- **Fix:** one shared check (`src/components/has-modifier.ts`) for the charts, the tabs and the lists of
-  options, which had it too, with tests.
+- **Fix:** one shared check for the charts, the tabs and the lists of options, which had it too, with
+  tests. Its code review then found Ctrl and Space still choosing a period, and Shift and Enter no longer
+  choosing an option (#92).
 - **Lesson:** a finding is about a pattern, not a line. Search for its siblings before closing it.
+- **Enforced by:** `keyAction` (`src/components/keys.ts`), the one way to read the keys that move, which
+  leaves them to the browser with a modifier; lint `lupa/plain-keys` fails on comparing `event.key` with
+  them, or looking anything up by it, anywhere else in the pages and components.
 
 ### 2026-12-16 · M2.3, found in M2.5 · Every tab looked open in a contrast theme
 
