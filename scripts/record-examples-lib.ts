@@ -24,7 +24,7 @@ import { findMerchants } from '@/db/find-merchants';
 import { routing } from '@/i18n/routing';
 import { catalogContext } from '@/server/catalog-context';
 import { RecordingSchema, type Recording } from '@/server/examples';
-import { reasonFor } from '@/server/reason';
+import { reasonFor } from '@/db/reason';
 
 import { generated } from '../test/helpers/answers';
 

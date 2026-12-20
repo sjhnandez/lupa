@@ -2,6 +2,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 
 import * as schema from './schema.ts';
+import { reasonFor } from './reason.ts';
 import { databaseUrl } from './url.ts';
 
 export type Db = NodePgDatabase<typeof schema>;
@@ -29,11 +30,11 @@ export function createPool(connectionString: string, max: number): pg.Pool {
     connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
   });
   pool.on('error', (error) => {
-    console.error(`Idle database connection dropped from the pool: ${error.message}`);
+    console.error(`Idle database connection dropped from the pool: ${reasonFor(error)}`);
   });
   pool.on('connect', (client) => {
     client.on('error', (error) => {
-      console.error(`Database connection lost: ${error.message}`);
+      console.error(`Database connection lost: ${reasonFor(error)}`);
     });
   });
   return pool;

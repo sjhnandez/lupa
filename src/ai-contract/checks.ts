@@ -39,7 +39,9 @@ export function parseProblems(outcome: unknown, catalog: SpecCatalog): string[] 
     const checked = validateSpec(spec, catalog);
     return checked.ok
       ? []
-      : checked.errors.map((e) => `spec ${String(i + 1)}: ${e.path || 'it'}: ${e.message}`);
+      : checked.errors.map(
+          (problem) => `spec ${String(i + 1)}: ${problem.path || 'it'}: ${problem.message}`,
+        );
   });
   const repeated = new Set(specs.map(encodeSpec)).size < specs.length;
 

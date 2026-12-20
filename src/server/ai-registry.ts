@@ -3,7 +3,7 @@ import { createFakeAi } from '@/ai-contract/fake';
 import type { AiModule, CreateAi } from '@/ai-contract/types';
 
 import { aiEnabled } from './ai-config';
-import { reasonFor } from './reason';
+import { reasonFor } from '@/db/reason';
 
 type Env = Record<string, string | undefined>;
 

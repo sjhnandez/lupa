@@ -5,12 +5,15 @@ import { builtinRules } from 'eslint/use-at-your-own-risk';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import tseslint from 'typescript-eslint';
 
-// Our own rules, each a copy of no-restricted-syntax under its own name. One no-restricted-syntax
-// would do, but a file matched by two blocks gets only the last block's list, so a second block
-// would switch the first one's restrictions off without a word. Each rule's message names what to
-// use instead; /correct adds rules here for mistakes the AI log shows twice.
+import { logReasons } from './lint/log-reasons.mjs';
+
+// Our own rules: each message names what to use instead. /correct adds rules here for mistakes the
+// AI log shows twice. log-reasons is written in lint/. plain-keys is a copy of no-restricted-syntax
+// under its own name: one no-restricted-syntax would do, but a file matched by two blocks gets only
+// the last block's list, so a second block would switch the first one's restrictions off without a
+// word.
 const restrictedSyntax = builtinRules.get('no-restricted-syntax');
-const lupa = { rules: { 'plain-keys': restrictedSyntax } };
+const lupa = { rules: { 'plain-keys': restrictedSyntax, 'log-reasons': logReasons } };
 
 // What a keyboard event is called where it is handled: e, ev, evt, event, or a name ending in Event.
 const KEY_EVENT = '/^(e|ev|evt|event|[a-zA-Z]*Event)$/';
@@ -73,6 +76,21 @@ export default defineConfig([
   {
     files: ['**/*.{jsx,tsx}'],
     rules: jsxA11y.flatConfigs.strict.rules,
+  },
+  {
+    // An error's own text is no reason (lint/log-reasons.mjs). Type-aware, so it reads TypeScript
+    // only; tests read messages to check them, and the maintainer's module is theirs to decide.
+    files: ['**/*.{ts,tsx,mts}'],
+    ignores: [
+      'src/db/reason.ts',
+      '**/*.test.{ts,tsx}',
+      '**/*.stories.tsx',
+      'e2e/**',
+      'test/**',
+      'src/ai/**',
+    ],
+    plugins: { lupa },
+    rules: { 'lupa/log-reasons': 'error' },
   },
   {
     // A key that moves, read without keyAction, takes Alt and the left arrow from the browser. It

@@ -4,7 +4,7 @@ import { closeBudgetDays } from '@/db/ai-budget';
 import { sharedDb } from '@/db/client';
 import { applyRetention } from '@/db/retention';
 import { isCronAuthorized } from '@/server/cron-auth';
-import { reasonFor } from '@/server/reason';
+import { reasonFor } from '@/db/reason';
 
 /**
  * GET /api/cron/daily (plan 7.7): Vercel Cron calls it once a day, at 06:00 UTC (after local
