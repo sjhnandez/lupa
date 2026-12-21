@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { draw32, hashString, Stream } from './random';
@@ -12,8 +12,8 @@ describe('hashString', () => {
 });
 
 describe('Stream', () => {
-  it('is counter-based: the k-th value is built from draws 2k and 2k+1 of the seed alone', () => {
-    fc.assert(
+  it('is counter-based: the k-th value is built from draws 2k and 2k+1 of the seed alone', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), fc.nat(200), (seed, k) => {
         const stream = new Stream(seed);
         for (let i = 0; i < k; i += 1) stream.next();

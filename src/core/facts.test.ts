@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOGS, CATEGORIES } from '@/data/catalog';
@@ -417,31 +417,35 @@ describe('the facts and the numbers check agree', () => {
       fc.tuple(fc.constant(id), specs(id), fc.constantFrom('en' as const, 'es' as const)),
     );
 
-  it('every string the model is given verifies, in either language and currency', SLOW, () => {
-    fc.assert(
-      fc.property(anyAnswer, ([id, spec, locale]) => {
-        const { facts: f } = answer(id, TODAY, locale, spec, generated(id, TODAY));
-        const said = [
-          ...f.numbers.flatMap((n) => [n.formatted, n.rounded]),
-          ...f.periods.flatMap((p) => [p.phrase, p.label]),
-          ...f.phrases,
-          ...f.notes,
-          f.question,
-        ];
-        for (const text of said) {
-          expect(checkNumbers(`Hm: ${text}.`, f), `${locale} ${id}: ${text}`).toMatchObject({
-            ok: true,
-          });
-        }
-        expect(checkNumbers(said.join('; '), f).unknown).toEqual([]);
-      }),
-      { numRuns: propertyRuns(150) },
-    );
-  });
+  it(
+    'every string the model is given verifies, in either language and currency',
+    SLOW,
+    async () => {
+      await fc.assert(
+        fc.property(anyAnswer, ([id, spec, locale]) => {
+          const { facts: f } = answer(id, TODAY, locale, spec, generated(id, TODAY));
+          const said = [
+            ...f.numbers.flatMap((n) => [n.formatted, n.rounded]),
+            ...f.periods.flatMap((p) => [p.phrase, p.label]),
+            ...f.phrases,
+            ...f.notes,
+            f.question,
+          ];
+          for (const text of said) {
+            expect(checkNumbers(`Hm: ${text}.`, f), `${locale} ${id}: ${text}`).toMatchObject({
+              ok: true,
+            });
+          }
+          expect(checkNumbers(said.join('; '), f).unknown).toEqual([]);
+        }),
+        { numRuns: propertyRuns(150) },
+      );
+    },
+  );
 
-  it('a number with one digit changed does not', SLOW, () => {
+  it('a number with one digit changed does not', SLOW, async () => {
     let changed = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(
         anyAnswer,
         fc.nat(),

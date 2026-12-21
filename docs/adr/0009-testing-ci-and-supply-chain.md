@@ -31,6 +31,11 @@ catch what review misses, and a reviewer of the repository has to be able to see
 
 - **fast-check 4.11.0** (dev dependency, exact). The generator's invariants (plan 6.4) run as
   properties over random dates, and M1.6's 500-spec property test will use it too.
+- **fast-check 5.0.1 since 2026-12-21.** `fc.assert` and `fc.sample` return a promise in 5, even
+  for a synchronous property, so every call is awaited inside an async test. Without the `await` the
+  test passes and a false property shows up only as an unhandled rejection, tied to no test; lint's
+  `no-floating-promises` fails on the missing `await`. The import is `import * as fc`, `fc.property` takes sync and async predicates alike, and
+  `fc.check` is gone: a plugin's `onAllRunsComplete` receives the run's details instead.
 
 ### As built (M2.8): the explorer's look and speed
 
