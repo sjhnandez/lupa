@@ -20,7 +20,7 @@ jobs:
       # LUPA_PROGRAMMATIC_TOKEN is a fine-grained token scoped to this repository (ADR 0015). Release
       # pull requests opened with it run CI like any other, so their required checks can pass.
       # Without it, the workflow token still opens them, but GitHub holds their CI for approval.
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.LUPA_PROGRAMMATIC_TOKEN || github.token }}
           config-file: release-please-config.json
