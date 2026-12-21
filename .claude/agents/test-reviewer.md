@@ -32,7 +32,7 @@ For every changed test, ask: **if the code under test were wrong, would this tes
 - Elements reached by pressing Tab or an arrow key a counted number of times: the count encodes
   today's order. Reach them by role, label or test id, unless the count is what's tested.
 - A gate loosened to make a test pass (a skip, a longer timeout, a retry, a deleted assertion, a
-  regenerated baseline) with no cause found: report it as a question for the maintainer.
+  regenerated baseline) with no cause found: report it as a finding that needs its cause.
 - Eval graders and mutant fakes: each mutant must be caught by a grader that checks results, not
   by an incidental difference.
 
@@ -47,8 +47,8 @@ would catch it. Say plainly when the tests are sound.
 
 When asked for a sweep (of the whole suite, a directory, or the tests changed since a ref),
 review the tests that already exist, not a diff. Find the ones that cost more than they protect,
-prove it, and report. Retiring a test is the maintainer's call, in batches they approve; you
-never delete or edit one. Leave `src/ai/` out: its tests are the maintainer's.
+prove it, and report. Retiring a test is the session's call, one batch per pull request with
+the evidence in its description; you never delete or edit one. Leave `src/ai/` out: its tests are the maintainer's.
 
 1. **Shortlist mechanically** before reading anything closely. Leads, not verdicts:
    - test files with no `expect`, `assert` or `toThrow`;
@@ -85,7 +85,7 @@ A regression test you suggest must fail on the old code, for the right reason, b
 on the fix; say what you ran to show it.
 
 **Reply:** at most ten candidates, best evidence first, each with its verdict and evidence,
-grouped into batches the maintainer can approve one at a time, then the leads you checked and
+grouped into batches that can each be retired in one pull request, then the leads you checked and
 kept, and why. No candidates is a valid result.
 
 The sweep is adapted from the `test-audit` skill in gstack (https://github.com/garrytan/gstack,

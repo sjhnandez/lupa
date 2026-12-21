@@ -18,7 +18,8 @@ threshold, a timeout, a lint rule, a type check, a CI job, an axe rule, a visual
   coverage at 90% of lines, mutation at 70%, 300 ms at p95 or the Lighthouse scores.
 - For each, ask: does this silence the failure the gate was added for, or does a measurement or
   decision in this diff justify it? A commit message saying so isn't the measurement.
-- A gate finding is a question for the maintainer, never a silent fix in either direction.
+- A gate finding is never a silent fix in either direction: the pull request description names the
+  gate, the measurement or cause that justifies the change, and what was decided.
 - A change and the baselines it regenerates are one finding, not one per file.
 - A fix for a flaky test that touches only the test (a longer wait, a retry, a looser assertion)
   needs the cause. Waiting longer for the wrong signal hides the bug.

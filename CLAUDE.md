@@ -21,13 +21,17 @@ on (plan 0.1).
    or `ant auth login`, and never export `ANTHROPIC_API_KEY` in a shell.
 4. Every change ships with its tests and its docs in the same pull request.
 5. One task per pull request, Conventional Commits, branches named `m<milestone>/<task>`.
-   Never merge: the maintainer merges.
+   Squash-merge your own pull request once every CI job is green and the `/code-review` findings
+   that hold up are fixed. GitHub requires the branch to be up to date with main first: merge
+   `origin/main` into it (`gh pr update-branch`) and wait for green again. Pull requests that touch
+   `src/ai/` are the maintainer's to merge; a hook blocks those, `--admin` and API merges.
 6. Before calling anything done, run `pnpm check`, which runs every local gate.
 7. Write every user-facing string in English and Spanish at the same time (`messages/`).
 8. Before any chart code, invoke the dataviz skill and follow it; run its palette validator.
 9. Before writing docs about the Claude API (docs/ai-contract.md), invoke the claude-api skill.
-10. Ask for sign-off only at the points in plan 0.4. The M0 repository sign-off was given on
-    2026-12-13; the one left is M6 (the maintainer applying the DNS and Turnstile Terraform change).
+10. No sign-offs (ADR 0016). Everything outside `src/ai/` is yours to carry through: merges, release
+    pull requests, Dependabot updates, gate decisions, deployments. What stays with the maintainer is
+    what needs their accounts, secrets or hands (plan 0.3); ask for it only when a task is blocked on it.
 
 Also:
 
@@ -133,8 +137,7 @@ docs/                  plan, architecture, interpretation rules, data, ADRs, AI 
 Each task has an issue with acceptance criteria. Plan first, then work in a git worktree on a
 `m<milestone>/<task>` branch; independent tasks can run in parallel worktrees. Ship tests and
 docs with the code, run `pnpm check`, open the PR with the template, run `/code-review` and post
-its findings to the PR, and fix the ones that hold up. The maintainer reviews,
-checks the Spanish, and merges. Every review, `/code-review` and the agents alike, also applies
+its findings to the PR, fix the ones that hold up, and squash-merge it once CI is green. Every review, `/code-review` and the agents alike, also applies
 `.claude/review-checklist.md`: gate integrity, siblings, guards and caches, values that must reach
 every consumer, AI output, dates, and what not to flag.
 
