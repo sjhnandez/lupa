@@ -11,8 +11,8 @@ the AI module in `src/ai/`, which the maintainer writes by hand (section 8).
 - **The build session** generates everything else: code, data, tests, CI/CD, infrastructure
   configuration, documentation, and the GitHub issues and pull requests. It reads the AI module and
   reviews it, but never writes it.
-- **The maintainer** writes `src/ai/`, does the steps only a person can do (0.3), and reviews and merges
-  every pull request.
+- **The maintainer** writes `src/ai/` and does the steps only a person can do (0.3). Since 2026-12-21
+  the session merges its own pull requests (ADR 0016).
 - **When something here proves wrong** (a library can't do what a section says, a service limit
   changed), the session picks the closest option that keeps the section's intent, records it in an
   ADR, and carries on. It doesn't stop to ask.
@@ -27,13 +27,14 @@ These are repeated in CLAUDE.md during M0.
 2. Never call the Claude API. Run the app, tests and evals with `AI_IMPL=fake`.
 3. Never read, print or copy `.env*` files or any secret value.
 4. Every change ships with its tests and its docs in the same pull request.
-5. One task per pull request, using Conventional Commits. Never merge: the maintainer merges.
+5. One task per pull request, using Conventional Commits. The session squash-merges its own pull
+   requests once CI is green (ADR 0016); pull requests that touch `src/ai/` are the maintainer's to merge.
 6. Before calling anything done, run `pnpm check`, which runs every local gate.
 7. Write every user-facing string in English and Spanish at the same time.
 8. Before any chart code, invoke the dataviz skill and follow it. Run its palette validator.
 9. Before writing documentation about the Claude API (docs/ai-contract.md), invoke the claude-api
    skill so the notes match the current API.
-10. Ask for sign-off only at the points listed in 0.4.
+10. No sign-offs outside `src/ai/` (0.4, ADR 0016).
 
 ### 0.3 Steps only the maintainer can do
 
@@ -41,24 +42,20 @@ None of these involve a design choice; the plan already fixes every value.
 
 | When | Step |
 |---|---|
-| M0 | Answer the sign-offs in 0.4. |
 | M0 | Create a Vercel Hobby account (sign in with GitHub) and run `pnpm dlx vercel login` once in this folder. |
 | M0 | In Vercel, add the Neon integration from the Marketplace: project `lupa`, region AWS us-east-1, with preview branching on. |
 | M0 | Create an Anthropic Console organization, add USD 30 of prepaid credits, and create two workspaces: `lupa-prod` (spend limit USD 5/month) and `lupa-dev` (spend limit USD 25/month). Create keys `lupa-prod-vercel` in the first, and `lupa-dev-vercel`, `lupa-dev-local` and `lupa-dev-ci` in the second. |
 | M0 | Put the secrets in place himself: `vercel env add` for production and preview, `.env.local` for local work, and the GitHub secret `ANTHROPIC_API_KEY_EVALS`. |
 | From M3 | Write `src/ai/` (section 8). Run the real-mode contract tests and the evals. |
 | M5 | Do one screen-reader pass using the script in docs/qa/ (about 30 minutes). |
-| M6 | Apply the Terraform change for the DNS record and the Turnstile widget (the session drafts it), and enter the Turnstile secret in Vercel. |
+| M6 | Apply the Terraform change for the DNS record and the Turnstile widget (the session drafts it; it needs the maintainer's Cloudflare credentials), and enter the Turnstile secret in Vercel. |
 | M6 | Record the example answers (`pnpm examples:record`) and set the model variables named in the eval report. |
-| Every PR | Review it and merge (no explain-back since 2026-12-13, ADR 0014). |
 
 ### 0.4 Sign-offs the session asks for
 
-Each is a yes or no; none is a design choice.
-
-- **M0:** create the public GitHub repository `sjhnandez/lupa` and push to it. After this yes, pushing
-  branches and opening issues and pull requests in that repository needs no further sign-off.
-- **M6:** the maintainer applying the DNS and Turnstile Terraform change.
+None since 2026-12-21 (ADR 0016). The M0 sign-off to create and push to the public repository
+`sjhnandez/lupa` was given on 2026-12-13. Everything outside `src/ai/` is the session's to carry
+through, merges and releases included; it asks the maintainer only for a step in 0.3 that blocks a task.
 
 ### 0.5 The machine
 
@@ -1354,8 +1351,8 @@ working on hardening and docs.
    worktrees.
 3. Tests, `pnpm check`, and docs updated.
 4. `/code-review`, with its findings posted to the PR, and fixes for the ones that hold up.
-5. The maintainer's review. Spanish strings get a native-speaker check.
-6. Squash merge by the maintainer. (The explain-back step was dropped on 2026-12-13; ADR 0014.)
+5. Squash merge by the session once CI is green (ADR 0016; the explain-back step was dropped on
+   2026-12-13, ADR 0014). Pull requests that touch `src/ai/` are merged by the maintainer.
 
 The **AI log** (docs/ai-log.md) records every substantive mistake the AI made: what was wrong, how
 it was caught (a test, review or eval), the fix, and the lesson.
@@ -1378,7 +1375,7 @@ it was caught (a test, review or eval), the fix, and the lesson.
 - Screenshots in both themes and both languages.
 - What it does, and the architecture diagram.
 - "Who wrote what": Claude Code generated the app, data, tests, CI/CD and docs under CLAUDE.md, and
-  the maintainer reviewed every PR. The maintainer wrote `src/ai/` by hand, enforced as described in 11.7.
+  the maintainer reviewed every PR until 2026-12-21 (ADR 0016). The maintainer wrote `src/ai/` by hand, enforced as described in 11.7.
 - The eval table from `latest.json`, with a link to /evals.
 - The stack, with reasons, and the ADRs.
 - A quick start that works without an API key (fake mode), the scripts, and the testing overview.
@@ -1515,7 +1512,7 @@ meets 300 ms p95 locally for every view kind, and the docs are merged.
 8. Visual baselines; Lighthouse and bundle targets met.
 
 **Done when:** every 4.5 element works in both languages and both themes, every journey and axe check
-passes in every browser, the performance budgets hold, and the maintainer has reviewed the Spanish.
+passes in every browser, the performance budgets hold, and the Spanish follows the glossary (4.8).
 
 ### M3 AI contract, fake and ask experience (5–6 h)
 
@@ -1622,7 +1619,7 @@ buffer runs to 2027-01-15.
 | Neon cold starts after 5 idle minutes | First query up to about 1 s slower; the frame is kept while loading; accepted |
 | Hobby cron fires late within its hour | Materialization also runs on request |
 | A library can't meet a spec (charts, CSP with Turnstile, bundle budget) | Closest alternative, recorded in an ADR (0.1) |
-| Spanish wording is off | The maintainer's native check on every PR with strings; the glossary |
+| Spanish wording is off | The glossary and `pnpm i18n:check`; the maintainer reads the Spanish when they choose, after merge (ADR 0016) |
 | Real merchant names in synthetic data | Footer disclaimer; no logos; accounts carry no bank name |
 | Flaky end-to-end tests | Fixed `LUPA_TODAY`, deterministic data, the fake; one retry with traces on failure |
 | Vercel or Neon free-plan limits change | Checked at M0 against their pricing pages; recorded in ADR 0001 |

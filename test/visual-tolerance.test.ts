@@ -9,7 +9,7 @@ import config from '../playwright.visual.config';
 // change of ours (ADR 0009). Twice a tolerance chosen by feel let a change through: 0.1% of the
 // pixels, which let "0% más" become "$ 300 más", and then Playwright's default `threshold`, which
 // lets each pixel's colour shift by about 50 shades of gray (AI log, 2026-12-16, "Screenshots that
-// let a line of text change"). Loosening the gate is a decision for the maintainer: change it here.
+// let a line of text change"). Loosening the gate needs its measured cause in the pull request: change it here.
 
 const TOLERANCES = ['maxDiffPixels', 'maxDiffPixelRatio', 'threshold'] as const;
 const COMPARISONS = new Set(['toHaveScreenshot', 'toMatchSnapshot']);
