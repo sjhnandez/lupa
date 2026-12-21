@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createHash } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
@@ -85,8 +85,8 @@ function checkDay(datasetId: DatasetId, date: string, rows: Transaction[]): void
 }
 
 describe('generateDay (plan 6.4)', () => {
-  it('is deterministic: the same day, whether computed cold, warm or inside any range', () => {
-    fc.assert(
+  it('is deterministic: the same day, whether computed cold, warm or inside any range', async () => {
+    await fc.assert(
       fc.property(
         anyDataset,
         anyDate,
@@ -105,8 +105,8 @@ describe('generateDay (plan 6.4)', () => {
     );
   });
 
-  it('keeps every invariant on any day', () => {
-    fc.assert(
+  it('keeps every invariant on any day', async () => {
+    await fc.assert(
       fc.property(anyDataset, anyDate, (datasetId, date) => {
         checkDay(datasetId, date, generateDay(datasetId, date));
       }),

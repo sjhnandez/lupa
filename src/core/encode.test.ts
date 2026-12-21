@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOGS, CATEGORIES } from '@/data/catalog';
@@ -35,8 +35,8 @@ const toBase64Url = (text: string) =>
     .replace(/=+$/, '');
 
 describe('encodeSpec / decodeSpec (plan 7.3)', () => {
-  it('round-trips any valid spec through URL-safe text', () => {
-    fc.assert(
+  it('round-trips any valid spec through URL-safe text', async () => {
+    await fc.assert(
       fc.property(arb, (spec) => {
         const text = encodeSpec(spec);
         expect(text).toMatch(/^[A-Za-z0-9_-]+$/);
@@ -46,8 +46,8 @@ describe('encodeSpec / decodeSpec (plan 7.3)', () => {
     );
   });
 
-  it('gives the same text whatever the key order', () => {
-    fc.assert(
+  it('gives the same text whatever the key order', async () => {
+    await fc.assert(
       fc.property(arb, (spec) => {
         expect(encodeSpec(reversed(spec) as QuerySpec)).toBe(encodeSpec(spec));
       }),
@@ -154,7 +154,7 @@ describe('hashSpec', () => {
 
   it('is stable under key order and differs between specs', async () => {
     await fc.assert(
-      fc.asyncProperty(arb, arb, async (a, b) => {
+      fc.property(arb, arb, async (a, b) => {
         await expect(hashSpec(reversed(a) as QuerySpec)).resolves.toBe(await hashSpec(a));
         if (canonicalJson(a) !== canonicalJson(b)) {
           expect(await hashSpec(a)).not.toBe(await hashSpec(b));

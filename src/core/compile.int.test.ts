@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -144,7 +144,7 @@ describe.each(['us', 'co'] as const)('SQL and the reference engine agree on %s',
     let empty = 0;
     const kinds = new Set<string>();
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         spec,
         fc.constantFrom('en' as const, 'es' as const),
         fc.constantFrom(0, 0, 0, 1, 7),

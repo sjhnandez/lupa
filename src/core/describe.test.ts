@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CATEGORIES, describeDataset, LONG_TAIL, CATALOGS } from '@/data/catalog';
@@ -565,13 +565,13 @@ describe('describeSpec: sentences (plan 4.5)', () => {
     expect(describeSpec(spec, 'es', co).sentence).toContain(`en ${tail?.name ?? '?'} `);
   });
 
-  it('describes any valid spec in both languages as one capitalized sentence', () => {
+  it('describes any valid spec in both languages as one capitalized sentence', async () => {
     const arb = querySpecArb({
       categories: CATEGORIES.map((c) => c.id),
       merchants: CATALOGS.co.merchants.map((m) => m.id),
       accounts: CATALOGS.co.accounts.map((a) => a.id),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(arb, fc.constantFrom('en' as const, 'es' as const), (spec, locale) => {
         const { sentence, labels } = describeSpec(spec, locale, co);
         expect(sentence).toMatch(/^\p{Lu}.*\.$/su);
