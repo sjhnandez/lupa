@@ -22,7 +22,9 @@ on (plan 0.1).
 4. Every change ships with its tests and its docs in the same pull request.
 5. One task per pull request, Conventional Commits, branches named `m<milestone>/<task>`.
    Squash-merge your own pull request once every CI job is green and the `/code-review` findings
-   that hold up are fixed. Pull requests that touch `src/ai/` are the maintainer's to merge.
+   that hold up are fixed. GitHub requires the branch to be up to date with main first: merge
+   `origin/main` into it (`gh pr update-branch`) and wait for green again. Pull requests that touch
+   `src/ai/` are the maintainer's to merge; a hook blocks those, `--admin` and API merges.
 6. Before calling anything done, run `pnpm check`, which runs every local gate.
 7. Write every user-facing string in English and Spanish at the same time (`messages/`).
 8. Before any chart code, invoke the dataviz skill and follow it; run its palette validator.

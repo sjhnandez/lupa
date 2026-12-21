@@ -1305,7 +1305,8 @@ working on hardening and docs.
 ### 11.4 Branching and releases
 
 - **Branches:** trunk-based, short-lived branches named `m<milestone>/<task>`, merged by squash.
-- **Branch protection on `main`:** required checks, linear history, no force pushes.
+- **Branch protection on `main`:** required checks on a branch that is up to date with main (since
+  2026-12-21, ADR 0016), linear history, no force pushes.
 - **Commits:** Conventional Commits, enforced by commitlint in a lefthook commit-msg hook. Lefthook's
   pre-commit hook also runs Prettier, ESLint on staged files and `gitleaks protect --staged`.
 - **Releases:** release-please keeps `CHANGELOG.md` and the version. The version stays 0.x until
@@ -1330,6 +1331,8 @@ working on hardening and docs.
 - **Hooks:**
   - a PreToolUse hook on Bash blocks commands that would write under `src/ai/` (redirection,
     `sed -i`, `tee`, `mv`, `cp` or `rm` with that path);
+  - a PreToolUse hook on Bash blocks `gh pr merge --admin`, merges through the API, and merging a pull
+    request whose files include anything under `src/ai/` (ADR 0016);
   - a PostToolUse hook on Edit and Write runs Prettier on the changed file.
 
 **Subagents (`.claude/agents/`)**

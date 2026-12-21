@@ -19,6 +19,14 @@ limits, the rest automatable."
 - The session squash-merges its own pull requests, Dependabot's and release-please's once every CI
   job is green and the `/code-review` findings that hold up are fixed. It never merges with
   `--admin` or past a failing or pending required check.
+- Branch protection on main requires the branch to be up to date with main before it merges
+  (`required_status_checks.strict`, turned on 2026-12-21). The maintainer's merge was where two pull
+  requests that pass alone but break together got caught; now CI catches them, because each one
+  runs again on top of the other.
+- A PreToolUse hook on Bash (`.claude/hooks/guard-merge.py`, tested in `test/guard-merge.test.ts`)
+  blocks `gh pr merge --admin`, merging through the API, and any merge of a pull request whose
+  files, as GitHub lists them, include a path under `src/ai/`. It fails closed when it can't ask
+  GitHub.
 - There are no sign-offs. Plan 0.4 now records only the M0 repository sign-off, given on
   2026-12-13.
 - Gate decisions (loosening a tolerance or budget, retiring a test) are the session's, with the
