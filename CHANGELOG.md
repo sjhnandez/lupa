@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/sjhnandez/lupa/compare/v0.16.1...v0.17.0) (2026-12-22)
+
+
+### Features
+
+* **ui:** the ask interface (M3.4) ([#138](https://github.com/sjhnandez/lupa/issues/138)) ([73d023a](https://github.com/sjhnandez/lupa/commit/73d023af2731d9780782427a5e8c989d3d713d16))
+
+
+### Documentation
+
+* the session merges its own pull requests (ADR 0016) ([#135](https://github.com/sjhnandez/lupa/issues/135)) ([8a8afe6](https://github.com/sjhnandez/lupa/commit/8a8afe61f733ad1dc3c9ff806c35bf0440cfeb4e))
+
 ## [0.16.1](https://github.com/sjhnandez/lupa/compare/v0.16.0...v0.16.1) (2026-12-18)
 
 
