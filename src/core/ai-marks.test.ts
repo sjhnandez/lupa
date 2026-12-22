@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { examples } from '../data/examples.ts';
@@ -63,8 +63,8 @@ describe('aiMarks', () => {
     expect(marks(other)).toEqual(['period', 'categories', 'categoriesExcept', 'direction']);
   });
 
-  it('marks every part of every example', () => {
-    fc.assert(
+  it('marks every part of every example', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...examples('us', 'en', TODAY)), ({ spec }) => {
         const { categories, merchants, ...others } = spec.filters;
         const parts = [categories, merchants].flatMap((list) => Object.keys(list ?? {}));

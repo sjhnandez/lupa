@@ -2,9 +2,8 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
-import { aiMarks } from '@/core/ai-marks';
 import { listSort, widened, withoutFilters, withSort } from '@/core/edit-spec';
 import { encodeSpec } from '@/core/encode';
 import type { PeriodContext } from '@/core/period';
@@ -16,15 +15,15 @@ import type { QueryAnswer } from '@/server/answer-query';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
 import { AskBar, type AskSetup } from '../ask/ask-bar';
-import { loadAsking, useAsk } from '../ask/use-ask';
+import { useAsk } from '../ask/use-ask';
 
-import { AI_MARK_ID, AiMarks } from './ai-mark';
+import { AiMarks, marksFor } from './ai-mark';
 import { preloadView, type WayOut } from './answer-summary';
 import { answerKey, fetchAnswer, type AnswerRequest } from './fetch-answer';
 import { FilterBar } from './filter-bar';
 import { LoadBoundary } from './load-boundary';
 import { Results } from './results';
-import { useSpokenAnswer } from './totals';
+import { isEmpty, useSpokenAnswer } from './totals';
 import { useUrlState } from './use-url-state';
 import { VIEW_PANEL_ID, ViewBar, viewTabId } from './view-bar';
 
@@ -54,6 +53,8 @@ export type ExplorerProps = {
   today: string;
   catalog: ExplorerCatalog;
   ask: AskSetup;
+  /** What the ask bar shows below the box, drawn by the server (`AskExamples`). */
+  askBelow: ReactNode;
 };
 
 /** A query that came from a question, and what answering it took. */
@@ -76,9 +77,15 @@ const sameKey = (a: AnswerRequest, b: AnswerRequest) =>
  * browser's history, so Back returns to the view before. While an answer loads, the previous one
  * stays in place at 60% opacity.
  */
-export function ExplorerView({ defaultSpec, initial, today, catalog, ask: setup }: ExplorerProps) {
+export function ExplorerView({
+  defaultSpec,
+  initial,
+  today,
+  catalog,
+  ask: setup,
+  askBelow,
+}: ExplorerProps) {
   const t = useTranslations('Explorer');
-  const a = useTranslations('Ask');
   const locale = useLocale();
   const [url, setUrl] = useUrlState();
   const changedAt = useRef(0);
@@ -131,7 +138,7 @@ export function ExplorerView({ defaultSpec, initial, today, catalog, ask: setup 
   };
   const { state: asked, ask, reset } = useAsk({ datasetId, locale, botCheck }, applyAi);
   const answeredByAi = fromAi?.datasetId === datasetId ? fromAi : null;
-  const marks = aiMarks(answeredByAi?.spec ?? null, spec);
+  const marks = marksFor(answeredByAi?.spec ?? null, spec);
 
   const section = useRef<HTMLElement>(null);
   /** For a button that its own answer takes away: the keyboard keeps its place. */
@@ -161,11 +168,8 @@ export function ExplorerView({ defaultSpec, initial, today, catalog, ask: setup 
           onAsk={(question, isExample) => {
             void ask(question, isExample);
           }}
-          onReach={() => {
-            // If it fails, asking says so.
-            loadAsking().catch(() => undefined);
-          }}
           botCheck={botCheck}
+          below={askBelow}
         >
           {(asked.status === 'failed' || asked.status === 'answered') && (
             <LoadBoundary>
@@ -184,9 +188,6 @@ export function ExplorerView({ defaultSpec, initial, today, catalog, ask: setup 
             </LoadBoundary>
           )}
         </AskBar>
-        <span id={AI_MARK_ID} hidden>
-          {a('marked')}
-        </span>
         <FilterBar
           spec={spec}
           onChange={setSpec}
@@ -234,16 +235,17 @@ export function ExplorerView({ defaultSpec, initial, today, catalog, ask: setup 
             />
           </div>
           {data && !isPlaceholderData && hasMounted && (
-            <Suspense>
+            // Below the results, nothing says it is loading; if its file is gone, it offers to reload.
+            <LoadBoundary whileLoading={null}>
               <AnswerDetails
-                key={encodeSpec(spec)}
+                key={`${datasetId} ${encodeSpec(spec)}`}
                 spec={spec}
                 sql={data.sql}
                 asked={answeredByAi}
-                canExplain={setup.enabled}
+                canExplain={setup.enabled && !isEmpty(data)}
                 dataset={dataset}
               />
-            </Suspense>
+            </LoadBoundary>
           )}
         </section>
         {/* Screen readers announce this when it changes, not when the page opens. */}

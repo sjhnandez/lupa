@@ -10,7 +10,14 @@ import { PanelStatus } from './filter-menu';
  * whole page. React keeps a file's failure for as long as the page is open, so it offers to reload, which
  * loses nothing: the URL holds the view.
  */
-export class LoadBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class LoadBoundary extends Component<
+  {
+    children: ReactNode;
+    /** What shows while the file loads. By default, that it is loading. */
+    whileLoading?: ReactNode;
+  },
+  { failed: boolean }
+> {
   override state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -21,7 +28,17 @@ export class LoadBoundary extends Component<{ children: ReactNode }, { failed: b
     return this.state.failed ? (
       <PanelStatus failed />
     ) : (
-      <Suspense fallback={<PanelStatus failed={false} />}>{this.props.children}</Suspense>
+      <Suspense
+        fallback={
+          this.props.whileLoading === undefined ? (
+            <PanelStatus failed={false} />
+          ) : (
+            this.props.whileLoading
+          )
+        }
+      >
+        {this.props.children}
+      </Suspense>
     );
   }
 }

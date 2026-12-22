@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 
 import { Explorer } from '@/components/explorer/explorer';
 import type { ExplorerProps } from '@/components/explorer/explorer-view';
+import { AskExamples } from '@/components/ask/ask-examples';
 import type { AnswerRequest } from '@/components/explorer/fetch-answer';
 import { PageIntro } from '@/components/layout/page-intro';
 import { defaultSpec } from '@/core/default-spec';
@@ -59,6 +60,8 @@ export default async function ExplorerPage({ searchParams }: PageProps<'/[locale
   const initial = await firstAnswer({ datasetId, spec, locale, page });
 
   const ai = aiStatus();
+  const enabled = ai.enabled && ai.configured;
+  const questions = examples(datasetId, locale, today).map(({ question }) => question);
   const t = await getTranslations({ locale, namespace: 'Explorer' });
   return (
     <>
@@ -68,11 +71,10 @@ export default async function ExplorerPage({ searchParams }: PageProps<'/[locale
         initial={initial}
         today={today}
         catalog={explorerCatalog(datasetId, locale)}
-        ask={{
-          enabled: ai.enabled && ai.configured,
-          demo: ai.implementation === 'fake',
-          examples: examples(datasetId, locale, today).map(({ question }) => question),
-        }}
+        ask={{ enabled, examples: questions }}
+        askBelow={
+          <AskExamples examples={questions} enabled={enabled} demo={ai.implementation === 'fake'} />
+        }
       />
     </>
   );

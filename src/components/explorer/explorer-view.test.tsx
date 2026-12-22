@@ -13,6 +13,7 @@ import { explorerCatalog } from '@/server/explorer-catalog';
 import { queryAnswer } from '../../../test/helpers/answers';
 import { openUrl } from '../../../test/helpers/navigation';
 import { renderWithIntl } from '../../../test/render';
+import { AskExamples } from '../ask/ask-examples';
 
 import { ExplorerView, type ExplorerProps } from './explorer-view';
 import { PERIOD_PRESETS } from './period-presets';
@@ -78,7 +79,8 @@ function open({ spec, initial }: { spec?: QuerySpec; initial?: ExplorerProps['in
         defaultSpec={opening}
         today={TODAY}
         catalog={explorerCatalog('us', 'en')}
-        ask={{ enabled: true, demo: true, examples: EXAMPLES }}
+        ask={{ enabled: true, examples: EXAMPLES }}
+        askBelow={<AskExamples examples={EXAMPLES} enabled demo />}
         initial={
           initial === undefined
             ? {

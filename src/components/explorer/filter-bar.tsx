@@ -11,7 +11,9 @@ import type { QuerySpec } from '@/core/spec';
 import type { Dataset } from '@/data/catalog/types';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
-import { AI_MARK_ID, AiMarks, Mark } from './ai-mark';
+import { AI_MARK_ID } from '../ask/ids';
+
+import { AiMarks, Mark } from './ai-mark';
 import { buttonClass, SelectField } from './field';
 import { FilterMenu, PanelStatus } from './filter-menu';
 import { presetOf } from './period-presets';

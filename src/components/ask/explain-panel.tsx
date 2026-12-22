@@ -58,7 +58,7 @@ export function ExplainPanel({ spec, dataset }: { spec: QuerySpec; dataset: Data
   const run = async (signal: AbortSignal): Promise<State> => {
     const loaded = await loadAsking().catch(() => null);
     if (!loaded) return { status: 'failed', failure: { error: 'stale' } };
-    const [{ explainView }, { botToken }] = loaded;
+    const { explainView, botToken } = loaded;
     const container = botCheck.current;
     const token = container ? await botToken(container, { locale, signal }) : undefined;
     let text = '';
@@ -104,10 +104,15 @@ export function ExplainPanel({ spec, dataset }: { spec: QuerySpec; dataset: Data
       {writing && <p className="mt-3 max-w-prose">{state.text || t('working')}</p>}
       {/* i18n-keys: Ask.explain.start, Ask.explain.stop, Ask.explain.again */}
       {/* i18n-keys: Ask.explain.stopped, Ask.explain.unverified */}
-      <div role="status" aria-label={t('title')} className="mt-3 max-w-prose empty:hidden">
-        {state.status === 'done' && <p>{state.text}</p>}
-        {(state.status === 'stopped' || state.status === 'unverified') && <p>{t(state.status)}</p>}
-      </div>
+      {/* There from the first press on, while the words come, so that the finished text is announced. */}
+      {state.status !== 'idle' && (
+        <div role="status" aria-label={t('title')} className="mt-3 max-w-prose empty:hidden">
+          {state.status === 'done' && <p>{state.text}</p>}
+          {(state.status === 'stopped' || state.status === 'unverified') && (
+            <p>{t(state.status)}</p>
+          )}
+        </div>
+      )}
       {state.status === 'failed' && <Failed failure={state.failure} />}
     </div>
   );

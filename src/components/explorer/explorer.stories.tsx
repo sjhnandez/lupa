@@ -8,21 +8,21 @@ import { examples } from '@/data/examples';
 import { explorerCatalog } from '@/server/explorer-catalog';
 
 import { queryAnswer } from '../../../test/helpers/answers';
+import { AskExamples } from '../ask/ask-examples';
 
 import { Explorer } from './explorer';
 
 const TODAY = '2026-11-18';
 const opening = defaultSpec(TODAY);
 
+const questions = (datasetId: 'us' | 'co', locale: 'en' | 'es') =>
+  examples(datasetId, locale, TODAY).map(({ question }) => question);
 const opened = (datasetId: 'us' | 'co', locale: 'en' | 'es') => ({
   defaultSpec: opening,
   today: TODAY,
   catalog: explorerCatalog(datasetId, locale),
-  ask: {
-    enabled: true,
-    demo: true,
-    examples: examples(datasetId, locale, TODAY).map(({ question }) => question),
-  },
+  ask: { enabled: true, examples: questions(datasetId, locale) },
+  askBelow: <AskExamples examples={questions(datasetId, locale)} enabled demo />,
   initial: {
     request: { datasetId, spec: opening, locale, page: 0 },
     answer: queryAnswer(datasetId, TODAY, locale, opening),

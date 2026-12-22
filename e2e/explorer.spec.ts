@@ -103,7 +103,9 @@ test('the other dataset opens on its default view', async ({ page }) => {
 test('keeps the previous answer in place, dimmed, while the next one loads', async ({ page }) => {
   await page.goto('/en');
   const before = await total(page, 'Money out').textContent();
-  const top = await total(page, 'Money out').evaluate((e) => e.getBoundingClientRect().top);
+  // From the top of the page, not of the window: choosing a period can scroll the window.
+  const topOf = (e: Element) => e.getBoundingClientRect().top + window.scrollY;
+  const top = await total(page, 'Money out').evaluate(topOf);
 
   let release = () => {};
   const held = new Promise<void>((resolve) => {
@@ -119,7 +121,7 @@ test('keeps the previous answer in place, dimmed, while the next one loads', asy
   await expect(frame).toHaveCSS('opacity', '0.6');
   await expect(total(page, 'Money out')).toHaveText(before ?? '');
   await expect(results(page)).toHaveAttribute('aria-busy', 'true');
-  expect(await total(page, 'Money out').evaluate((e) => e.getBoundingClientRect().top)).toBe(top);
+  expect(await total(page, 'Money out').evaluate(topOf)).toBe(top);
 
   release();
   await expect(frame).toHaveCSS('opacity', '1');

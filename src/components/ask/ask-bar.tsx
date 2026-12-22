@@ -1,38 +1,40 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 
 import { MAX_QUESTION } from '@/core/question';
 
 import { buttonClass, controlClass, fieldLabelClass } from '../explorer/field';
 
+import { AI_OFF_ID, ASK_FORM_ID, EXAMPLE } from './ids';
+import { loadAsking } from './use-ask';
+
 /** What the server tells the ask bar. */
 export type AskSetup = {
   /** False with the kill switch on, or without an AI to call. */
   enabled: boolean;
-  /** Answers come from the fake (plan 7.10). */
-  demo: boolean;
-  /** The example questions of this dataset in this language. The first ones show as chips. */
+  /** The example questions of this dataset in this language, to know one when it is typed. */
   examples: readonly string[];
 };
 
-const CHIPS = 6;
+const KEYS_ID = 'ask-keys';
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 const never = () => () => undefined;
 
 /**
- * The question box with its examples (plan 4.2, 4.5). It is in the page's HTML, and what asking needs loads
- * when someone reaches for it. The focus stays in the box after a question, for the next one.
+ * The question box (plan 4.2, 4.5). It is in the page's HTML, and what asking needs loads when someone
+ * reaches for it. The examples below it are the server's (`AskExamples`): each is a button of this form.
+ * The focus stays in the box after a question, for the next one.
  */
 export function AskBar({
-  setup: { enabled, demo, examples },
+  setup: { enabled, examples },
   question,
   isAsking,
   onAsk,
-  onReach,
   botCheck,
+  below,
   children,
 }: {
   setup: AskSetup;
@@ -40,15 +42,15 @@ export function AskBar({
   question: string | null;
   isAsking: boolean;
   onAsk: (question: string, isExample: boolean) => void;
-  /** Someone is about to ask. */
-  onReach: () => void;
   /** Where the bot check shows if it needs the visitor. */
   botCheck: Ref<HTMLDivElement>;
+  /** The examples and the notes on the AI, drawn by the server. */
+  below: ReactNode;
   /** What came of the question, when that isn't a view. */
   children?: ReactNode;
 }) {
   const t = useTranslations('Ask');
-  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const keys = useSyncExternalStore(
     never,
@@ -56,7 +58,9 @@ export function AskBar({
     () => 'Ctrl K',
   );
 
+  // With the AI off the box can't take the focus, so the browser keeps the keys.
   useEffect(() => {
+    if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const held = isMac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
       if (event.key.toLowerCase() !== 'k' || !held || event.altKey || event.shiftKey) return;
@@ -68,6 +72,21 @@ export function AskBar({
     return () => {
       document.removeEventListener('keydown', onKeyDown);
     };
+  }, [enabled]);
+
+  // Reaching for any of it, the box or an example, starts loading what asking needs. If that fails, asking
+  // tries again and says so.
+  useEffect(() => {
+    const reach = () => {
+      loadAsking().catch(() => undefined);
+    };
+    const bar = root.current;
+    bar?.addEventListener('pointerover', reach, { once: true });
+    bar?.addEventListener('focusin', reach, { once: true });
+    return () => {
+      bar?.removeEventListener('pointerover', reach);
+      bar?.removeEventListener('focusin', reach);
+    };
   }, []);
 
   // Back and Forward change the question, and so do the examples. Typing doesn't go through here.
@@ -75,44 +94,38 @@ export function AskBar({
     if (input.current) input.current.value = question ?? '';
   }, [question]);
 
-  const chip = (example: string) => (
-    <li key={example}>
-      <button
-        type="button"
-        disabled={!enabled}
-        onPointerEnter={onReach}
-        onClick={() => {
-          if (input.current) input.current.value = example;
-          onAsk(example, true);
-        }}
-        className="min-h-8 rounded-2xl border border-control bg-card px-3 py-1 text-start text-sm text-ink hover:underline disabled:text-ink-secondary disabled:no-underline"
-      >
-        {example}
-      </button>
-    </li>
-  );
-
   return (
-    <div className="mb-8">
+    <div ref={root} className="mb-8">
       <form
+        id={ASK_FORM_ID}
         onSubmit={(event) => {
           event.preventDefault();
-          const typed = input.current?.value.trim() ?? '';
+          // React types the event as a plain Event, without the button that sent it.
+          const { nativeEvent } = event;
+          const submitter = 'submitter' in nativeEvent ? nativeEvent.submitter : null;
+          const box = input.current;
+          if (!box) return;
+          if (submitter instanceof HTMLButtonElement && submitter.name === EXAMPLE) {
+            box.value = submitter.value;
+          }
+          const typed = box.value.trim();
           if (typed !== '') onAsk(typed, examples.includes(typed));
         }}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <label htmlFor={id} className={fieldLabelClass}>
+          <label htmlFor={`${ASK_FORM_ID}-q`} className={fieldLabelClass}>
             {t('label')}
           </label>
-          <span id={`${id}-keys`} className="hidden text-sm text-ink-secondary sm:inline">
-            {t('shortcut', { keys })}
-          </span>
+          {enabled && (
+            <span id={KEYS_ID} className="hidden text-sm text-ink-secondary sm:inline">
+              {t('shortcut', { keys })}
+            </span>
+          )}
         </div>
         <div className="mt-1 flex gap-2">
           <input
             ref={input}
-            id={id}
+            id={`${ASK_FORM_ID}-q`}
             type="text"
             name="q"
             defaultValue={question ?? ''}
@@ -120,40 +133,21 @@ export function AskBar({
             autoComplete="off"
             enterKeyHint="send"
             disabled={!enabled}
-            aria-describedby={enabled ? `${id}-keys` : `${id}-off`}
-            onFocus={onReach}
-            className={`${controlClass} min-w-0 flex-1`}
+            aria-describedby={enabled ? KEYS_ID : AI_OFF_ID}
+            className={`${controlClass} min-w-0 flex-1 disabled:bg-transparent`}
           />
-          <button type="submit" disabled={!enabled} className={buttonClass}>
+          <button
+            type="submit"
+            disabled={!enabled}
+            className={`${buttonClass} disabled:text-ink-secondary disabled:no-underline`}
+          >
             {isAsking ? t('asking') : t('button')}
           </button>
         </div>
       </form>
-      {!enabled && (
-        <p id={`${id}-off`} className="mt-2">
-          {t('failure.ai_disabled')}
-        </p>
-      )}
       <div ref={botCheck} className="mt-2 empty:hidden" />
       {children}
-      <ul aria-label={t('examples')} className="mt-3 flex flex-wrap gap-2">
-        {examples.slice(0, CHIPS).map(chip)}
-      </ul>
-      {examples.length > CHIPS && (
-        <details className="mt-2">
-          <summary className="inline-block min-h-6 cursor-pointer text-sm font-medium">
-            {t('more')}
-          </summary>
-          <ul aria-label={t('more')} className="mt-2 flex flex-wrap gap-2">
-            {examples.map(chip)}
-          </ul>
-        </details>
-      )}
-      {demo && (
-        <p className="mt-3 inline-block rounded border border-control px-2 py-0.5 text-sm">
-          {t('demo')}
-        </p>
-      )}
+      {below}
     </div>
   );
 }

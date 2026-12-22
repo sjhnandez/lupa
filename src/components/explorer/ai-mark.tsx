@@ -2,13 +2,28 @@
 
 import { createContext, useContext } from 'react';
 
-import type { Markable } from '@/core/ai-marks';
+import type { aiMarks as AiMarksOf, Markable } from '@/core/ai-marks';
+
+import { AI_MARK_ID } from '../ask/ids';
+
+const NONE: ReadonlySet<Markable> = new Set();
 
 /** The controls that still hold what the AI's query gave them (plan 4.5, 7.11). */
-export const AiMarks = createContext<ReadonlySet<Markable>>(new Set());
+export const AiMarks = createContext<ReadonlySet<Markable>>(NONE);
 
-/** The element that says "Set from your question". The explorer has one, for every control to point at. */
-export const AI_MARK_ID = 'set-from-question';
+/**
+ * Which controls are marked comes with asking, not with the page (plan 10.3): there is nothing to mark
+ * before an answer, and answers come only once asking has loaded.
+ */
+let marksOf: typeof AiMarksOf | undefined;
+export const loadMarks = () =>
+  import('@/core/ai-marks').then(({ aiMarks }) => {
+    marksOf = aiMarks;
+  });
+
+/** The marks for the view shown, given the query that came from a question. */
+export const marksFor: typeof AiMarksOf = (fromAi, shown) =>
+  fromAi && marksOf ? marksOf(fromAi, shown) : NONE;
 
 /** For the control itself: its accessible description, if the AI set it. */
 export const useMark = (part: Markable | undefined) => {

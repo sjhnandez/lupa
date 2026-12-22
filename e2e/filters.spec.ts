@@ -162,6 +162,8 @@ test.describe('after a new deployment', () => {
 
   test('a tab whose files are gone offers to reload', async ({ page }) => {
     await page.goto('/en');
+    // A tab left open has loaded what loads by itself, as the details below the results do.
+    await expect(page.getByText('How this was answered')).toBeVisible();
     await page.route('**/_next/static/chunks/**', (route) => route.abort());
     const button = page.getByRole('button', { name: /^Filters \(/ });
     const first = (await button.isVisible()) ? button : menu(page, 'Period');

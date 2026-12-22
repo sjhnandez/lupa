@@ -6,6 +6,8 @@ import type { Locale } from '@/i18n/routing';
 import type { AnswerMeta } from '@/server/ai-meta';
 import type { AskAnswer } from '@/server/ask';
 
+import { loadMarks } from '../explorer/ai-mark';
+
 import type { Failure } from './ask-client';
 
 /** `stale`: the code that asks didn't load, as in a tab left open over a new deployment. */
@@ -17,12 +19,21 @@ export type AskState =
   | { status: 'failed'; question: string; failure: AskFailure }
   | { status: 'answered'; question: string; answer: AskAnswer };
 
-/** Loads what a question needs. Also called ahead of time, when someone reaches for the box. */
-export const loadAsking = () => Promise.all([import('./ask-client'), import('./turnstile')]);
+const IDLE: AskState = { status: 'idle' };
+
+/**
+ * Loads what a question needs, and what marks the controls it sets. Also called ahead of time, when someone
+ * reaches for the box.
+ */
+export const loadAsking = () =>
+  Promise.all([import('./ask-client'), loadMarks()]).then(([client]) => client);
 
 /**
  * Asking a question (plan 7.8, 7.11): one at a time, so a new one takes back the one before. `onQuery`
  * hears of an answer that is a query, and the rest is for the interface to show.
+ *
+ * A question belongs to the dataset it was asked about. Switching to the other stops it, and what came of it
+ * goes, since its choices and its merchants are of the first.
  */
 export function useAsk(
   {
@@ -32,44 +43,44 @@ export function useAsk(
   }: { datasetId: DatasetId; locale: Locale; botCheck: RefObject<HTMLElement | null> },
   onQuery: (spec: QuerySpec, question: string, meta: AnswerMeta) => void,
 ) {
-  const [state, setState] = useState<AskState>({ status: 'idle' });
+  const [asked, setAsked] = useState<{ datasetId: DatasetId; state: AskState }>({
+    datasetId,
+    state: IDLE,
+  });
   const current = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
       current.current?.abort();
     },
-    [],
+    [datasetId],
   );
-
-  const run = async (question: string, isExample: boolean, signal: AbortSignal) => {
-    const loaded = await loadAsking().catch(() => null);
-    if (!loaded) return { failure: { error: 'stale' } } as const;
-    const [{ askQuestion }, { botToken }] = loaded;
-    const ask = (token: string | undefined) =>
-      askQuestion({ question, datasetId, locale, token }, signal);
-    // A recorded example needs no bot check, so it is asked for without one and answers at once.
-    const first = isExample ? await ask(undefined) : null;
-    if (first && !('failure' in first && first.failure.error === 'bot_check_failed')) return first;
-    const container = botCheck.current;
-    return ask(container ? await botToken(container, { locale, signal }) : undefined);
-  };
 
   const ask = async (question: string, isExample = false) => {
     current.current?.abort();
     const controller = new AbortController();
     current.current = controller;
-    setState({ status: 'asking', question });
+    const show = (state: AskState) => {
+      setAsked({ datasetId, state });
+    };
+    show({ status: 'asking', question });
     try {
-      const answer = await run(question, isExample, controller.signal);
+      const client = await loadAsking().catch(() => null);
+      const answer = client
+        ? await client.askChecked(
+            { question, isExample, datasetId, locale },
+            botCheck.current,
+            controller.signal,
+          )
+        : ({ failure: { error: 'stale' } } as const);
       if (controller.signal.aborted) return;
       if ('failure' in answer) {
-        setState({ status: 'failed', question, failure: answer.failure });
+        show({ status: 'failed', question, failure: answer.failure });
         return;
       }
-      setState({ status: 'answered', question, answer });
+      show({ status: 'answered', question, answer });
       if (answer.outcome.kind === 'query') onQuery(answer.outcome.spec, question, answer.meta);
     } catch (error) {
-      // Taken back by another question, or by leaving the page.
+      // Taken back by another question, by the other dataset, or by leaving the page.
       if (!controller.signal.aborted) throw error;
     }
   };
@@ -77,8 +88,8 @@ export function useAsk(
   /** Forgets the question, and stops it if it is still on its way. */
   const reset = () => {
     current.current?.abort();
-    setState({ status: 'idle' });
+    setAsked({ datasetId, state: IDLE });
   };
 
-  return { state, ask, reset };
+  return { state: asked.datasetId === datasetId ? asked.state : IDLE, ask, reset };
 }

@@ -68,11 +68,17 @@ export function Failed({
       }
       case 'budget_exhausted':
         return failure.period === 'day' ? t('failure.budget_day') : t('failure.budget_month');
+      case 'ai_busy':
       case 'ai_timeout':
         return t('failure.ai_busy');
+      case 'ai_failed':
       case 'aborted':
         return t('failure.ai_failed');
-      default:
+      case 'ai_disabled':
+      case 'bot_check_failed':
+      case 'ai_refused':
+      case 'invalid_output':
+      case 'offline':
         return t(`failure.${failure.error}`);
     }
   };

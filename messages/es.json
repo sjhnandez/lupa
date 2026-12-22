@@ -37,7 +37,7 @@
   },
   "Explorer": {
     "title": "Explora tus gastos",
-    "intro": "Filtra tus movimientos y míralos de distintas maneras. Vienen en camino las preguntas en español o en inglés.",
+    "intro": "Pregunta por tus gastos en español o en inglés, o filtra tus movimientos y míralos de distintas maneras.",
     "results": "Resultados",
     "loading": "Cargando…",
     "error": "No se pudieron cargar los resultados.",
@@ -322,7 +322,6 @@
   "About": {
     "title": "Cómo funciona",
     "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento.",
-    "status": "Lupa todavía está en construcción. Los filtros y los gráficos ya funcionan. La casilla para preguntar y los resúmenes aún no están.",
     "steps": {
       "title": "De la pregunta a la respuesta",
       "ask": "Preguntas en español o en inglés, o usas los filtros.",
@@ -356,6 +355,8 @@
       "tab": "Ir al siguiente enlace o botón",
       "shiftTab": "Volver atrás",
       "enter": "Abrir un enlace o presionar un botón",
+      "ctrlK": "Ir a la casilla de preguntas (⌘ + K en un Mac)",
+      "escape": "Detener una explicación mientras se escribe",
       "skip": "El primer Tab de cada página lleva a un enlace que salta el encabezado.",
       "safari": "En un Mac, Safari se salta los enlaces a menos que presiones Opción + Tab, o que actives el resaltado con el teclado en sus ajustes avanzados."
     }

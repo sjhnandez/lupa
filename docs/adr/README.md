@@ -23,3 +23,4 @@ in Claude Code).
 | [0014](0014-drop-the-explain-back.md)                    | No explain-back in pull requests                                              |
 | [0015](0015-release-please-token.md)                     | release-please opens its pull requests with a fine-grained token              |
 | [0016](0016-the-session-merges-its-own-pull-requests.md) | The session merges its own pull requests; only src/ai/ stays the maintainer's |
+| [0017](0017-first-load-budget-175-kb.md)                 | The explorer's first-load JavaScript budget is 175 KB                         |

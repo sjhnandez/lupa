@@ -14,7 +14,7 @@ threshold, a timeout, a lint rule, a type check, a CI job, an axe rule, a visual
 
 - Read every hunk that removes, skips or loosens one: `it.skip` or `.only`, a deleted assertion,
   a raised timeout or retry count, an `eslint-disable` or `@ts-expect-error`, an axe rule turned
-  off, a regenerated screenshot, or a change to a number such as the 170 KB first-load budget,
+  off, a regenerated screenshot, or a change to a number such as the 175 KB first-load budget,
   coverage at 90% of lines, mutation at 70%, 300 ms at p95 or the Lighthouse scores.
 - For each, ask: does this silence the failure the gate was added for, or does a measurement or
   decision in this diff justify it? A commit message saying so isn't the measurement.

@@ -37,7 +37,7 @@
   },
   "Explorer": {
     "title": "Explore your spending",
-    "intro": "Filter your transactions and look at them in different ways. Questions in plain English or Spanish are on the way.",
+    "intro": "Ask about your spending in plain English or Spanish, or filter your transactions and look at them in different ways.",
     "results": "Results",
     "loading": "Loading…",
     "error": "The results didn't load.",
@@ -322,7 +322,6 @@
   "About": {
     "title": "How it works",
     "intro": "Lupa turns a question about your spending into a typed query. Ordinary code checks it, turns it into SQL and runs it. The AI never writes SQL and never sees a transaction.",
-    "status": "Lupa is still being built. The filters and the charts work. The question box and the summaries aren't here yet.",
     "steps": {
       "title": "From a question to an answer",
       "ask": "You ask in English or Spanish, or you use the filters.",
@@ -356,6 +355,8 @@
       "tab": "Move to the next link or button",
       "shiftTab": "Move back",
       "enter": "Follow a link or press a button",
+      "ctrlK": "Go to the question box (⌘ + K on a Mac)",
+      "escape": "Stop an explanation while it is being written",
       "skip": "The first Tab on any page reaches a link that skips the header.",
       "safari": "Safari on a Mac skips links unless you press Option + Tab, or turn on keyboard highlighting in its advanced settings."
     }

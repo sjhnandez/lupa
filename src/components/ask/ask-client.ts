@@ -6,6 +6,10 @@ import type { AiFailure } from '@/server/ai-failure';
 import type { AskAnswer } from '@/server/ask';
 import type { ExplainEvents } from '@/server/explain';
 
+import { botToken } from './turnstile';
+
+export { botToken };
+
 /**
  * The browser's side of /api/ask and /api/explain (plan 7.7, 7.8). It loads with the first question, not
  * with the page, whose JavaScript budget has no room for it (ADR 0006).
@@ -50,6 +54,31 @@ export async function askQuestion(
     if (signal.aborted) throw error;
     return { failure: OFFLINE };
   }
+}
+
+/**
+ * Asks a question, with a token from the bot check. An example is first asked without one, since a recorded
+ * answer needs none and comes at once; only if it isn't recorded is it asked again with a token. `botCheck` is
+ * where the check shows if it needs the visitor. Rejects only when `signal` fires.
+ */
+export async function askChecked(
+  {
+    question,
+    isExample,
+    datasetId,
+    locale,
+  }: Omit<About, 'token'> & {
+    question: string;
+    isExample: boolean;
+  },
+  botCheck: HTMLElement | null,
+  signal: AbortSignal,
+): Promise<AskAnswer | { failure: Failure }> {
+  const ask = (token: string | undefined) =>
+    askQuestion({ question, datasetId, locale, token }, signal);
+  const first = isExample ? await ask(undefined) : null;
+  if (first && !('failure' in first && first.failure.error === 'bot_check_failed')) return first;
+  return ask(botCheck ? await botToken(botCheck, { locale, signal }) : undefined);
 }
 
 export type ServerEvent = { event: string; data: string };
