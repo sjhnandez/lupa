@@ -57,6 +57,7 @@ Next.js 16 on Vercel, Postgres 17 on Neon, TypeScript throughout.
 - [How it fits together](docs/architecture.md), and what exists so far
 - [What a question means](docs/interpretation-rules.md), in English and Spanish
 - [How the data is made](docs/data.md)
+- [What the AI module must do](docs/ai-contract.md), for whoever writes it
 - [The decisions and their reasons](docs/adr/README.md)
 
 <!-- M4/M6: the eval table from evals/reports/latest.json, with a link to /evals. -->

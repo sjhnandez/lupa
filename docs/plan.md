@@ -964,6 +964,8 @@ These are the things a reviewer will look for. They are targets, not a design.
 
 ### 8.4 Claude API facts worth knowing (December 2026; verify in the docs)
 
+docs/ai-contract.md has these notes as checked against the docs on 2026-12-22, with what has changed since.
+
 - **Current models:** `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, with the prices
   in 7.9.
 - **Structured outputs:** use `output_config.format` with a JSON schema, or strict tools
