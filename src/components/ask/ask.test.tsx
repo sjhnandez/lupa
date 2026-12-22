@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,11 +15,12 @@ import type { AskAnswer } from '@/server/ask';
 import { explorerCatalog } from '@/server/explorer-catalog';
 
 import { queryAnswer } from '../../../test/helpers/answers';
+import en from '../../../messages/en.json';
 import { openUrl } from '../../../test/helpers/navigation';
 import { renderWithIntl } from '../../../test/render';
 import { ExplorerView } from '../explorer/explorer-view';
 
-import type { AskSetup } from './ask-bar';
+import { AskBar, type AskSetup } from './ask-bar';
 import { AskExamples } from './ask-examples';
 
 vi.mock('next/navigation', () => import('../../../test/helpers/navigation'));
@@ -214,6 +217,25 @@ describe('the ask bar', () => {
     expect(screen.getByRole('button', { name: /^Period / })).toBeEnabled();
   });
 
+  it("can't be sent before the page is hydrated, which would reload it without the view", () => {
+    const html = renderToString(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <AskBar
+          setup={{ enabled: true, examples: QUESTIONS }}
+          question={null}
+          isAsking={false}
+          onAsk={() => undefined}
+          botCheck={{ current: null }}
+          below={<AskExamples examples={QUESTIONS} enabled demo={false} />}
+        />
+      </NextIntlClientProvider>,
+    );
+    const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form');
+    // React's own placeholder, until it takes over: a plain form would go to `?q=…` and lose `ds` and `s`.
+    expect(form?.getAttribute('action')).toMatch(/^javascript:throw /);
+    expect(form?.getAttribute('method')).toBeNull();
+  });
+
   it('wears the demo badge under the fake', () => {
     open({ demo: true });
     expect(
@@ -330,6 +352,45 @@ describe('an answer', () => {
   });
 });
 
+describe('Back and Forward', () => {
+  it('find the answer of the question shown, and its marks', async () => {
+    open();
+    const merchants: QuerySpec = { ...restaurants, view: { kind: 'list' } };
+    replies.push(
+      json(answer({ kind: 'query', spec: restaurants }, { model: 'claude-haiku-5-5' })),
+      json(answer({ kind: 'query', spec: merchants }, { model: 'claude-sonnet-5-5' })),
+    );
+    await askTyped('restaurants last month');
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Total' })).toHaveAttribute('aria-selected', 'true');
+    });
+    await userEvent.clear(box());
+    await askTyped('restaurant transactions');
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Transactions' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
+
+    act(() => {
+      window.history.back();
+    });
+    await waitFor(() => {
+      expect(box()).toHaveValue('restaurants last month');
+    });
+    const tab = await screen.findByRole('tab', { name: 'Total', selected: true });
+    expect(described(tab)).toBe('Set from your question');
+    await userEvent.click(await screen.findByText('How this was answered'));
+    const how = screen.getByText('How this was answered').closest('details');
+    const row = (name: string) =>
+      within(how ?? document.body).getByText(name).nextElementSibling?.textContent;
+    expect(row('Question')).toBe('restaurants last month');
+    expect(row('Model')).toBe('claude-haiku-5-5');
+    expect(screen.queryByText('You have changed this view since the AI answered.')).toBeNull();
+  });
+});
+
 describe('a question that needs a choice', () => {
   it('moves the focus to its question, and applies the option chosen', async () => {
     const { steps } = open();
@@ -420,6 +481,35 @@ describe('the notices', () => {
     ]);
   });
 
+  it.each([
+    [{ error: 'internal' }, 500],
+    [{ error: 'invalid_request' }, 400],
+    ['<html>A platform error page</html>', 502],
+  ])("says that something went wrong for %j, which isn't the AI's", async (body, status) => {
+    open();
+    replies.push(typeof body === 'string' ? new Response(body, { status }) : json(body, status));
+    await askTyped('something');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Something went wrong on our side. Try again in a moment.');
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it("doesn't stay on Asking when something of ours fails", async () => {
+    open();
+    window.turnstile = {
+      render: () => {
+        throw new Error('[Cloudflare Turnstile] Invalid sitekey');
+      },
+      remove: () => undefined,
+    };
+    replies.push(json(answer({ kind: 'unsupported', reason: 'unsafe' })));
+    await askTyped('something');
+    // Without a token, the server has the last word.
+    expect(await screen.findByRole('alert')).toHaveTextContent("I can't help with that.");
+    expect(posted[0]?.body).not.toHaveProperty('token');
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeInTheDocument();
+  });
+
   it("says when Lupa can't be reached", async () => {
     open();
     replies.push(new TypeError('Failed to fetch'));
@@ -495,6 +585,27 @@ describe('the explanation', () => {
     expect(screen.queryByText('You spent')).toBeNull();
     // One button throughout, so the focus keeps its place.
     expect(button).toHaveTextContent('Try again');
+  });
+
+  it('leaves an explanation going when Escape closes a filter panel', async () => {
+    open();
+    const words = stream();
+    replies.push(words.response);
+    await userEvent.click(await explainButton());
+    act(() => {
+      words.word('You spent ');
+    });
+    await screen.findByText('You spent');
+    const period = screen.getByRole('button', { name: /^Period / });
+    await userEvent.click(period);
+    expect(period).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(period).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('You spent')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+    // Then Escape is the explanation's.
+    await userEvent.keyboard('{Escape}');
+    expect(region()).toHaveTextContent('Stopped.');
   });
 
   it("isn't offered when the AI is off", () => {

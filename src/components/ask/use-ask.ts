@@ -79,9 +79,11 @@ export function useAsk(
       }
       show({ status: 'answered', question, answer });
       if (answer.outcome.kind === 'query') onQuery(answer.outcome.spec, question, answer.meta);
-    } catch (error) {
-      // Taken back by another question, by the other dataset, or by leaving the page.
-      if (!controller.signal.aborted) throw error;
+    } catch {
+      // Taken back by another question, by the other dataset, or by leaving the page; or a fault of ours,
+      // which mustn't leave the bar asking for ever.
+      if (!controller.signal.aborted)
+        show({ status: 'failed', question, failure: { error: 'ai_failed' } });
     }
   };
 

@@ -58,7 +58,9 @@ export type ExplorerProps = {
 };
 
 /** A query that came from a question, and what answering it took. */
-type FromAi = { datasetId: DatasetId; spec: QuerySpec; question: string; meta: AnswerMeta };
+type FromAi = { spec: QuerySpec; question: string; meta: AnswerMeta };
+/** Questions are kept by dataset, since one can be asked of each. */
+const askedKey = (datasetId: DatasetId, question: string) => `${datasetId}\n${question}`;
 
 const never = () => () => undefined;
 /** False in the server's HTML and until React takes over. */
@@ -127,17 +129,20 @@ export function ExplorerView({
     setUrl({ s: isDefault ? null : next }, settled ? 'push' : 'replace');
   };
 
-  // The last query that came from a question: the AI's answer, or the option chosen when it offered some.
-  const [fromAi, setFromAi] = useState<FromAi | null>(null);
+  // What came of each question asked on this page: the AI's answer, or the option chosen when it offered
+  // some. The view shown finds its own by the question in the URL, also after Back and Forward.
+  const [answers, setAnswers] = useState<ReadonlyMap<string, FromAi>>(new Map());
   const botCheck = useRef<HTMLDivElement>(null);
   const applyAi = (chosen: QuerySpec, question: string, meta: AnswerMeta) => {
-    setFromAi({ datasetId, spec: chosen, question, meta });
+    setAnswers((known) =>
+      new Map(known).set(askedKey(datasetId, question), { spec: chosen, question, meta }),
+    );
     changedAt.current = 0;
     preloadView(chosen.view.kind);
     setUrl({ s: chosen, q: question }, 'push');
   };
   const { state: asked, ask, reset } = useAsk({ datasetId, locale, botCheck }, applyAi);
-  const answeredByAi = fromAi?.datasetId === datasetId ? fromAi : null;
+  const answeredByAi = url.q === null ? null : (answers.get(askedKey(datasetId, url.q)) ?? null);
   const marks = marksFor(answeredByAi?.spec ?? null, spec);
 
   const section = useRef<HTMLElement>(null);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 
 import { MAX_QUESTION } from '@/core/question';
 
@@ -27,6 +27,9 @@ const never = () => () => undefined;
  * The question box (plan 4.2, 4.5). It is in the page's HTML, and what asking needs loads when someone
  * reaches for it. The examples below it are the server's (`AskExamples`): each is a button of this form.
  * The focus stays in the box after a question, for the next one.
+ *
+ * The form takes an action, not an onSubmit: until the page is hydrated, React's HTML gives it an action
+ * that goes nowhere, where a plain form would reload the page with the question as its only parameter.
  */
 export function AskBar({
   setup: { enabled, examples },
@@ -52,6 +55,14 @@ export function AskBar({
   const t = useTranslations('Ask');
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  // The box holds what was typed: React resets a form's uncontrolled fields after its action.
+  const [text, setText] = useState(question ?? '');
+  // Back and Forward change the question, and so do the examples.
+  const [shownQuestion, setShownQuestion] = useState(question);
+  if (question !== shownQuestion) {
+    setShownQuestion(question);
+    setText(question ?? '');
+  }
   const keys = useSyncExternalStore(
     never,
     () => (isMac() ? '⌘K' : 'Ctrl K'),
@@ -89,27 +100,16 @@ export function AskBar({
     };
   }, []);
 
-  // Back and Forward change the question, and so do the examples. Typing doesn't go through here.
-  useEffect(() => {
-    if (input.current) input.current.value = question ?? '';
-  }, [question]);
-
   return (
     <div ref={root} className="mb-8">
       <form
         id={ASK_FORM_ID}
-        onSubmit={(event) => {
-          event.preventDefault();
-          // React types the event as a plain Event, without the button that sent it.
-          const { nativeEvent } = event;
-          const submitter = 'submitter' in nativeEvent ? nativeEvent.submitter : null;
-          const box = input.current;
-          if (!box) return;
-          if (submitter instanceof HTMLButtonElement && submitter.name === EXAMPLE) {
-            box.value = submitter.value;
-          }
-          const typed = box.value.trim();
-          if (typed !== '') onAsk(typed, examples.includes(typed));
+        action={(data) => {
+          // An example sends itself as the value of the button pressed.
+          const example = data.get(EXAMPLE);
+          const asked = (typeof example === 'string' ? example : text).trim();
+          if (typeof example === 'string') setText(example);
+          if (asked !== '') onAsk(asked, examples.includes(asked));
         }}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -128,7 +128,10 @@ export function AskBar({
             id={`${ASK_FORM_ID}-q`}
             type="text"
             name="q"
-            defaultValue={question ?? ''}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
             maxLength={MAX_QUESTION}
             autoComplete="off"
             enterKeyHint="send"

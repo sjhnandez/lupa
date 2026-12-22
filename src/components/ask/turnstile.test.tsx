@@ -95,6 +95,15 @@ describe('botToken', () => {
     expect(scripts()).toHaveLength(1);
   });
 
+  it('goes on without a token when Cloudflare throws, as it does on a bad key', async () => {
+    window.turnstile = { render, remove };
+    render.mockImplementation(() => {
+      throw new Error('[Cloudflare Turnstile] Invalid sitekey');
+    });
+    expect(await ask()).toBeUndefined();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
   it("doesn't wait for ever for the script", async () => {
     vi.useFakeTimers();
     const hanging = ask();

@@ -92,19 +92,24 @@ export async function botToken(
       const giveUp = () => {
         resolve(undefined);
       };
-      widget = turnstile.render(container, {
-        sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || TEST_SITE_KEY,
-        appearance: 'interaction-only',
-        language: locale,
-        theme: theme === 'light' || theme === 'dark' ? theme : 'auto',
-        size: 'flexible',
-        retry: 'never',
-        'refresh-expired': 'never',
-        'response-field': false,
-        callback: resolve,
-        'error-callback': giveUp,
-        'unsupported-callback': giveUp,
-      });
+      try {
+        widget = turnstile.render(container, {
+          sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || TEST_SITE_KEY,
+          appearance: 'interaction-only',
+          language: locale,
+          theme: theme === 'light' || theme === 'dark' ? theme : 'auto',
+          size: 'flexible',
+          retry: 'never',
+          'refresh-expired': 'never',
+          'response-field': false,
+          callback: resolve,
+          'error-callback': giveUp,
+          'unsupported-callback': giveUp,
+        });
+      } catch {
+        // Cloudflare throws on a bad key or option. The server has the last word on the question.
+        giveUp();
+      }
     });
   } finally {
     signal.removeEventListener('abort', onAbort);

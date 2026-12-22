@@ -11,6 +11,10 @@ import { buttonClass } from '../explorer/field';
 import { Failed } from './ask-notice';
 import { loadAsking, type AskFailure } from './use-ask';
 
+/** What Escape closes before it stops an explanation: a filter's panel, the phone's sheet, a chart's tooltip. */
+const ESCAPE_CLOSES =
+  'dialog[open], [aria-haspopup="dialog"][aria-expanded="true"], [data-escape-closes]';
+
 type State =
   | { status: 'idle' | 'stopped' | 'unverified' }
   | { status: 'writing'; text: string }
@@ -45,13 +49,13 @@ export function ExplainPanel({ spec, dataset }: { spec: QuerySpec; dataset: Data
   };
   useEffect(() => {
     if (!writing) return;
+    // Before anything else hears the key, while what it closes is still open: then Escape is for that.
     const onKeyDown = (event: KeyboardEvent) => {
-      // A panel or a tooltip that is open closes first.
-      if (event.key === 'Escape' && !event.defaultPrevented) stop();
+      if (event.key === 'Escape' && !document.querySelector(ESCAPE_CLOSES)) stop();
     };
-    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, { capture: true });
     };
   }, [writing]);
 
@@ -82,8 +86,10 @@ export function ExplainPanel({ spec, dataset }: { spec: QuerySpec; dataset: Data
     try {
       const next = await run(controller.signal);
       if (!controller.signal.aborted) setState(next);
-    } catch (error) {
-      if (!controller.signal.aborted) throw error;
+    } catch {
+      // A fault of ours mustn't leave the button on Stop for ever.
+      if (!controller.signal.aborted)
+        setState({ status: 'failed', failure: { error: 'ai_failed' } });
     }
   };
 

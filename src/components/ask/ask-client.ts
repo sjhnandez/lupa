@@ -20,15 +20,34 @@ export type Failure = AiFailure | { error: 'offline' };
 
 const OFFLINE: Failure = { error: 'offline' };
 
-/** A failure the server described. Anything else, such as a platform's error page, isn't one of ours. */
+/** Every failure the interface has a text for (plan 4.6). A record, so that a new one can't be left out. */
+const FAILURES: Record<AiFailure['error'], true> = {
+  ai_disabled: true,
+  bot_check_failed: true,
+  rate_limited: true,
+  budget_exhausted: true,
+  ai_busy: true,
+  ai_timeout: true,
+  ai_refused: true,
+  invalid_output: true,
+  ai_failed: true,
+  aborted: true,
+};
+
+const isAiFailure = (body: unknown): body is AiFailure =>
+  typeof body === 'object' &&
+  body !== null &&
+  'error' in body &&
+  typeof body.error === 'string' &&
+  Object.hasOwn(FAILURES, body.error);
+
+/**
+ * A failure the server described. The routes' other errors (`invalid_request`, `invalid_spec`,
+ * `query_timeout`, `internal`) and anything else, such as a platform's error page, are ours to have failed.
+ */
 async function failureOf(response: Response): Promise<Failure> {
-  try {
-    const body = (await response.json()) as Partial<AiFailure> | null;
-    // The routes' other errors are `invalid_request`, `invalid_spec` and `internal`.
-    return typeof body?.error === 'string' ? (body as AiFailure) : { error: 'ai_failed' };
-  } catch {
-    return { error: 'ai_failed' };
-  }
+  const body: unknown = await response.json().catch(() => null);
+  return isAiFailure(body) ? body : { error: 'ai_failed' };
 }
 
 const post = (path: string, body: object, signal: AbortSignal) =>
