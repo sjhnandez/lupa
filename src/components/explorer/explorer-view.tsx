@@ -2,23 +2,38 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { lazy, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { listSort, widened, withoutFilters, withSort } from '@/core/edit-spec';
 import { encodeSpec } from '@/core/encode';
 import type { PeriodContext } from '@/core/period';
 import type { QuerySpec } from '@/core/spec';
 import { datasetFrom, DATASETS } from '@/data/catalog/datasets';
+import type { DatasetId } from '@/data/catalog/types';
+import type { AnswerMeta } from '@/server/ai-meta';
 import type { QueryAnswer } from '@/server/answer-query';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
+import { AskBar, type AskSetup } from '../ask/ask-bar';
+import { useAsk } from '../ask/use-ask';
+
+import { AiMarks, marksFor } from './ai-mark';
 import { preloadView, type WayOut } from './answer-summary';
 import { answerKey, fetchAnswer, type AnswerRequest } from './fetch-answer';
 import { FilterBar } from './filter-bar';
+import { LoadBoundary } from './load-boundary';
 import { Results } from './results';
-import { useSpokenAnswer } from './totals';
+import { isEmpty, useSpokenAnswer } from './totals';
 import { useUrlState } from './use-url-state';
 import { VIEW_PANEL_ID, ViewBar, viewTabId } from './view-bar';
+
+// The page opens without these (plan 10.3).
+const AskOutcome = lazy(() =>
+  import('../ask/ask-outcome').then((m) => ({ default: m.AskOutcome })),
+);
+const AnswerDetails = lazy(() =>
+  import('../ask/answer-details').then((m) => ({ default: m.AnswerDetails })),
+);
 
 /** As long as the CDN keeps an answer (plan 7.7). */
 const FRESH_MS = 60_000;
@@ -37,7 +52,24 @@ export type ExplorerProps = {
   /** The dataset's local date, and the names its filters offer. */
   today: string;
   catalog: ExplorerCatalog;
+  ask: AskSetup;
+  /** What the ask bar shows below the box, drawn by the server (`AskExamples`). */
+  askBelow: ReactNode;
 };
+
+/** A query that came from a question, and what answering it took. */
+type FromAi = { spec: QuerySpec; question: string; meta: AnswerMeta };
+/** Questions are kept by dataset, since one can be asked of each. */
+const askedKey = (datasetId: DatasetId, question: string) => `${datasetId}\n${question}`;
+
+const never = () => () => undefined;
+/** False in the server's HTML and until React takes over. */
+const useHasMounted = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
 
 const sameKey = (a: AnswerRequest, b: AnswerRequest) =>
   answerKey(a).join(' ') === answerKey(b).join(' ');
@@ -47,11 +79,19 @@ const sameKey = (a: AnswerRequest, b: AnswerRequest) =>
  * browser's history, so Back returns to the view before. While an answer loads, the previous one
  * stays in place at 60% opacity.
  */
-export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerProps) {
+export function ExplorerView({
+  defaultSpec,
+  initial,
+  today,
+  catalog,
+  ask: setup,
+  askBelow,
+}: ExplorerProps) {
   const t = useTranslations('Explorer');
   const locale = useLocale();
   const [url, setUrl] = useUrlState();
   const changedAt = useRef(0);
+  const hasMounted = useHasMounted();
 
   const datasetId = datasetFrom(url.ds, locale);
   const dataset = DATASETS[datasetId];
@@ -89,6 +129,22 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
     setUrl({ s: isDefault ? null : next }, settled ? 'push' : 'replace');
   };
 
+  // What came of each question asked on this page: the AI's answer, or the option chosen when it offered
+  // some. The view shown finds its own by the question in the URL, also after Back and Forward.
+  const [answers, setAnswers] = useState<ReadonlyMap<string, FromAi>>(new Map());
+  const botCheck = useRef<HTMLDivElement>(null);
+  const applyAi = (chosen: QuerySpec, question: string, meta: AnswerMeta) => {
+    setAnswers((known) =>
+      new Map(known).set(askedKey(datasetId, question), { spec: chosen, question, meta }),
+    );
+    changedAt.current = 0;
+    preloadView(chosen.view.kind);
+    setUrl({ s: chosen, q: question }, 'push');
+  };
+  const { state: asked, ask, reset } = useAsk({ datasetId, locale, botCheck }, applyAi);
+  const answeredByAi = url.q === null ? null : (answers.get(askedKey(datasetId, url.q)) ?? null);
+  const marks = marksFor(answeredByAi?.spec ?? null, spec);
+
   const section = useRef<HTMLElement>(null);
   /** For a button that its own answer takes away: the keyboard keeps its place. */
   const stayInResults = () => section.current?.focus();
@@ -108,58 +164,100 @@ export function ExplorerView({ defaultSpec, initial, today, catalog }: ExplorerP
         };
 
   return (
-    <div className="mt-8">
-      <FilterBar
-        spec={spec}
-        onChange={setSpec}
-        dataset={dataset}
-        catalog={catalog}
-        ctx={ctx}
-        labels={labels}
-        merchantNames={merchantNames}
-        onMerchantNames={(names) => {
-          setChosenNames((known) => ({ ...known, ...names }));
-        }}
-      />
-      <ViewBar
-        spec={spec}
-        onChange={setSpec}
-        ctx={ctx}
-        parents={new Set(catalog.categories.filter((c) => c.parentId === null).map((c) => c.id))}
-        comparedWith={labels?.view ?? null}
-      />
-      <section
-        ref={section}
-        tabIndex={-1}
-        aria-label={t('results')}
-        aria-busy={isFetching}
-        className="mt-6"
-      >
-        <div id={VIEW_PANEL_ID} role="tabpanel" aria-labelledby={viewTabId(spec.view.kind)}>
-          <Results
-            answer={data}
-            hasFailed={isLoadingError}
-            onRetry={() => {
-              void refetch();
-              stayInResults();
-            }}
-            dataset={dataset}
-            isPending={isPlaceholderData}
-            wayOut={isPlaceholderData ? null : wayOut}
-            sort={spec.view.kind === 'list' ? listSort(spec.view) : null}
-            onSort={(by) => {
-              setSpec(withSort(spec, by));
-            }}
-            onPage={(to) => {
-              setUrl({ page: to }, 'push');
-            }}
-          />
-        </div>
-      </section>
-      {/* Screen readers announce this when it changes, not when the page opens. */}
-      <p role="status" className="sr-only">
-        {data && t('updated', { summary: spoken })}
-      </p>
-    </div>
+    <AiMarks value={marks}>
+      <div className="mt-8">
+        <AskBar
+          setup={setup}
+          question={url.q}
+          isAsking={asked.status === 'asking'}
+          onAsk={(question, isExample) => {
+            void ask(question, isExample);
+          }}
+          botCheck={botCheck}
+          below={askBelow}
+        >
+          {(asked.status === 'failed' || asked.status === 'answered') && (
+            <LoadBoundary>
+              <AskOutcome
+                state={asked}
+                dataset={dataset}
+                onRetry={() => {
+                  void ask(asked.question);
+                }}
+                onChoose={(chosen, meta) => {
+                  reset();
+                  applyAi(chosen, asked.question, meta);
+                  stayInResults();
+                }}
+              />
+            </LoadBoundary>
+          )}
+        </AskBar>
+        <FilterBar
+          spec={spec}
+          onChange={setSpec}
+          dataset={dataset}
+          catalog={catalog}
+          ctx={ctx}
+          labels={labels}
+          merchantNames={merchantNames}
+          onMerchantNames={(names) => {
+            setChosenNames((known) => ({ ...known, ...names }));
+          }}
+        />
+        <ViewBar
+          spec={spec}
+          onChange={setSpec}
+          ctx={ctx}
+          parents={new Set(catalog.categories.filter((c) => c.parentId === null).map((c) => c.id))}
+          comparedWith={labels?.view ?? null}
+        />
+        <section
+          ref={section}
+          tabIndex={-1}
+          aria-label={t('results')}
+          aria-busy={isFetching}
+          className="mt-6"
+        >
+          <div id={VIEW_PANEL_ID} role="tabpanel" aria-labelledby={viewTabId(spec.view.kind)}>
+            <Results
+              answer={data}
+              hasFailed={isLoadingError}
+              onRetry={() => {
+                void refetch();
+                stayInResults();
+              }}
+              dataset={dataset}
+              isPending={isPlaceholderData}
+              wayOut={isPlaceholderData ? null : wayOut}
+              sort={spec.view.kind === 'list' ? listSort(spec.view) : null}
+              onSort={(by) => {
+                setSpec(withSort(spec, by));
+              }}
+              onPage={(to) => {
+                setUrl({ page: to }, 'push');
+              }}
+            />
+          </div>
+          {data && !isPlaceholderData && hasMounted && (
+            // Below the results, nothing says it is loading; if its file is gone, it offers to reload.
+            <LoadBoundary whileLoading={null}>
+              <AnswerDetails
+                key={`${datasetId} ${encodeSpec(spec)}`}
+                spec={spec}
+                sql={data.sql}
+                asked={answeredByAi}
+                canExplain={setup.enabled && !isEmpty(data)}
+                dataset={dataset}
+              />
+            </LoadBoundary>
+          )}
+        </section>
+        {/* Screen readers announce this when it changes, not when the page opens. */}
+        <p role="status" className="sr-only">
+          {data && t('updated', { summary: spoken })}
+        </p>
+      </div>
+    </AiMarks>
   );
 }

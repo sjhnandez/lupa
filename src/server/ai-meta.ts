@@ -16,6 +16,8 @@ export type AnswerMeta = {
   costUsd: number;
   latencyMs: number;
   toolCalls: Trace['toolCalls'];
+  /** The day an example's answer was recorded, YYYY-MM-DD. */
+  recordedOn?: string;
 };
 
 export type TokenTotals = { input: number; output: number; cacheRead: number; cacheWrite: number };
@@ -32,7 +34,7 @@ export function tokenTotals(calls: Trace['calls']): TokenTotals {
 }
 
 export function answerMeta(
-  about: Pick<AnswerMeta, 'source' | 'model' | 'aiVersion' | 'latencyMs'>,
+  about: Pick<AnswerMeta, 'source' | 'model' | 'aiVersion' | 'latencyMs' | 'recordedOn'>,
   { calls, toolCalls }: Trace,
 ): AnswerMeta {
   return {

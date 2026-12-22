@@ -37,7 +37,7 @@
   },
   "Explorer": {
     "title": "Explora tus gastos",
-    "intro": "Filtra tus movimientos y míralos de distintas maneras. Vienen en camino las preguntas en español o en inglés.",
+    "intro": "Pregunta por tus gastos en español o en inglés, o filtra tus movimientos y míralos de distintas maneras.",
     "results": "Resultados",
     "loading": "Cargando…",
     "error": "No se pudieron cargar los resultados.",
@@ -191,6 +191,76 @@
       "first": "Ir a la primera página"
     }
   },
+  "Ask": {
+    "label": "Pregunta por tus gastos",
+    "button": "Preguntar",
+    "asking": "Preguntando…",
+    "shortcut": "{keys} para ir a la casilla",
+    "examples": "Ejemplos",
+    "more": "Más ejemplos",
+    "demo": "Modo de demostración: las respuestas vienen de un sustituto programado, no de la IA",
+    "marked": "Puesto por tu pregunta",
+    "retry": "Intentar de nuevo",
+    "clarify": {
+      "merchant": "¿A qué comercio te refieres?",
+      "amount": "¿A qué monto te refieres?",
+      "account": "¿A qué cuenta te refieres?",
+      "period": "¿A qué fechas te refieres?",
+      "category": "¿A qué categoría te refieres?"
+    },
+    "unsupported": {
+      "off_topic": "Solo puedo responder preguntas sobre los movimientos de esta demostración.",
+      "action_request": "No puedo mover dinero ni cambiar nada. Solo puedo consultar.",
+      "unavailable_data": "Eso no está en estos datos. Solo tienen movimientos.",
+      "other_currency": "Los montos de estos datos están en {currency}. Intenta de nuevo con montos en {currency}.",
+      "unsafe": "No puedo ayudarte con eso."
+    },
+    "failure": {
+      "ai_disabled": "La IA está apagada en este momento.",
+      "bot_check_failed": "No se pudo comprobar que no eres un bot. Intenta de nuevo.",
+      "ai_busy": "La IA está ocupada en este momento. Intenta de nuevo en un momento.",
+      "ai_refused": "La IA no quiso responder esta pregunta. Intenta decirla de otra forma.",
+      "invalid_output": "No pude convertir eso en una consulta. Intenta decirlo de otra forma.",
+      "ai_failed": "Algo falló de nuestro lado. Intenta de nuevo en un momento.",
+      "offline": "No se pudo conectar con Lupa. Revisa tu conexión e intenta de nuevo.",
+      "your_limit": "Llegaste al límite de preguntas por ahora. Los ejemplos y los filtros siguen funcionando. Puedes volver a preguntar después de esta hora: {time}.",
+      "shared_limit": "Esta demostración ya respondió todas las preguntas que puede por hoy. Los ejemplos y los filtros siguen funcionando. Puedes volver a preguntar después de esta hora: {time}.",
+      "budget_day": "El presupuesto de IA de la demostración para hoy se agotó. Los ejemplos y los filtros siguen funcionando.",
+      "budget_month": "El presupuesto de IA de la demostración para este mes se agotó. Los ejemplos y los filtros siguen funcionando."
+    },
+    "explain": {
+      "title": "Explicación",
+      "start": "Explicar",
+      "stop": "Detener",
+      "again": "Intentar de nuevo",
+      "working": "Escribiendo…",
+      "stopped": "Detenida.",
+      "unverified": "La explicación tenía un número que no coincide con los datos, así que no se muestra."
+    },
+    "how": {
+      "title": "Cómo se respondió",
+      "byHand": "Armaste esta vista con los filtros. No intervino la IA.",
+      "edited": "Cambiaste esta vista después de la respuesta de la IA.",
+      "question": "Pregunta",
+      "source": "Respuesta",
+      "live": "Nueva, de la IA",
+      "cache": "Guardada, de la misma pregunta hecha hoy",
+      "recorded": "Respuesta grabada · {model} · {date}",
+      "model": "Modelo",
+      "tokens": "Tokens",
+      "tokensValue": "{input} de entrada, {output} de salida",
+      "cached": "{read} leídos de la caché, {write} escritos en ella",
+      "cost": "Costo",
+      "latency": "Tiempo",
+      "seconds": "{seconds} s",
+      "tools": "Búsquedas",
+      "tool": "{name}({input}): {count, plural, one {# resultado} other {# resultados}}",
+      "noTools": "Ninguna",
+      "spec": "La consulta",
+      "sql": "El SQL",
+      "params": "Valores: {params}"
+    }
+  },
   "Charts": {
     "asTable": "Ver como tabla",
     "bars": "Barras. Usa las flechas para pasar de una a otra.",
@@ -252,7 +322,6 @@
   "About": {
     "title": "Cómo funciona",
     "intro": "Lupa convierte una pregunta sobre tus gastos en una consulta tipada. Código común y corriente la revisa, la convierte en SQL y la ejecuta. La IA nunca escribe SQL ni ve un movimiento.",
-    "status": "Lupa todavía está en construcción. Los filtros y los gráficos ya funcionan. La casilla para preguntar y los resúmenes aún no están.",
     "steps": {
       "title": "De la pregunta a la respuesta",
       "ask": "Preguntas en español o en inglés, o usas los filtros.",
@@ -286,6 +355,8 @@
       "tab": "Ir al siguiente enlace o botón",
       "shiftTab": "Volver atrás",
       "enter": "Abrir un enlace o presionar un botón",
+      "ctrlK": "Ir a la casilla de preguntas (⌘ + K en un Mac)",
+      "escape": "Detener una explicación mientras se escribe",
       "skip": "El primer Tab de cada página lleva a un enlace que salta el encabezado.",
       "safari": "En un Mac, Safari se salta los enlaces a menos que presiones Opción + Tab, o que actives el resaltado con el teclado en sus ajustes avanzados."
     }

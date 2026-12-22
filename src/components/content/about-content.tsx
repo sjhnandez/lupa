@@ -9,8 +9,7 @@ const keyClass =
   'rounded border border-control bg-card px-1.5 py-0.5 font-sans text-sm whitespace-nowrap';
 
 /**
- * How it works, the data, who wrote what, privacy and the keyboard (plan 4.4, 10.4). The keyboard
- * section lists only what works today: M3 removes the status line and adds Ctrl K and Escape.
+ * How it works, the data, who wrote what, privacy and the keyboard (plan 4.4, 7.11, 10.4).
  */
 export function AboutContent() {
   const t = useTranslations('About');
@@ -18,7 +17,6 @@ export function AboutContent() {
   return (
     <>
       <PageIntro title={t('title')} intro={t('intro')} />
-      <p className="mt-4 max-w-prose border-s-4 border-control ps-3">{t('status')}</p>
 
       <Section title={t('steps.title')}>
         <ol className={stepListClass}>
@@ -70,6 +68,14 @@ export function AboutContent() {
             <kbd className={keyClass}>Enter</kbd>
           </dt>
           <dd>{t('keyboard.enter')}</dd>
+          <dt>
+            <kbd className={keyClass}>Ctrl + K</kbd>
+          </dt>
+          <dd>{t('keyboard.ctrlK')}</dd>
+          <dt>
+            <kbd className={keyClass}>Escape</kbd>
+          </dt>
+          <dd>{t('keyboard.escape')}</dd>
         </dl>
         <p>{t('keyboard.skip')}</p>
         <p>{t('keyboard.safari')}</p>

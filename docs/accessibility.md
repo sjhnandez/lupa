@@ -19,6 +19,9 @@ behind it.
 | Every view passes axe at its own size and at 320 pixels, as a chart and as a table              | `e2e/views.spec.ts`                                              |
 | The arrow keys read every chart, and its tooltip stays under the pointer and closes with Escape | `e2e/views.spec.ts`, `src/components/charts/charts.test.tsx`     |
 | Arrows, Home, End and Space held with Alt, Ctrl, Meta or Shift are left to the browser          | `keyAction` (`src/components/keys.ts`), lint `lupa/plain-keys`   |
+| Ctrl K or ⌘K reaches the ask box, the focus stays there after Ask, and a choice takes the focus | `src/components/ask/ask.test.tsx`                                |
+| Refusals and failures come in an alert; the explanation is read once it is finished and checked | `src/components/ask/ask.test.tsx`                                |
+| Escape stops an explanation; the controls the AI set say so in their description                | `src/components/ask/ask.test.tsx`                                |
 | In forced colours, what is told apart by colour also differs in shape                           | `e2e/forced-colors.spec.ts`                                      |
 | The colours of the charts pass the palette's validator                                          | `test/docs.test.ts`, [palette-check.md](design/palette-check.md) |
 | Text has a contrast of at least 4.5 to 1, and controls at least 3 to 1                          | `src/styles/tokens.test.ts`                                      |

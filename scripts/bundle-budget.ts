@@ -1,5 +1,5 @@
 /**
- * Bundle budget (plan 10.3): first-load JavaScript for the explorer is at most 170 KB gzipped.
+ * Bundle budget (plan 10.3, ADR 0017): first-load JavaScript for the explorer is at most 175 KB gzipped.
  *
  * Next.js 16 no longer prints First Load JS sizes, so this script starts the production build,
  * reads the scripts each page loads from its HTML, gzips the built files and adds them up.
@@ -16,8 +16,8 @@ import { firstLoadScripts } from './bundle-lib.ts';
 const PORT = 3199;
 const ORIGIN = `http://localhost:${String(PORT)}`;
 const BUDGETS = [
-  { path: '/en', maxKb: 170 },
-  { path: '/es', maxKb: 170 },
+  { path: '/en', maxKb: 175 },
+  { path: '/es', maxKb: 175 },
 ];
 
 if (!existsSync('.next/BUILD_ID')) {

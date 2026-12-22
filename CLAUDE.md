@@ -75,7 +75,7 @@ ADR 0001.
 | `pnpm test:contract`                                            | The AI contract on the fake. `--real` runs it on src/ai/ and calls the API: the maintainer's   |
 | `pnpm test:storybook`                                           | Every story in Chromium, in both themes, with axe failing on any violation                     |
 | `pnpm test:integration`                                         | Testcontainers Postgres 17 (Docker)                                                            |
-| `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 170 KB gzipped)                                      |
+| `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 175 KB gzipped, ADR 0017)                            |
 | `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build             |
 | `pnpm test:visual`, `pnpm test:visual:update`                   | Screenshots inside the Playwright Docker image                                                 |
 | `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                 |

@@ -6,12 +6,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { defaultSpec } from '@/core/default-spec';
 import { decodeSpecText, encodeSpec } from '@/core/encode';
 import type { QuerySpec } from '@/core/spec';
+import { examples } from '@/data/examples';
 import type { QueryAnswer } from '@/server/answer-query';
 import { explorerCatalog } from '@/server/explorer-catalog';
 
 import { queryAnswer } from '../../../test/helpers/answers';
 import { openUrl } from '../../../test/helpers/navigation';
 import { renderWithIntl } from '../../../test/render';
+import { AskExamples } from '../ask/ask-examples';
 
 import { ExplorerView, type ExplorerProps } from './explorer-view';
 import { PERIOD_PRESETS } from './period-presets';
@@ -20,6 +22,7 @@ vi.mock('next/navigation', () => import('../../../test/helpers/navigation'));
 
 const TODAY = '2026-11-18';
 const opening = defaultSpec(TODAY);
+const EXAMPLES = examples('us', 'en', TODAY).map(({ question }) => question);
 const withPeriod = (period: QuerySpec['filters']['period']): QuerySpec => ({
   ...opening,
   filters: { ...opening.filters, period },
@@ -76,6 +79,8 @@ function open({ spec, initial }: { spec?: QuerySpec; initial?: ExplorerProps['in
         defaultSpec={opening}
         today={TODAY}
         catalog={explorerCatalog('us', 'en')}
+        ask={{ enabled: true, examples: EXAMPLES }}
+        askBelow={<AskExamples examples={EXAMPLES} enabled demo />}
         initial={
           initial === undefined
             ? {

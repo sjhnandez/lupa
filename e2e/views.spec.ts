@@ -170,10 +170,11 @@ test('a list sorts and turns its pages, and Back goes through them', async ({ pa
   // The link opens the same page, from the server.
   await page.reload();
   await expect(results(page)).toContainText('page 2 of 2');
-  expect(await amounts()).toEqual(second);
+  // The summary can come before the table, whose file loads on demand.
+  await expect.poll(amounts).toEqual(second);
   await page.goBack();
   await expect(results(page)).toContainText('page 1 of 2');
-  expect(await amounts()).toEqual(first);
+  await expect.poll(amounts).toEqual(first);
 });
 
 test.describe('when a view fails to load', () => {

@@ -5,8 +5,8 @@ writes SQL and never sees a transaction. This page shows the parts, how a reques
 and where each rule is enforced. The reasons are in the [decision records](adr/README.md).
 
 **Built so far:** the data, the query engine, the read routes (M1), the explorer with its filters and views
-(M2), and the routes that ask the AI, which answer with a stand-in for now. The question box and the
-summaries on the page come later in M3. Parts that don't exist yet are dashed below.
+(M2), the routes that ask the AI and the page's side of them (M3). Until the maintainer's module is in,
+the AI is a scripted stand-in. Parts that don't exist yet are dashed below.
 
 ## The parts
 
@@ -15,8 +15,8 @@ flowchart LR
   U[Browser]
   U -->|query in the URL| Q["/api/query"]
   U -->|merchant name| K["/api/merchants"]
-  U -.->|question| A["/api/ask"]
-  U -.->|query| E["/api/explain"]
+  U -->|question| A["/api/ask"]
+  U -->|query| E["/api/explain"]
 
   Q --> V[Check the query] --> X[Compile to SQL] --> P[("Postgres, read-only role")]
   P --> R[Name and format the result] --> U
@@ -85,7 +85,8 @@ If the missing days can't be added within 4 seconds, the answer comes from the d
 ## Asking a question
 
 `POST /api/ask` takes JSON: `question`, `locale`, `ds` and the Turnstile `token`. It answers with
-`{ outcome, meta }`: a query, a choice between queries or a fixed refusal, and what making it took.
+`{ outcome, labels, meta }`: a query, a choice between queries or a fixed refusal, a sentence naming each
+option of a choice (the browser doesn't have the merchants' names), and what making it took.
 
 ```mermaid
 sequenceDiagram
@@ -164,18 +165,38 @@ The answer is a stream of server-sent events. A refusal by a guard comes before 
 Before `done`, `checkNumbers` reads every number in the text back and looks for it in the facts. If one isn't
 there, `verified` is `false`: the interface hides the text, and it isn't cached.
 
+## On the page
+
+The ask bar is in the page's HTML, but what asking needs isn't: the code that calls the routes, Cloudflare's
+script and the notices load when the visitor first reaches for the box or an example (ADR 0006, plan 10.3).
+
+| What the visitor does or sees                                            | Where                                                            |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Asks, with Ctrl K or ⌘K to reach the box; one question at a time         | [`ask-bar.tsx`](../src/components/ask/ask-bar.tsx), `use-ask.ts` |
+| Clicks an example: asked without a bot check, answered from a recording  | `use-ask.ts`                                                     |
+| A token for each live question, invisible unless Cloudflare asks         | [`turnstile.ts`](../src/components/ask/turnstile.ts)             |
+| A fixed, localized text for every refusal and failure (plan 4.6)         | [`ask-notice.tsx`](../src/components/ask/ask-notice.tsx)         |
+| The controls the answer set carry a mark until they are edited           | [`ai-marks.ts`](../src/core/ai-marks.ts), `explorer/ai-mark.tsx` |
+| The explanation streams; only a verified, finished one stays and is read | [`explain-panel.tsx`](../src/components/ask/explain-panel.tsx)   |
+| "How this was answered": model, tokens, cost, time, searches, query, SQL | [`how-answered.tsx`](../src/components/ask/how-answered.tsx)     |
+
+An answer that is a query goes into the URL with its question, `q`, as a new step in the history. Opening
+that URL shows the view and the question and asks nothing. The marks live only in the page: a shared link has
+none, since nothing was asked there.
+
 ## Where the code lives
 
-| Folder                                                  | What it holds                                                                                                               |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [`src/core/`](../src/core/query.ts)                     | The QuerySpec, periods, the SQL compiler, the in-memory engine, results, facts and formatting                               |
-| [`src/data/`](../src/data/materialize.ts)               | The catalog, the generator, and adding days to Postgres ([data.md](data.md))                                                |
-| [`src/db/`](../src/db/run-query.ts)                     | The schema, migrations, connections, the query runner and merchant search                                                   |
-| [`src/server/`](../src/server/answer-query.ts)          | What the routes share: answering a query, reading parameters, error answers, the clock, and the AI routes with their guards |
-| [`src/app/api/`](../src/app/api/query/route.ts)         | The routes: `query`, `merchants`, `ask`, `explain`, `health`, `cron/daily`                                                  |
-| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx) | The pages, in `/en` and `/es`                                                                                               |
-| [`src/ai-contract/`](../src/ai-contract/types.ts)       | The types between the app and the AI module, and a stand-in for tests                                                       |
-| [`src/ai/`](../src/ai/index.ts)                         | The AI module, written by the maintainer by hand                                                                            |
+| Folder                                                            | What it holds                                                                                                               |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [`src/core/`](../src/core/query.ts)                               | The QuerySpec, periods, the SQL compiler, the in-memory engine, results, facts and formatting                               |
+| [`src/data/`](../src/data/materialize.ts)                         | The catalog, the generator, and adding days to Postgres ([data.md](data.md))                                                |
+| [`src/db/`](../src/db/run-query.ts)                               | The schema, migrations, connections, the query runner and merchant search                                                   |
+| [`src/server/`](../src/server/answer-query.ts)                    | What the routes share: answering a query, reading parameters, error answers, the clock, and the AI routes with their guards |
+| [`src/app/api/`](../src/app/api/query/route.ts)                   | The routes: `query`, `merchants`, `ask`, `explain`, `health`, `cron/daily`                                                  |
+| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx)           | The pages, in `/en` and `/es`                                                                                               |
+| [`src/components/`](../src/components/explorer/explorer-view.tsx) | The explorer, its filters and views, the charts, and the ask bar with what comes of a question (`ask/`)                     |
+| [`src/ai-contract/`](../src/ai-contract/types.ts)                 | The types between the app and the AI module, and a stand-in for tests                                                       |
+| [`src/ai/`](../src/ai/index.ts)                                   | The AI module, written by the maintainer by hand                                                                            |
 
 **`src/core/` does no I/O.** It reads no clock, network or database: the date and the rows are passed in.
 Its one tie to the database is that the compiler imports the table definitions, to name the columns.

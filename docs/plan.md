@@ -1192,7 +1192,7 @@ working on hardening and docs.
 |---|---|
 | Core Web Vitals at p75 (field) | LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 |
 | Lighthouse, mobile (lab) | Performance ≥ 90, accessibility 100, best practices ≥ 95, SEO ≥ 90 |
-| First-load JavaScript, explorer | ≤ 170 KB gzipped |
+| First-load JavaScript, explorer | ≤ 175 KB gzipped (170 until M3.4; ADR 0017) |
 | `/api/query`, warm | p95 ≤ 300 ms |
 | `/api/ask` live, recommended model | p95 ≤ 4 s |
 

@@ -3,6 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
+import type { Markable } from '@/core/ai-marks';
+
+import { Mark, useMark } from './ai-mark';
 import { buttonClass, controlClass, fieldLabelClass } from './field';
 import { usePanels } from './use-panels';
 
@@ -23,15 +26,19 @@ export function FilterMenu({
   label,
   value,
   inline,
+  part,
   children,
 }: {
   label: string;
   value: string;
   /** In the phone's sheet the panel pushes the rest down instead of covering it. */
   inline: boolean;
+  /** Which part of the query it holds, to mark it when the AI set it. */
+  part: Markable;
   children: (panels: Panels, close: () => void) => ReactNode;
 }) {
   const id = useId();
+  const { marked, describedBy } = useMark(part);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // Dismissed: closed from inside, so the focus goes back to the button.
@@ -69,12 +76,14 @@ export function FilterMenu({
     <div ref={root} className="relative flex max-w-full flex-col items-start gap-1">
       <span id={`${id}-label`} className={fieldLabelClass}>
         {label}
+        <Mark shown={marked} />
       </span>
       <button
         ref={button}
         id={`${id}-button`}
         type="button"
         aria-labelledby={`${id}-label ${id}-button`}
+        aria-describedby={describedBy}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? `${id}-panel` : undefined}
