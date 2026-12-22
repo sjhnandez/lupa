@@ -3,14 +3,17 @@
  * BASE_SHA and HEAD_SHA; on main it checks HEAD against the ai-handover tag only.
  *
  * The tag has been on main since the handover (M3.7), so a clone without it can't be checked: that fails
- * rather than pass with nothing checked.
+ * rather than pass with nothing checked. So does a tag that has moved from HANDOVER_COMMIT.
  */
-import { checkAuthorship, HANDOVER_TAG } from './authorship-lib.ts';
+import { checkAuthorship, HANDOVER_COMMIT, HANDOVER_TAG } from './authorship-lib.ts';
 
 const head = process.env.HEAD_SHA ?? 'HEAD';
 const base = process.env.BASE_SHA === '' ? undefined : process.env.BASE_SHA;
 
-const result = checkAuthorship({ cwd: process.cwd(), head, base });
+// Only the tests of this job set it: their repositories have commits of their own.
+const handover = process.env.AUTHORSHIP_HANDOVER_COMMIT ?? HANDOVER_COMMIT;
+
+const result = checkAuthorship({ cwd: process.cwd(), head, base, handover });
 
 if (!result.enforced) {
   console.error(
