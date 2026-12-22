@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -103,5 +103,41 @@ describe('checkAuthorship', () => {
         violations: [],
       });
     });
+  });
+});
+
+describe('the CI job', () => {
+  const SCRIPT = join(import.meta.dirname, 'authorship.ts');
+
+  /** Runs `node scripts/authorship.ts` in the test repository, as CI does on main. */
+  function job() {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { ...process.env, HEAD_SHA: 'HEAD', BASE_SHA: '' },
+    });
+    return { status, output: stdout + stderr };
+  }
+
+  it('fails when the tag is missing, rather than pass with nothing checked', () => {
+    const { status, output } = job();
+    expect(status).toBe(1);
+    expect(output).toContain("The ai-handover tag isn't in this clone");
+  });
+
+  it('says that it is enforced, and passes, when nothing breaks the rule', () => {
+    git('tag', 'ai-handover');
+    commit('src/ai/parse.ts', 'feat: parse questions');
+    const { status, output } = job();
+    expect(status).toBe(0);
+    expect(output).toContain('Enforced since ai-handover');
+  });
+
+  it('fails on a commit co-authored by Claude in src/ai/ after the tag', () => {
+    git('tag', 'ai-handover');
+    const bad = commit('src/ai/index.ts', `fix: tweak the prompt\n\n${CLAUDE}`);
+    const { status, output } = job();
+    expect(status).toBe(1);
+    expect(output).toContain(bad.slice(0, 12));
   });
 });

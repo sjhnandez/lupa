@@ -2,8 +2,8 @@
  * The authorship check (plan 11.7, ADR 0010). It fails when:
  *  - a pull request that touches src/ai/ contains any commit with a Co-Authored-By: Claude trailer;
  *  - any commit after the `ai-handover` tag touches src/ai/ with that trailer.
- * Before the tag exists (it is created at the end of M3), nothing is enforced: the M0 stub in
- * src/ai/index.ts was itself committed by the build session.
+ * Without the tag nothing can be enforced, since the M0 stub in src/ai/index.ts was itself committed by
+ * the build session. The tag has existed since M3.7, so the job (authorship.ts) fails a clone without it.
  */
 import { execFileSync } from 'node:child_process';
 
