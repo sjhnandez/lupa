@@ -22,15 +22,10 @@ import {
   type QueryContext,
   type StatsResult,
 } from './query.ts';
+import { oneOf, text, textOrNull } from './rows.ts';
 import { foldCase, sortName } from './search-text.ts';
-import {
-  WEEKDAYS,
-  type Filters,
-  type Kind,
-  type Metric,
-  type QuerySpec,
-  type View,
-} from './spec.ts';
+import { KINDS } from './spec-values.ts';
+import { WEEKDAYS, type Filters, type Metric, type QuerySpec, type View } from './spec.ts';
 
 /**
  * `compile(spec, ctx)` (plan 7.5, ADR 0005): a validated spec as one parameterized SELECT. Every
@@ -109,9 +104,7 @@ function where(filters: Filters, ctx: QueryContext, days: SQL): SQL {
   );
 }
 
-// Reading rows. The driver returns bigint and numeric as text.
-
-const text = (value: unknown) => value as string;
+// Reading rows. The driver returns bigint and numeric as text; `rows.ts` checks each column.
 
 function aggregateFrom(row: ResultRow, prefix = ''): Aggregate {
   const largest = row[`${prefix}max`];
@@ -145,7 +138,7 @@ const GROUPS: Record<GroupBy, { key: SQL; join: SQL }> = {
 const keyOrder = (by: GroupBy) => (by === 'weekday' ? sql`key` : sql`key collate "C"`);
 
 const groupKey = (by: GroupBy, key: unknown) =>
-  by === 'weekday' ? (WEEKDAYS[Number(key) - 1] ?? text(key)) : text(key);
+  by === 'weekday' ? (WEEKDAYS[Number(key) - 1] ?? text(key, 'key')) : text(key, 'key');
 
 /** Orders groups by what the reader sees: localized names, or the dataset's week. */
 function labelOrder(by: GroupBy, ctx: QueryContext): SQL {
@@ -251,15 +244,15 @@ order by page.position`,
       rows: rows
         .filter((row) => row.id !== null)
         .map((row) => ({
-          id: text(row.id),
-          accountId: text(row.account_id),
-          postedOn: text(row.posted_on),
-          merchantId: text(row.merchant_id),
-          descriptor: text(row.descriptor),
+          id: text(row.id, 'id'),
+          accountId: text(row.account_id, 'account_id'),
+          postedOn: text(row.posted_on, 'posted_on'),
+          merchantId: text(row.merchant_id, 'merchant_id'),
+          descriptor: text(row.descriptor, 'descriptor'),
           amountMinor: Number(row.amount_minor),
-          categoryId: text(row.category_id),
-          kind: row.kind as Kind,
-          refTxnId: row.ref_txn_id as string | null,
+          categoryId: text(row.category_id, 'category_id'),
+          kind: oneOf(KINDS, row.kind, 'kind'),
+          refTxnId: textOrNull(row.ref_txn_id, 'ref_txn_id'),
         })),
       count: Number(rows[0]?.count),
       outMinor: Number(rows[0]?.money_out),
@@ -347,7 +340,7 @@ where ${where(spec.filters, ctx, within(range))}
 group by 1
 order by 1`,
     decode: (rows) => {
-      const found = new Map(rows.map((row) => [text(row.start), aggregateFrom(row)]));
+      const found = new Map(rows.map((row) => [text(row.start, 'start'), aggregateFrom(row)]));
       const starts = range === null ? [] : bucketStarts(range, view.bucket, ctx.weekStart);
       const strays = [...found.keys()].filter((start) => !starts.includes(start));
       if (strays.length > 0) throw new Error(`Buckets outside the range: ${strays.join(', ')}`);

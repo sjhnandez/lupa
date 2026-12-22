@@ -13,7 +13,9 @@ The plan in [docs/plan.md](docs/plan.md) is the source of truth. Each task:
 3. ships its tests and docs in the same pull request, with every user-facing string in English
    and Spanish;
 4. passes `pnpm check` locally and every CI job;
-5. is reviewed and squash-merged by the maintainer.
+5. is squash-merged by Claude Code once CI is green and its `/code-review` findings are fixed
+   ([ADR 0016](docs/adr/0016-the-session-merges-its-own-pull-requests.md)). Pull requests that touch
+   `src/ai/` are merged by the maintainer.
 
 ## Rules that are enforced
 

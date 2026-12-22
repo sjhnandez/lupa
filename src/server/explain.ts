@@ -24,6 +24,7 @@ import {
   patience,
   readTrace,
   settle,
+  traceIn,
   tryToCache,
   type AiDeps,
 } from './live-call';
@@ -73,7 +74,7 @@ async function relay(
         send('delta', { text: event.text });
         continue;
       }
-      const trace = readTrace((next.value as { trace?: unknown } | null)?.trace);
+      const trace = traceIn(next.value);
       return { done: event && event.text.trim() !== '' ? event : null, trace };
     }
   } finally {

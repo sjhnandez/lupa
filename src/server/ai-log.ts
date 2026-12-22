@@ -7,7 +7,7 @@ import type { Locale } from '@/i18n/routing';
 
 import type { AiRoute } from './ai-config';
 import { tokenTotals } from './ai-meta';
-import { reasonFor } from './reason';
+import { reasonFor } from '@/db/reason';
 
 /** One request to the AI routes, however it was answered (plan 6.5, 10.5). */
 export type AiRequest = {

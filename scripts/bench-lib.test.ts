@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { percentile, summarize, timingTable } from './bench-lib';
+import { isBusy, loadLine, percentile, summarize, timingTable } from './bench-lib';
 
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => n - i);
 
@@ -35,6 +35,32 @@ describe('timingTable', () => {
         '| total | 3 | 2.0 | 3.0 | 3.0 |',
         '| list | 1 | 5.0 | 5.0 | 5.0 |',
       ].join('\n'),
+    );
+  });
+});
+
+describe('isBusy', () => {
+  it.each([
+    [0, 16, false],
+    [8, 16, false],
+    [8.01, 16, true],
+    [10.92, 16, true],
+    [1.5, 2, true],
+  ])('takes a load of %d on %d cores as busy: %s', (average, cores, busy) => {
+    expect(isBusy({ average, cores })).toBe(busy);
+  });
+});
+
+describe('loadLine', () => {
+  it('gives the load with two decimals, and says nothing more on a quiet machine', () => {
+    expect(loadLine('before', { average: 1.234, cores: 16 })).toBe(
+      'Load average 1.23 on 16 cores before.',
+    );
+  });
+
+  it('warns on a busy one', () => {
+    expect(loadLine('after', { average: 9, cores: 16 })).toBe(
+      'Load average 9.00 on 16 cores after. ⚠ The machine is busy: these timings may be noise.',
     );
   });
 });

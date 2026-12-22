@@ -338,7 +338,7 @@
     },
     "authors": {
       "title": "Who wrote what",
-      "claude": "Claude Code wrote the app, the data, the tests and the documentation. The maintainer reviewed every change before it went in.",
+      "claude": "Claude Code wrote the app, the data, the tests and the documentation. The maintainer reviewed every change until December 2026; since then, Claude Code merges its own once every check has passed.",
       "maintainer": "The part that talks to the AI is different. The maintainer writes it by hand, and automatic checks keep Claude Code out of it.",
       "link": "Mistakes the AI made, and how they were caught"
     },

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOGS, CATEGORIES, queryContext } from '@/data/catalog';
@@ -109,7 +109,7 @@ describe('compile: one SQL snapshot per view', () => {
 });
 
 describe('compile: what reaches the SQL', () => {
-  it('keeps every value from the spec out of the text, in the parameters', () => {
+  it('keeps every value from the spec out of the text, in the parameters', async () => {
     const arb = querySpecArb({
       categories: CATEGORIES.map((c) => c.id),
       merchants: CATALOGS.us.merchants.map((m) => m.id),
@@ -118,7 +118,7 @@ describe('compile: what reaches the SQL', () => {
     });
     // The whole vocabulary of the statements: no quoted literal can come from anywhere else.
     const literals = new Set(["'transfer'", "'week'", "'month'"]);
-    fc.assert(
+    await fc.assert(
       fc.property(arb, (s) => {
         const { sql, params } = compile(s, us);
         for (const literal of sql.match(/'[^']*'/g) ?? []) expect(literals).toContain(literal);

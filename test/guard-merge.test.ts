@@ -1,0 +1,151 @@
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+// The guard that lets the session merge its own pull requests but never one that touches
+// src/ai/, and never with --admin (ADR 0016). Exit code 2 blocks. A stub `gh` on PATH stands in
+// for GitHub: it logs every call and lists the files in GH_FILES.
+const GUARD = '.claude/hooks/guard-merge.sh';
+
+let dir: string;
+let log: string;
+
+beforeAll(() => {
+  dir = mkdtempSync(join(tmpdir(), 'guard-merge-'));
+  log = join(dir, 'gh.log');
+  const stub = join(dir, 'gh');
+  writeFileSync(
+    stub,
+    [
+      '#!/usr/bin/env bash',
+      'echo "$*" >> "$GH_LOG"',
+      'if [ -n "$GH_FAIL" ]; then echo "HTTP 502" >&2; exit 1; fi',
+      'case "$1 $2" in',
+      `  "pr view") echo '{"number":7,"url":"https://github.com/owner/repo/pull/7"}' ;;`,
+      '  "api "*) for f in $GH_FILES; do echo "$f"; done ;;',
+      'esac',
+    ].join('\n'),
+  );
+  chmodSync(stub, 0o755);
+});
+
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+function run(command: string, env: { files?: string; fail?: boolean } = {}) {
+  writeFileSync(log, '');
+  const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
+  const result = spawnSync('bash', [GUARD], {
+    input,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${dir}:${process.env.PATH ?? ''}`,
+      GH_LOG: log,
+      GH_FILES: env.files ?? 'src/core/spec.ts docs/plan.md',
+      GH_FAIL: env.fail === true ? '1' : '',
+    },
+  });
+  return { status: result.status, stderr: result.stderr, calls: readFileSync(log, 'utf8') };
+}
+
+describe('guard-merge', () => {
+  it.each([
+    'gh pr merge 7 --squash',
+    'gh pr merge --squash',
+    'gh pr merge https://github.com/owner/repo/pull/7 --squash --delete-branch',
+    'gh pr merge -R owner/repo 7 --squash',
+    'gh pr merge 7 --squash --auto',
+  ])('allows %s when no file is under src/ai/', (command) => {
+    const result = run(command);
+    expect(result.status).toBe(0);
+    expect(result.calls).toContain('pulls/7/files');
+  });
+
+  it.each([
+    'src/ai/index.ts',
+    'src/ai/prompts/parse.ts',
+    // A rename out of src/ai/ is listed with its old path as well.
+    'src/ai/old.ts src/core/old.ts',
+  ])('blocks a merge whose files include %s', (files) => {
+    const result = run('gh pr merge 7 --squash', { files: `docs/plan.md ${files}` });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('touches src/ai/');
+  });
+
+  it('allows src/ai-contract/, which is ours', () => {
+    expect(run('gh pr merge 7 --squash', { files: 'src/ai-contract/fake.ts' }).status).toBe(0);
+  });
+
+  it('passes the target and the repository to gh, not a flag value', () => {
+    const { calls } = run('gh pr merge --subject "fix: 12" -R owner/repo 7 --squash');
+    expect(calls).toContain('pr view 7 -R owner/repo --json number,url');
+  });
+
+  it('checks a merge anywhere in a chain of commands', () => {
+    const command = 'pnpm check && gh pr merge 7 --squash; git pull';
+    expect(run(command, { files: 'src/ai/index.ts' }).status).toBe(2);
+    expect(run(`echo $(gh pr merge 7 --squash)`, { files: 'src/ai/index.ts' }).status).toBe(2);
+  });
+
+  it('blocks --admin without asking GitHub', () => {
+    const result = run('gh pr merge 7 --squash --admin');
+    expect(result.status).toBe(2);
+    expect(result.calls).toBe('');
+  });
+
+  it.each([
+    'gh api -X PUT repos/owner/repo/pulls/7/merge -f merge_method=squash',
+    `gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'`,
+    `gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: "x"}) { clientMutationId } }'`,
+  ])('blocks merging through the API: %s', (command) => {
+    expect(run(command).status).toBe(2);
+  });
+
+  it('fails closed when GitHub cannot be asked', () => {
+    const result = run('gh pr merge 7 --squash', { fail: true });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("couldn't ask GitHub");
+  });
+
+  it('fails closed on a command it cannot split', () => {
+    expect(run(`gh pr merge 7 --subject 'unclosed`).status).toBe(2);
+  });
+
+  it.each([
+    'git merge origin/main',
+    'gh pr view 7 --json mergeable,mergeStateStatus',
+    'echo "gh pr merge 7"',
+    'git commit -F - <<EOF\ndocs: why gh pr merge 7 --admin is blocked\nEOF',
+    'pnpm test',
+  ])('lets %s run without asking GitHub', (command) => {
+    const result = run(command);
+    expect(result.status).toBe(0);
+    expect(result.calls).toBe('');
+  });
+
+  it('runs before every Bash call (.claude/settings.json)', () => {
+    const settings: unknown = JSON.parse(readFileSync('.claude/settings.json', 'utf8'));
+    const hooks: unknown =
+      typeof settings === 'object' && settings !== null && 'hooks' in settings
+        ? settings.hooks
+        : undefined;
+    const preToolUse: unknown =
+      typeof hooks === 'object' && hooks !== null && 'PreToolUse' in hooks
+        ? hooks.PreToolUse
+        : undefined;
+    expect(preToolUse).toContainEqual({
+      matcher: 'Bash',
+      hooks: [{ type: 'command', command: '"$CLAUDE_PROJECT_DIR"/.claude/hooks/guard-merge.sh' }],
+    });
+  });
+
+  it('ignores tools other than Bash', () => {
+    const input = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: 'x.md' } });
+    expect(spawnSync('bash', [GUARD], { input, encoding: 'utf8' }).status).toBe(0);
+  });
+});

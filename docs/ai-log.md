@@ -2,8 +2,78 @@
 
 Every substantive mistake the AI made while building Lupa: what was wrong, how it was caught,
 the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in Claude Code.
+Newer entries also say what now fails if the mistake comes back (**Enforced by**). `/correct`
+reads the log for mistakes that happened twice and turns each into a check.
 
 ---
+
+### 2026-12-17 · PR #113 · A way to reproduce a bug that could have called the real AI
+
+- **What was wrong:** `/blast-radius` told the agent to reproduce a risk in the running app with
+  `pnpm build && pnpm start`. Without `AI_IMPL=fake`, `registeredAi` loads the maintainer's
+  module whenever a key is set (and `next start` loads `.env*` files), so following the command
+  could have called the Claude API (rule 2).
+- **How it was caught:** `/code-review`, which followed the command to `src/server/ai-registry.ts`.
+- **Fix:** reproducing always runs on the fake: the end-to-end suite, or `AI_IMPL=fake` with
+  `scripts/with-test-db.ts`. The command says what happens without it.
+- **Lesson:** an instruction that starts the app names the mode it runs in; the default is the
+  real module.
+- **Enforced by:** nothing: a judgement call, under CLAUDE.md rule 2. Every command in
+  `.claude/commands/` that starts the app could be checked for `AI_IMPL=fake`: a candidate for
+  `/correct`.
+
+### 2026-12-17 · PR #113 · A claim that the tests run the maintainer's module
+
+- **What was wrong:** `/blast-radius` and `/review-ai` said that `pnpm test` and
+  `pnpm test:contract` run the AI module, so a review could take a fact about it as far as "ran
+  it". In fake mode the contract runs on the fake, and the module holds only `index.ts`: neither
+  suite runs a line of it.
+- **How it was caught:** `/code-review`, which read `scripts/test-contract.ts` and listed the
+  module.
+- **Fix:** both commands say the module's code runs only in tests the maintainer writes for it,
+  and that without one a fact about it stops at reasoning.
+- **Lesson:** before writing what a suite covers, read what it includes.
+- **Enforced by:** nothing: a judgement call.
+
+### 2026-12-17 · PR #118 · A date range that started at the current time of day
+
+- **What was wrong:** `pnpm retro --since 2026-12-16` passed the date to git as it was, and git
+  reads a bare date as that day at the current time. A run in the evening left out the morning
+  of the milestone's first day, the exact use `/ai-log` now suggests.
+- **How it was caught:** `/code-review`, which ran `git log` with both forms on this repository.
+- **Fix:** a date starts at `00:00:00`; the range is built in `retro-lib.ts`.
+- **Lesson:** run a date-handling tool against real data at an awkward hour before trusting its
+  edges.
+- **Enforced by:** `logRange` in `scripts/retro-lib.test.ts`.
+
+### 2026-12-17 · PR #112 · Mutants that survive because Stryker doesn't run the tests
+
+- **What was wrong:** the test reviewer's sweep counted surviving mutants in any file as a lead.
+  Stryker runs only the Node unit tests (`vitest.stryker.config.ts`), so a file covered by
+  component, integration or end-to-end tests, such as `src/core/compile.ts` with its
+  `compile.int.test.ts`, shows survivors those tests catch. The sweep could have called the only
+  tests of that code low value.
+- **How it was caught:** `/code-review`, which read the Stryker config.
+- **Fix:** the lead is used only in `src/core/` and `src/server/`, after checking the other
+  suites for each survivor.
+- **Lesson:** before using a tool's output as evidence, check what it ran.
+- **Enforced by:** nothing: a judgement call.
+
+### 2026-12-17 · PR #109 · A review rule that the plan's own guard order breaks
+
+- **What was wrong:** the new review checklist called any cache hit that skips Turnstile, the
+  limits or the budget a trust-boundary bug. Plan 7.8 puts recorded examples and the cache before
+  them on purpose, so every review following the checklist would have flagged the designed
+  pipeline in `ask.ts` and `explain.ts`.
+- **How it was caught:** `/code-review`, which read plan 7.8.
+- **Fix:** a skip is a finding only when plan 7.8 doesn't allow it.
+- **Lesson:** three of these five came from text adapted from gstack and pstack and not checked
+  against this repository (this one, the Stryker lead in #112, and what the suites run in #113),
+  and a fourth, `pnpm retro`'s 48-hour follow-ups, was caught by running it before review. A rule
+  taken from another project is checked against the plan and the config it will meet before it
+  ships.
+- **Enforced by:** nothing: a judgement call. A class for `/correct`, which may find a check for
+  part of it.
 
 ### 2026-12-17 · M3.3 · A time limit that started again with every word
 
@@ -66,6 +136,11 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
 - **Fix:** no pixel may differ. The first attempt still allowed each pixel's colour to shift, which
   `/code-review` caught.
 - **Lesson:** try a gate on a change it must stop. A tolerance chosen by feel is a guess.
+- **Enforced by:** `test/visual-tolerance.test.ts`, which reads the visual config: `maxDiffPixels`
+  and `threshold` are set to 0, since Playwright's default threshold is 0.2; no project loosens them or
+  skips its screenshots; and the config never skips or rewrites the baselines. It parses every
+  Playwright file, and a screenshot whose options allow a difference, or can't be read where they are
+  written, fails. It fails on both configs that let a change through.
 
 ### 2026-12-16 · M2.3, found in M2.7 · The same bug, fixed in one place only
 
@@ -73,9 +148,13 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
   going back. The code review of M2.4 had found exactly this in the charts. It was fixed there, and nobody
   looked for the other places that handle arrow keys.
 - **How it was caught:** by reading the tabs' code to write a keyboard journey.
-- **Fix:** one shared check (`src/components/has-modifier.ts`) for the charts, the tabs and the lists of
-  options, which had it too, with tests.
+- **Fix:** one shared check for the charts, the tabs and the lists of options, which had it too, with
+  tests. Its code review then found Ctrl and Space still choosing a period, and Shift and Enter no longer
+  choosing an option (#92).
 - **Lesson:** a finding is about a pattern, not a line. Search for its siblings before closing it.
+- **Enforced by:** `keyAction` (`src/components/keys.ts`), the one way to read the keys that move, which
+  leaves them to the browser with a modifier; lint `lupa/plain-keys` fails on comparing `event.key` with
+  them, or looking anything up by it, anywhere else in the pages and components.
 
 ### 2026-12-16 · M2.3, found in M2.5 · Every tab looked open in a contrast theme
 
@@ -188,9 +267,14 @@ the fix, and the lesson (plan 11.6). Newest first. Add entries with `/ai-log` in
   reason, which is in `cause`. M1.8 repeated the pattern in two more places.
 - **How it was caught:** `/code-review`, by reading Drizzle's error class. The tests rejected with a
   plain `Error('us broke')`, which the driver never throws.
-- **Fix:** `reasonFor` (`src/server/reason.ts`), tested with Drizzle's own error class.
+- **Fix:** `reasonFor` (now `src/db/reason.ts`), tested with Drizzle's own error class.
 - **Lesson:** build the errors in a test the way the library does, or the test checks an error that
   can't happen.
+- **Enforced by:** lint `lupa/log-reasons` (`lint/log-reasons.mjs`, tested in
+  `test/log-reasons.test.ts`), which names `reasonFor`. It goes by type, not by name: outside
+  `reasonFor` and tests, it fails on reading `message` or `stack` off any Error, on an Error in a
+  template or `String()`, and on handing `console` an Error or a value of unknown type. `reasonFor`
+  moved to `src/db`, so the pool's own logs, the last two that printed `error.message`, use it too.
 
 ### 2026-12-16 · M1.7 · Right numbers under wrong names
 

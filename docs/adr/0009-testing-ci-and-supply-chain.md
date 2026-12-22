@@ -31,12 +31,19 @@ catch what review misses, and a reviewer of the repository has to be able to see
 
 - **fast-check 4.11.0** (dev dependency, exact). The generator's invariants (plan 6.4) run as
   properties over random dates, and M1.6's 500-spec property test will use it too.
+- **fast-check 5.0.1 since 2026-12-21.** `fc.assert` and `fc.sample` return a promise in 5, even
+  for a synchronous property, so every call is awaited inside an async test. Without the `await` the
+  test passes and a false property shows up only as an unhandled rejection, tied to no test; lint's
+  `no-floating-promises` fails on the missing `await`. The import is `import * as fc`, `fc.property` takes sync and async predicates alike, and
+  `fc.check` is gone: a plugin's `onAllRunsComplete` receives the run's details instead.
 
 ### As built (M2.8): the explorer's look and speed
 
 - **Screenshots of every view** in both languages and both themes, on a desktop and a phone, and three in
   forced colours. Any difference fails, in any pixel but those that smooth an edge. The image draws the
   same pixels each time, and the first tolerance, 0.1% of the page, once let a line of text change.
+  `test/visual-tolerance.test.ts` fails if the config, a project or any one screenshot allows a difference
+  again, or if the config skips or rewrites the baselines.
 - **Lighthouse also opens a chart and a list,** whose code loads on demand, and not only the first view.
 - **Measured on 2026-12-16,** on the production build with the test database, against the budgets of plan
   10.3. CI checks all but `/api/query`, which `pnpm bench:query` times on a developer's machine, where

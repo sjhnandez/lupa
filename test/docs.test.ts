@@ -300,3 +300,97 @@ describe('docs/design/palette-check.md', () => {
     expect(text).not.toContain('[FAIL]');
   });
 });
+
+/**
+ * CLAUDE.md's architecture map, as `[path, description]` rows. A line that starts with spaces
+ * carries on the row above it.
+ */
+function mapRows(markdown: string): [string, string][] {
+  const start = markdown.indexOf('## Architecture map');
+  const block = /```\n([\s\S]*?)```/.exec(markdown.slice(start))?.[1] ?? '';
+  const rows: [string, string][] = [];
+  for (const line of block.split('\n').filter((l) => l.trim() !== '')) {
+    const last = rows.at(-1);
+    if (line.startsWith(' ') && last) last[1] += ` ${line.trim()}`;
+    else {
+      const [path = '', ...rest] = line.split(/\s{2,}/);
+      rows.push([path, rest.join(' ')]);
+    }
+  }
+  return rows;
+}
+
+/** Names the map gives that aren't files or directories of their own. */
+const STANDS_FOR: Record<string, string> = {
+  // The explorer is the locale's index page.
+  'src/app/[locale]/explorer': 'src/app/[locale]/page.tsx',
+};
+
+/**
+ * What the map names that doesn't exist: each path in the first column, every path-like token,
+ * and every item of a list that is one lowercase name (`spec`, `run-query`, `cron/daily`,
+ * `en.json`), looked up in the row's directory. A list starts after its label ("pages:"), and
+ * text in parentheses isn't checked. Items of more than one word are prose, and so are the
+ * ones it calls `later`.
+ */
+function missingFromMap(markdown: string, exists: (path: string) => boolean): string[] {
+  const missing: string[] = [];
+  const found = (path: string) =>
+    exists(STANDS_FOR[path] ?? path) ||
+    ['.ts', '.tsx', '.md', '.json'].some((ext) => exists(`${path}${ext}`));
+  for (const [path, description] of mapRows(markdown)) {
+    if (!exists(path)) missing.push(path);
+    const dir = path.endsWith('/') ? path : `${dirname(path)}/`;
+    const plain = description.replace(/\([^)]*\)/g, ' ');
+    for (const token of plain.match(/\b(?:src|e2e|test|scripts|docs|data)\/[\w./[\]-]*\w/g) ?? []) {
+      if (!found(token)) missing.push(token);
+    }
+    // A clause is a list, after its label if it has one: "pages: explorer, evals".
+    const items = plain
+      .split(/;| — /)
+      .flatMap((clause) => (clause.split(':').at(-1) ?? '').split(','))
+      .map((item) => item.trim());
+    for (const item of items) {
+      if (!/^[a-z][a-z0-9-]*(?:\/[a-z0-9-]+)*(?:\.[a-z]+|\/)?$/.test(item)) continue;
+      const target = `${dir}${item}`.replace(/\/$/, '');
+      if (!found(target)) missing.push(`${path} ${item}`);
+    }
+  }
+  return missing;
+}
+
+describe("CLAUDE.md's architecture map", () => {
+  const onDisk = (path: string) => existsSync(join(ROOT, path));
+  const text = read('CLAUDE.md');
+
+  it('reads the map as rows', () => {
+    const rows = mapRows(text);
+    expect(rows.length).toBeGreaterThanOrEqual(19);
+    expect(rows.map(([path]) => path)).toContain('src/core/');
+    const core = rows.find(([path]) => path === 'src/core/')?.[1] ?? '';
+    expect(core).toContain('encode, pricing, contrast');
+  });
+
+  it('names only directories and modules that exist', () => {
+    expect(missingFromMap(text, onDisk)).toEqual([]);
+  });
+
+  it('names what is missing from a map that has drifted', () => {
+    const drifted = [
+      '## Architecture map',
+      '',
+      '```',
+      'src/core/              pure TypeScript: spec, dates, gone-module,',
+      '                       period (in a paren: not-checked), encode',
+      'src/nowhere/           a directory that went away',
+      'src/components/        explorer/ (filters), charts/; ask/ later',
+      'docs/                  plan; see test/no-such.test.ts',
+      '```',
+    ].join('\n');
+    expect(missingFromMap(drifted, onDisk)).toEqual([
+      'src/core/ gone-module',
+      'src/nowhere/',
+      'test/no-such.test.ts',
+    ]);
+  });
+});

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { lazy, type ComponentProps } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -363,7 +363,7 @@ describe('any valid query', () => {
       filterPercent: 20,
     });
     await fc.assert(
-      fc.asyncProperty(anySpec, async (spec) => {
+      fc.property(anySpec, async (spec) => {
         const answer = queryAnswer('us', TODAY, 'en', spec);
         const { unmount } = renderWithIntl(
           <AnswerSummary

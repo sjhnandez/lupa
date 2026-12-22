@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { periodContext } from '@/data/catalog';
@@ -441,8 +441,8 @@ describe('resolvePeriod: properties', () => {
     .tuple(today, fc.constantFrom<'sun' | 'mon'>('sun', 'mon'))
     .map(([t, weekStart]): PeriodContext => ({ today: t, weekStart }));
 
-  it('gives whole units, from ≤ to, ending today when clipped to date', () => {
-    fc.assert(
+  it('gives whole units, from ≤ to, ending today when clipped to date', async () => {
+    await fc.assert(
       fc.property(relative, ctxArb, (period, ctx) => {
         const { from, to } = resolvePeriod(period, ctx);
         expect(from <= to).toBe(true);
@@ -476,8 +476,8 @@ describe('resolvePeriod: properties', () => {
     );
   });
 
-  it('ends the past n days today and spans n days', () => {
-    fc.assert(
+  it('ends the past n days today and spans n days', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 548 }), ctxArb, (n, ctx) => {
         const { from, to } = resolvePeriod({ type: 'last_n_days', n }, ctx);
         expect(to).toBe(ctx.today);

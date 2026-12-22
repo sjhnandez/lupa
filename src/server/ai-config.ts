@@ -1,5 +1,5 @@
 import type { ModelId } from '@/ai-contract/types';
-import { PRICES } from '@/core/pricing';
+import { isModelId } from '@/core/pricing';
 import type { Caps } from '@/db/ai-budget';
 
 type Env = Record<string, string | undefined>;
@@ -25,7 +25,7 @@ const DEFAULT_MODEL: ModelId = 'claude-opus-5-5';
 function model(env: Env, name: string): ModelId {
   const value = env[name] || DEFAULT_MODEL;
   // A model without a price can't be charged to the budget.
-  if (Object.hasOwn(PRICES, value)) return value as ModelId;
+  if (isModelId(value)) return value;
   throw new Error(`${name} is not a model with a known price: ${value}`);
 }
 

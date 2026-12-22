@@ -28,7 +28,7 @@ const input = readInput();
 const cwd = typeof input.cwd === 'string' ? input.cwd : process.cwd();
 const sessionId = typeof input.session_id === 'string' ? input.session_id : 'default';
 
-switch (process.argv[2]) {
+switch (process.argv[2] ?? '') {
   case 'turn-start': {
     try {
       recordTurnStart(cwd, sessionId);

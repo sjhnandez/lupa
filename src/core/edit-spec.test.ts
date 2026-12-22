@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOGS, CATEGORIES, PARENT_IDS, periodContext, specCatalog } from '@/data/catalog';
@@ -411,9 +411,9 @@ describe('categories', () => {
     expect(state([], 'food')).toBe('off');
   });
 
-  it('is undone by a second toggle, from any choice', () => {
+  it('is undone by a second toggle, from any choice', async () => {
     const ids = CATEGORIES.map((c) => c.id);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...ids)), fc.constantFrom(...ids), (steps, id) => {
         const chosen = steps.reduce<string[]>(toggle, []);
         const covered = (choice: string[]) =>
@@ -435,7 +435,7 @@ describe('categories', () => {
   });
 });
 
-it('every edit of a valid spec is a valid spec', () => {
+it('every edit of a valid spec is a valid spec', async () => {
   const catalog = specCatalog('us');
   const period = fc.constantFrom<Period>(
     thisMonth,
@@ -444,7 +444,7 @@ it('every edit of a valid spec is a valid spec', () => {
     { type: 'relative', unit: 'week', offset: -24, span: 3 },
     { type: 'range', from: '2024-02-29' },
   );
-  fc.assert(
+  await fc.assert(
     fc.property(
       querySpecArb({
         categories: CATEGORIES.map((c) => c.id),

@@ -4,7 +4,15 @@ import { AiError } from '@/ai-contract/errors';
 import type { Trace } from '@/ai-contract/types';
 import type { Db } from '@/db/client';
 
-import { callLimit, patience, readTrace, settle, tryToCache, untilStopped } from './live-call';
+import {
+  callLimit,
+  patience,
+  readTrace,
+  settle,
+  traceIn,
+  tryToCache,
+  untilStopped,
+} from './live-call';
 
 // The guards themselves, and the budget, are in guards.int.test.ts and src/app/api/ai.int.test.ts.
 const settleBudget = vi.hoisted(() => vi.fn());
@@ -193,6 +201,15 @@ describe('settle', () => {
     expect(readTrace(trace)).toEqual(trace);
     expect(readTrace(undefined)).toBeUndefined();
     expect(readTrace({ ...trace, repairs: -1 })).toBeUndefined();
+  });
+
+  it('finds the trace on what a module returned, whatever else it is', () => {
+    expect(traceIn({ outcome: 'anything', trace })).toEqual(trace);
+    expect(traceIn({ trace: { ...trace, repairs: -1 } })).toBeUndefined();
+    expect(traceIn({ outcome: 'no trace' })).toBeUndefined();
+    for (const value of [null, undefined, 'trace', 42, [trace]]) {
+      expect(traceIn(value)).toBeUndefined();
+    }
   });
 });
 

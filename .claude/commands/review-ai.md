@@ -19,7 +19,13 @@ and never write prompt text meant to be pasted in. Suggest; don't write the main
    trace; refusals detected by `stop_reason` before content is read; tool inputs validated before
    use; prompt caching visible as cache reads; unit tests for repair, error mapping and the
    number check. Tie eval failures to the code that causes them where you can.
-5. Post the findings as review comments on the PR: inline where a line is at fault
+5. For the change in the module you trust least, follow `/blast-radius`: find the one fact it's
+   safe because of and take it as far as you can without real mode. In fake mode the module's
+   code runs only in the tests the maintainer wrote for it (`pnpm test` picks them up, if there
+   are any); `pnpm test:contract` runs the contract on the fake, not on the module. Without such
+   a test, a fact gets no further than pointing at the line and walking the bad case. Say how
+   far each fact got, and suggest the test that would take it further.
+6. Post the findings as review comments on the PR: inline where a line is at fault
    (`gh api repos/sjhnandez/lupa/pulls/$ARGUMENTS/comments`), and a summary with
    `gh pr review $ARGUMENTS --comment`. Never approve or request changes; the maintainer decides.
 

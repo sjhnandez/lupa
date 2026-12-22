@@ -18,7 +18,7 @@ import { answerQuery } from '@/server/answer-query';
 import { appClock } from '@/server/clock';
 import { explorerCatalog } from '@/server/explorer-catalog';
 import { readExplorerUrl } from '@/server/explorer-url';
-import { reasonFor } from '@/server/reason';
+import { reasonFor } from '@/db/reason';
 import { within } from '@/server/within';
 
 export async function generateMetadata(): Promise<Metadata> {
