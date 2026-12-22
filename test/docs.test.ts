@@ -2,10 +2,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
+import { ABORT_MS, EXPLAIN_LIMITS, PARSE_LIMITS } from '@/ai-contract/checks';
+import { AI_ERROR_CODES } from '@/ai-contract/errors';
+import { ParseOutcomeSchema } from '@/ai-contract/schemas';
 import { describeSpec } from '@/core/describe';
 import { alignComparison, monthPeriod, resolvePeriod } from '@/core/period';
-import { PeriodSchema, type Period, type QuerySpec } from '@/core/spec';
+import { PRICES } from '@/core/pricing';
+import { PeriodSchema, QuerySpecSchema, type Period, type QuerySpec } from '@/core/spec';
 import { validateSpec } from '@/core/validate';
 import {
   CATALOGS,
@@ -20,6 +25,8 @@ import {
 } from '@/data/catalog';
 import { examples as exampleQuestions } from '@/data/examples';
 import { PROFILES } from '@/data/generator/profiles';
+import { failed, failureFor } from '@/server/ai-failure';
+import { catalogContext } from '@/server/catalog-context';
 
 /** The documents that describe the code, checked against it. */
 
@@ -236,6 +243,95 @@ describe('docs/data.md', () => {
     expect(rows.length).toBeGreaterThan(10);
     for (const [guarantee, name] of rows) expect(source, guarantee).toContain(code(name));
     expect(source).toContain('matches a fingerprint of the output');
+  });
+});
+
+/** What the structured-output limits count in a schema (docs/ai-contract.md). */
+function schemaCounts(schema: z.ZodType) {
+  const counts = { optional: 0, unions: 0, bounds: 0, oneOf: false };
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (typeof node !== 'object' || node === null) return;
+    const required = new Set(
+      'required' in node && Array.isArray(node.required) ? node.required : [],
+    );
+    if ('properties' in node && typeof node.properties === 'object' && node.properties !== null) {
+      counts.optional += Object.keys(node.properties).filter((key) => !required.has(key)).length;
+    }
+    if ('anyOf' in node || 'oneOf' in node || ('type' in node && Array.isArray(node.type))) {
+      counts.unions += 1;
+    }
+    if ('oneOf' in node) counts.oneOf = true;
+    const bounds = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf'];
+    counts.bounds += bounds.filter((key) => key in node).length;
+    Object.values(node).forEach(walk);
+  };
+  walk(z.toJSONSchema(schema, { io: 'input' }));
+  return counts;
+}
+
+describe('docs/ai-contract.md', () => {
+  const text = read('docs/ai-contract.md');
+
+  it('names every field of the context', () => {
+    const fields = tables(text, 'Field', 'What it holds').map(([field]) => code(field));
+    expect(fields).toEqual(Object.keys(catalogContext('us', 'en', '2026-11-18')));
+  });
+
+  it('gives the limits that checks.ts holds a module to', () => {
+    const constants = new Map<string, number>([
+      ['ABORT_MS', ABORT_MS],
+      ...Object.entries(PARSE_LIMITS).map(
+        ([key, value]) => [`PARSE_LIMITS.${key}`, value] as const,
+      ),
+      ...Object.entries(EXPLAIN_LIMITS).map(
+        ([key, value]) => [`EXPLAIN_LIMITS.${key}`, value] as const,
+      ),
+    ]);
+    const rows = tables(text, 'Limit', 'Value', 'Constant');
+    expect(rows.map(([, , constant]) => code(constant)).sort()).toEqual(
+      [...constants.keys()].sort(),
+    );
+    for (const [limit, value, constant] of rows) {
+      expect(constants.get(code(constant)), limit).toBe(Number(value));
+    }
+  });
+
+  it('lists every error code with the response the routes give it', () => {
+    const rows = tables(text, 'AiError', 'When', 'Response');
+    expect(rows.map(([error]) => code(error))).toEqual([...AI_ERROR_CODES]);
+    for (const [index, aiError] of AI_ERROR_CODES.entries()) {
+      const failure = failureFor(aiError);
+      const response = `${String(failed(failure).status)} \`${failure.error}\``;
+      expect(rows[index]?.[2], aiError).toBe(response);
+    }
+  });
+
+  it('prices the models as pricing.ts charges them', () => {
+    const rows = tables(text, 'Model', 'Input', 'Output', 'Cache reads', 'Cache writes');
+    expect(
+      Object.fromEntries(rows.map(([model = '', ...usd]) => [code(model), usd.map(Number)])),
+    ).toEqual(
+      Object.fromEntries(
+        Object.entries(PRICES).map(([model, p]) => [
+          model,
+          [p.input, p.output, p.cacheRead, p.cacheWrite],
+        ]),
+      ),
+    );
+  });
+
+  it('measures the contract schemas as they are', () => {
+    const outcome = schemaCounts(ParseOutcomeSchema.shape.result);
+    const spec = schemaCounts(QuerySpecSchema);
+    expect(text).toContain(
+      `has ${String(outcome.optional)} optional properties, ${String(outcome.unions)} unions, ` +
+        `${outcome.oneOf ? '`oneOf`' : 'no `oneOf`'} and ${String(outcome.bounds)} numeric bounds`,
+    );
+    expect(text).toContain(`\`QuerySpecSchema\` has ${String(spec.optional)} optional properties`);
   });
 });
 
