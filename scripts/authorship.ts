@@ -20,9 +20,7 @@ if (!result.enforced) {
 }
 
 if (result.violations.length === 0) {
-  console.log(
-    `✓ Enforced since ${HANDOVER_TAG}: no commit co-authored by Claude touches src/ai/.`,
-  );
+  console.log(`✓ Enforced since ${HANDOVER_TAG}: no commit co-authored by Claude touches src/ai/.`);
   process.exit(0);
 }
 
