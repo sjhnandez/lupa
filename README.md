@@ -32,11 +32,13 @@ filters, table and charts update.
 Claude Code generated the app, the data, the tests, CI/CD and these docs, working under
 [CLAUDE.md](CLAUDE.md). The maintainer reviewed and merged every pull request until 2026-12-21; since then
 Claude Code merges its own once CI is green ([ADR 0016](docs/adr/0016-the-session-merges-its-own-pull-requests.md)). The maintainer wrote the
-AI module in [`src/ai/`](src/ai) by hand. That boundary is enforced, not just promised: Claude
-Code's permissions and a hook block it from writing there, and the `authorship` CI job fails any
-pull request that touches `src/ai/` with a commit co-authored by Claude
-([ADR 0010](docs/adr/0010-authorship-boundary-and-model-selection.md)). Check it yourself with
-`git log -- src/ai`. Mistakes the AI made along the way, and how they were caught, are in the
+AI module in [`src/ai/`](src/ai) by hand, from the `ai-handover` tag on. That boundary is enforced,
+not just promised: Claude Code's permissions and a hook block it from writing there, and the
+`authorship` job in [CI](.github/workflows/ci.yml) ([`scripts/authorship.ts`](scripts/authorship.ts))
+fails any pull request that touches `src/ai/` with a commit co-authored by Claude, and any such commit
+on main after the tag ([ADR 0010](docs/adr/0010-authorship-boundary-and-model-selection.md)). Check it
+yourself with `git log -- src/ai`: every commit there after `ai-handover` is the maintainer's, with no
+`Co-Authored-By: Claude` trailer. Mistakes the AI made along the way, and how they were caught, are in the
 [AI log](docs/ai-log.md).
 
 ## Architecture

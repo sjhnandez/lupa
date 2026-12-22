@@ -455,6 +455,25 @@ function missingFromMap(markdown: string, exists: (path: string) => boolean): st
   return missing;
 }
 
+describe("the README's who wrote what", () => {
+  const section = /## Who wrote what\n([\s\S]*?)\n## /.exec(read('README.md'))?.[1] ?? '';
+
+  it('points to the authorship job and to the history of src/ai/', () => {
+    expect(section).toContain('`ai-handover`');
+    expect(section).toContain('(.github/workflows/ci.yml)');
+    expect(section).toContain('(scripts/authorship.ts)');
+    expect(section).toContain('`git log -- src/ai`');
+  });
+
+  it('describes a job that CI runs with the tags it needs', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const job = /\n {2}authorship:\n([\s\S]*?)(?=\n {2}\S|$)/.exec(ci)?.[1] ?? '';
+    expect(job).toContain('run: node scripts/authorship.ts');
+    // A shallow clone has no tags, and the job fails without ai-handover.
+    expect(job).toContain('fetch-depth: 0');
+  });
+});
+
 describe("CLAUDE.md's architecture map", () => {
   const onDisk = (path: string) => existsSync(join(ROOT, path));
   const text = read('CLAUDE.md');

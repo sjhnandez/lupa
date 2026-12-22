@@ -25,9 +25,12 @@ measurement rather than taste.
     `test/claude-hooks.test.ts`);
   - the `authorship` CI job fails when a pull request touching `src/ai/**` contains a commit with
     a `Co-Authored-By: Claude` trailer, or when a commit on main after the `ai-handover` tag
-    touches `src/ai/**` with that trailer. Before that tag exists (it is created at the end of
-    M3), the job reports that enforcement hasn't started and passes, because the M0 stub itself
-    was committed with the trailer.
+    touches `src/ai/**` with that trailer. Before that tag existed (it was created at the end of
+    M3, in M3.7), the job reported that enforcement hadn't started and passed, because the M0 stub
+    itself was committed with the trailer. Since then the job fails a clone without the tag, and a
+    tag that no longer points at the handover commit (`HANDOVER_COMMIT` in
+    `scripts/authorship-lib.ts`), so that neither a checkout that drops the tags nor a tag moved to a
+    later commit can turn the check off.
 - Commits use the maintainer's GitHub handle with its no-reply address. Claude's commits end
   with the co-author trailer; the maintainer's `src/ai/` commits don't.
 

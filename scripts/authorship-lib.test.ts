@@ -1,11 +1,11 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { checkAuthorship } from './authorship-lib.ts';
+import { checkAuthorship, HANDOVER_COMMIT } from './authorship-lib.ts';
 
 const CLAUDE = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
 
@@ -58,6 +58,19 @@ describe('checkAuthorship', () => {
       });
     });
 
+    it('flags a tag that has moved from the commit it was put on', () => {
+      const handover = git('rev-parse', 'HEAD');
+      commit('src/ai/index.ts', `fix: tweak the prompt\n\n${CLAUDE}`);
+      const moved = git('rev-parse', 'HEAD');
+      git('tag', '--force', 'ai-handover');
+      const result = checkAuthorship({ cwd: repo, head: 'HEAD', handover });
+      expect(result).toMatchObject({ enforced: true, violations: [{ sha: moved }] });
+      expect(result.enforced && result.violations[0]?.reason).toContain('must stay there');
+      expect(checkAuthorship({ cwd: repo, head: 'HEAD', handover: moved })).toMatchObject({
+        violations: [],
+      });
+    });
+
     it('ignores the stub committed before the tag', () => {
       expect(checkAuthorship({ cwd: repo, head: 'HEAD' })).toEqual({
         enforced: true,
@@ -103,5 +116,72 @@ describe('checkAuthorship', () => {
         violations: [],
       });
     });
+  });
+});
+
+describe('the CI job', () => {
+  const SCRIPT = join(import.meta.dirname, 'authorship.ts');
+
+  /** Runs `node scripts/authorship.ts` in the test repository, as CI does on main. */
+  function job(handover = tagged()) {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        HEAD_SHA: 'HEAD',
+        BASE_SHA: '',
+        ...(handover && { AUTHORSHIP_HANDOVER_COMMIT: handover }),
+      },
+    });
+    return { status, output: stdout + stderr };
+  }
+
+  /** Where the tag points, if it exists. */
+  const tagged = () => {
+    try {
+      return git('rev-parse', '--verify', '--quiet', 'ai-handover^{commit}');
+    } catch {
+      return undefined;
+    }
+  };
+
+  it('fails when the tag has moved', () => {
+    git('tag', 'ai-handover');
+    const handover = tagged();
+    commit('src/ai/index.ts', `fix: tweak the prompt\n\n${CLAUDE}`);
+    git('tag', '--force', 'ai-handover');
+    const { status, output } = job(handover);
+    expect(status).toBe(1);
+    expect(output).toContain('must stay there');
+  });
+
+  it('holds the tag to the commit of the handover on main', () => {
+    git('tag', 'ai-handover');
+    const { status, output } = job('');
+    expect(status).toBe(1);
+    expect(output).toContain(`put on ${HANDOVER_COMMIT.slice(0, 12)}`);
+  });
+
+  it('fails when the tag is missing, rather than pass with nothing checked', () => {
+    const { status, output } = job();
+    expect(status).toBe(1);
+    expect(output).toContain("The ai-handover tag isn't in this clone");
+  });
+
+  it('says that it is enforced, and passes, when nothing breaks the rule', () => {
+    git('tag', 'ai-handover');
+    commit('src/ai/parse.ts', 'feat: parse questions');
+    const { status, output } = job();
+    expect(status).toBe(0);
+    expect(output).toContain('Enforced since ai-handover');
+  });
+
+  it('fails on a commit co-authored by Claude in src/ai/ after the tag', () => {
+    git('tag', 'ai-handover');
+    const bad = commit('src/ai/index.ts', `fix: tweak the prompt\n\n${CLAUDE}`);
+    const { status, output } = job();
+    expect(status).toBe(1);
+    expect(output).toContain(bad.slice(0, 12));
   });
 });
