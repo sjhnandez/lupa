@@ -191,6 +191,76 @@
       "first": "Go to the first page"
     }
   },
+  "Ask": {
+    "label": "Ask about your spending",
+    "button": "Ask",
+    "asking": "Asking…",
+    "shortcut": "{keys} to focus",
+    "examples": "Examples",
+    "more": "More examples",
+    "demo": "Demo mode: answers come from a scripted stand-in, not the AI",
+    "marked": "Set from your question",
+    "retry": "Try again",
+    "clarify": {
+      "merchant": "Which merchant did you mean?",
+      "amount": "Which amount did you mean?",
+      "account": "Which account did you mean?",
+      "period": "Which dates did you mean?",
+      "category": "Which category did you mean?"
+    },
+    "unsupported": {
+      "off_topic": "I can only answer questions about the transactions in this demo.",
+      "action_request": "I can't move money or change anything. I can only look things up.",
+      "unavailable_data": "That isn't in this data. It only has transactions.",
+      "other_currency": "Amounts in this data are in {currency}. Try again with {currency} amounts.",
+      "unsafe": "I can't help with that."
+    },
+    "failure": {
+      "ai_disabled": "The AI is switched off right now.",
+      "bot_check_failed": "The check that you're not a bot didn't pass. Try again.",
+      "ai_busy": "The AI is busy right now. Try again in a moment.",
+      "ai_refused": "The AI declined this question. Try rephrasing it.",
+      "invalid_output": "I couldn't turn that into a query. Try rephrasing it.",
+      "ai_failed": "Something went wrong on our side. Try again in a moment.",
+      "offline": "Lupa couldn't be reached. Check your connection and try again.",
+      "your_limit": "You've reached the question limit for now. Examples and filters still work. You can ask again after {time}.",
+      "shared_limit": "This demo has answered all the questions it can today. Examples and filters still work. You can ask again after {time}.",
+      "budget_day": "The demo's AI budget for today is used up. Examples and filters still work.",
+      "budget_month": "The demo's AI budget for this month is used up. Examples and filters still work."
+    },
+    "explain": {
+      "title": "Explanation",
+      "start": "Explain",
+      "stop": "Stop",
+      "again": "Try again",
+      "working": "Writing…",
+      "stopped": "Stopped.",
+      "unverified": "The explanation had a number that doesn't match the data, so it isn't shown."
+    },
+    "how": {
+      "title": "How this was answered",
+      "byHand": "You set this view with the filters. No AI was involved.",
+      "edited": "You have changed this view since the AI answered.",
+      "question": "Question",
+      "source": "Answer",
+      "live": "New, from the AI",
+      "cache": "Stored, from the same question earlier today",
+      "recorded": "Recorded answer · {model} · {date}",
+      "model": "Model",
+      "tokens": "Tokens",
+      "tokensValue": "{input} in, {output} out",
+      "cached": "{read} read from the cache, {write} written to it",
+      "cost": "Cost",
+      "latency": "Time",
+      "seconds": "{seconds} s",
+      "tools": "Searches",
+      "tool": "{name}({input}): {count, plural, one {# result} other {# results}}",
+      "noTools": "None",
+      "spec": "The query",
+      "sql": "The SQL",
+      "params": "Values: {params}"
+    }
+  },
   "Charts": {
     "asTable": "Show as table",
     "bars": "Bars. Use the arrow keys to move between them.",

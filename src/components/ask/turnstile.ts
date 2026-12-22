@@ -1,0 +1,113 @@
+import type { Locale } from '@/i18n/routing';
+
+/**
+ * Cloudflare Turnstile in the browser (plan 7.8, ADR 0008). Its script loads with the first live question,
+ * never with the page.
+ * https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/
+ */
+const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+/** Cloudflare's public test key that always passes. src/server/turnstile.ts has the secret that goes with it. */
+const TEST_SITE_KEY = '1x00000000000000000000AA';
+
+/** How long the script may take. A blocker can leave the request hanging. */
+export const SCRIPT_TIMEOUT_MS = 10_000;
+
+/** The options of `turnstile.render` that Lupa uses. */
+export type WidgetOptions = {
+  sitekey: string;
+  appearance: 'interaction-only';
+  language: Locale;
+  theme: 'auto' | 'light' | 'dark';
+  size: 'flexible';
+  retry: 'never';
+  'refresh-expired': 'never';
+  'response-field': false;
+  callback: (token: string) => void;
+  'error-callback': () => void;
+  'unsupported-callback': () => void;
+};
+
+export type Turnstile = {
+  render: (container: HTMLElement, options: WidgetOptions) => string | undefined;
+  remove: (widgetId: string) => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: Turnstile;
+  }
+}
+
+let loading: Promise<Turnstile | null> | undefined;
+
+/** Loads the script once. Null when it can't be loaded, and then the next question tries again. */
+function loadTurnstile(): Promise<Turnstile | null> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  loading ??= new Promise<Turnstile | null>((resolve) => {
+    const script = document.createElement('script');
+    const finish = () => {
+      clearTimeout(timer);
+      if (!window.turnstile) {
+        script.remove();
+        loading = undefined;
+      }
+      resolve(window.turnstile ?? null);
+    };
+    const timer = setTimeout(finish, SCRIPT_TIMEOUT_MS);
+    script.src = SCRIPT_URL;
+    script.async = true;
+    script.onload = finish;
+    script.onerror = finish;
+    document.head.append(script);
+  });
+  return loading;
+}
+
+/**
+ * A token for one request, since each can be checked only once. Nothing shows in `container` unless
+ * Cloudflare wants the visitor to do something, and then there is no hurry.
+ *
+ * Undefined when there is no token to be had. The question is still worth sending: the examples and the
+ * stored answers don't need one, and the server has the last word on the rest. Rejects only when `signal`
+ * fires.
+ */
+export async function botToken(
+  container: HTMLElement,
+  { locale, signal }: { locale: Locale; signal: AbortSignal },
+): Promise<string | undefined> {
+  const turnstile = await loadTurnstile();
+  signal.throwIfAborted();
+  if (!turnstile) return undefined;
+
+  const { theme } = document.documentElement.dataset;
+  let widget: string | undefined;
+  let onAbort: () => void = () => undefined;
+  try {
+    return await new Promise<string | undefined>((resolve, reject) => {
+      onAbort = () => {
+        reject(signal.reason as Error);
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      const giveUp = () => {
+        resolve(undefined);
+      };
+      widget = turnstile.render(container, {
+        sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || TEST_SITE_KEY,
+        appearance: 'interaction-only',
+        language: locale,
+        theme: theme === 'light' || theme === 'dark' ? theme : 'auto',
+        size: 'flexible',
+        retry: 'never',
+        'refresh-expired': 'never',
+        'response-field': false,
+        callback: resolve,
+        'error-callback': giveUp,
+        'unsupported-callback': giveUp,
+      });
+    });
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+    if (widget !== undefined) turnstile.remove(widget);
+  }
+}

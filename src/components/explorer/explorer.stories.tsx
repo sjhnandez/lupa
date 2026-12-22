@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test';
 import { defaultSpec } from '@/core/default-spec';
 import { decodeSpecText } from '@/core/encode';
 import type { QuerySpec } from '@/core/spec';
+import { examples } from '@/data/examples';
 import { explorerCatalog } from '@/server/explorer-catalog';
 
 import { queryAnswer } from '../../../test/helpers/answers';
@@ -17,6 +18,11 @@ const opened = (datasetId: 'us' | 'co', locale: 'en' | 'es') => ({
   defaultSpec: opening,
   today: TODAY,
   catalog: explorerCatalog(datasetId, locale),
+  ask: {
+    enabled: true,
+    demo: true,
+    examples: examples(datasetId, locale, TODAY).map(({ question }) => question),
+  },
   initial: {
     request: { datasetId, spec: opening, locale, page: 0 },
     answer: queryAnswer(datasetId, TODAY, locale, opening),

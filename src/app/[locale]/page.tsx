@@ -8,10 +8,12 @@ import type { AnswerRequest } from '@/components/explorer/fetch-answer';
 import { PageIntro } from '@/components/layout/page-intro';
 import { defaultSpec } from '@/core/default-spec';
 import { CATALOGS } from '@/data/catalog';
+import { examples } from '@/data/examples';
 import { localDate } from '@/data/materialize';
 import { sharedDb } from '@/db/client';
 import { resolveLocale } from '@/i18n/locale';
 import { pageMetadata } from '@/i18n/metadata';
+import { aiStatus } from '@/server/ai-registry';
 import { answerQuery } from '@/server/answer-query';
 import { appClock } from '@/server/clock';
 import { explorerCatalog } from '@/server/explorer-catalog';
@@ -56,6 +58,7 @@ export default async function ExplorerPage({ searchParams }: PageProps<'/[locale
   const page = spec.view.kind === 'list' ? url.page : 0;
   const initial = await firstAnswer({ datasetId, spec, locale, page });
 
+  const ai = aiStatus();
   const t = await getTranslations({ locale, namespace: 'Explorer' });
   return (
     <>
@@ -65,6 +68,11 @@ export default async function ExplorerPage({ searchParams }: PageProps<'/[locale
         initial={initial}
         today={today}
         catalog={explorerCatalog(datasetId, locale)}
+        ask={{
+          enabled: ai.enabled && ai.configured,
+          demo: ai.implementation === 'fake',
+          examples: examples(datasetId, locale, today).map(({ question }) => question),
+        }}
       />
     </>
   );

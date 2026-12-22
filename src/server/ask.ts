@@ -4,8 +4,9 @@ import { z } from 'zod';
 
 import { AiError, type AiErrorCode } from '@/ai-contract/errors';
 import type { AiModule, ParseOutcome, ParseResult, Trace } from '@/ai-contract/types';
+import { describeSpec } from '@/core/describe';
 import { cleanQuestion, MAX_QUESTION } from '@/core/question';
-import { CATALOGS, specCatalog, type DatasetId } from '@/data/catalog';
+import { CATALOGS, describeDataset, specCatalog, type DatasetId } from '@/data/catalog';
 import { localDate } from '@/data/materialize';
 import { findMerchants } from '@/db/find-merchants';
 import { routing, type Locale } from '@/i18n/routing';
@@ -47,8 +48,11 @@ const Body = z.object({
   token: z.string().optional(),
 });
 
-/** What /api/ask answers with when it has an answer. */
-export type AskAnswer = { outcome: ParseResult; meta: AnswerMeta };
+/**
+ * What /api/ask answers with when it has an answer. `labels` names each option of a choice, in order, and is
+ * empty otherwise: the sentences need the names of merchants, which the browser doesn't have.
+ */
+export type AskAnswer = { outcome: ParseResult; labels: string[]; meta: AnswerMeta };
 
 type Live = {
   request: Request;
@@ -63,7 +67,7 @@ type Live = {
   cacheKey: string;
   respond: (
     outcome: ParseOutcome,
-    from: Pick<AnswerMeta, 'source' | 'model' | 'aiVersion'>,
+    from: Pick<AnswerMeta, 'source' | 'model' | 'aiVersion' | 'recordedOn'>,
   ) => Response;
   log: (
     about: Pick<AiRequest, 'source' | 'result'> & Partial<AiRequest>,
@@ -145,17 +149,21 @@ export async function ask(request: Request, deps: AiDeps): Promise<Response> {
   // Nothing stops anyone from asking for these again and again, but the table must not grow with them.
   const mayKeep = () => mayKeepRow(db, request);
   const respond: Live['respond'] = ({ result, trace }, from) => {
-    const { source, model, aiVersion } = from;
-    const meta = answerMeta({ source, model, aiVersion, latencyMs: latencyMs() }, trace);
-    return uncached({ outcome: result, meta } satisfies AskAnswer);
+    const { source, model, aiVersion, recordedOn } = from;
+    const about = { source, model, aiVersion, ...(recordedOn && { recordedOn }) };
+    const meta = answerMeta({ ...about, latencyMs: latencyMs() }, trace);
+    const options = result.kind === 'clarify' ? result.options : [];
+    const dataset = describeDataset(datasetId);
+    const labels = options.map((spec) => describeSpec(spec, locale, dataset).sentence);
+    return uncached({ outcome: result, labels, meta } satisfies AskAnswer);
   };
 
   const recording = recordedAnswer({ question, datasetId, locale, today });
   if (recording) {
-    const { outcome, model, aiVersion } = recording;
+    const { outcome, model, aiVersion, recordedOn } = recording;
     const from = { source: 'recorded', model, aiVersion } as const;
     keepAlive(log({ ...from, result: { kind: outcome.result.kind } }, mayKeep));
-    return respond(outcome, from);
+    return respond(outcome, { ...from, recordedOn });
   }
 
   const config = aiConfig();

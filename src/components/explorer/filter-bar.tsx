@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 
 import type { SpecLabels } from '@/core/describe';
 import { countFilters, withFilters, withoutFilters, withPeriod } from '@/core/edit-spec';
@@ -11,6 +11,7 @@ import type { QuerySpec } from '@/core/spec';
 import type { Dataset } from '@/data/catalog/types';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
+import { AI_MARK_ID, AiMarks, Mark } from './ai-mark';
 import { buttonClass, SelectField } from './field';
 import { FilterMenu, PanelStatus } from './filter-menu';
 import { presetOf } from './period-presets';
@@ -129,6 +130,7 @@ function FilterFields({
     <>
       <FilterMenu
         label={p('label')}
+        part="period"
         inline={inline}
         value={
           filters.period === undefined
@@ -153,6 +155,7 @@ function FilterFields({
       </FilterMenu>
       <FilterMenu
         label={t('category')}
+        part="categories"
         inline={inline}
         value={categories.length > 0 ? shorten(categories.map(categoryName)) : t('anyCategory')}
       >
@@ -168,6 +171,7 @@ function FilterFields({
       </FilterMenu>
       <FilterMenu
         label={t('merchant')}
+        part="merchants"
         inline={inline}
         value={
           merchants.length > 0
@@ -189,6 +193,7 @@ function FilterFields({
       </FilterMenu>
       <SelectField
         label={t('account')}
+        part="accounts"
         value={accounts.length === 0 ? 'any' : accounts.length === 1 ? (accounts[0] ?? null) : null}
         other={shorten(accounts.map(accountName))}
         options={[
@@ -201,6 +206,7 @@ function FilterFields({
       />
       <FilterMenu
         label={t('amount')}
+        part="amount"
         inline={inline}
         value={
           min !== undefined && max !== undefined
@@ -225,6 +231,7 @@ function FilterFields({
       </FilterMenu>
       <SelectField
         label={t('direction')}
+        part="direction"
         value={filters.direction ?? 'both'}
         options={[
           { value: 'both', label: t('both') },
@@ -245,12 +252,14 @@ function FilterFields({
  */
 function Conditions({ spec, onChange, catalog, labels, merchantNames }: FilterBarProps) {
   const t = useTranslations('Explorer.conditions');
+  const marks = useContext(AiMarks);
   const { filters } = spec;
   const without = (id: string, ids: readonly string[] = []) => ids.filter((other) => other !== id);
 
   const conditions = [
     ...(filters.categories?.exclude ?? []).map((id) => ({
       key: `category-${id}`,
+      part: 'categoriesExcept' as const,
       label: t('except', { name: catalog.categories.find((c) => c.id === id)?.name ?? id }),
       change: {
         categories: {
@@ -261,45 +270,70 @@ function Conditions({ spec, onChange, catalog, labels, merchantNames }: FilterBa
     })),
     ...(filters.merchants?.exclude ?? []).map((id) => ({
       key: `merchant-${id}`,
+      part: 'merchantsExcept' as const,
       label: t('except', { name: merchantNames[id] ?? id }),
       change: {
         merchants: { ...filters.merchants, exclude: without(id, filters.merchants?.exclude) },
       },
     })),
     ...(filters.kinds
-      ? [{ key: 'kinds', label: labels?.kinds ?? t('kinds'), change: { kinds: undefined } }]
+      ? [
+          {
+            key: 'kinds',
+            part: 'kinds' as const,
+            label: labels?.kinds ?? t('kinds'),
+            change: { kinds: undefined },
+          },
+        ]
       : []),
     ...(filters.weekdays
       ? [
           {
             key: 'weekdays',
+            part: 'weekdays' as const,
             label: labels?.weekdays ?? t('weekdays'),
             change: { weekdays: undefined },
           },
         ]
       : []),
     ...(filters.text !== undefined
-      ? [{ key: 'text', label: t('text', { text: filters.text }), change: { text: undefined } }]
+      ? [
+          {
+            key: 'text',
+            part: 'text' as const,
+            label: t('text', { text: filters.text }),
+            change: { text: undefined },
+          },
+        ]
       : []),
     ...(filters.includeTransfers
-      ? [{ key: 'transfers', label: t('transfers'), change: { includeTransfers: undefined } }]
+      ? [
+          {
+            key: 'transfers',
+            part: 'includeTransfers' as const,
+            label: t('transfers'),
+            change: { includeTransfers: undefined },
+          },
+        ]
       : []),
   ];
   if (conditions.length === 0) return null;
 
   return (
     <ul aria-label={t('title')} className="mt-3 flex flex-wrap gap-2">
-      {conditions.map(({ key, label, change }) => (
+      {conditions.map(({ key, part, label, change }) => (
         <li key={key}>
           <button
             type="button"
             aria-label={t('remove', { name: label })}
+            aria-describedby={marks.has(part) ? AI_MARK_ID : undefined}
             onClick={() => {
               onChange(withFilters(spec, change));
             }}
             className="inline-flex min-h-8 items-center gap-2 rounded-full border border-control bg-card px-3 text-sm text-ink hover:underline"
           >
             {label}
+            <Mark shown={marks.has(part)} />
             <span aria-hidden="true">×</span>
           </button>
         </li>

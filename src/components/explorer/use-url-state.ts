@@ -9,6 +9,8 @@ import { readUrl, type UrlState } from './url-state';
 export type UrlChange = {
   /** The query, or null for the default view. Left out, it stays. */
   s?: QuerySpec | null;
+  /** The question behind the query. Left out, it stays. */
+  q?: string;
   /** The page of a list, from 0. Left out, it goes back to the first. */
   page?: number;
 };
@@ -25,10 +27,11 @@ export function useUrlState(): [
   const current = useSearchParams().toString();
   const [query, setQuery] = useOptimistic(current);
 
-  const change = ({ s, page = 0 }: UrlChange, history: 'push' | 'replace') => {
+  const change = ({ s, q, page = 0 }: UrlChange, history: 'push' | 'replace') => {
     const next = new URLSearchParams(query);
     if (s === null) next.delete('s');
     else if (s !== undefined) next.set('s', encodeSpec(s));
+    if (q !== undefined) next.set('q', q);
     if (page === 0) next.delete('page');
     else next.set('page', String(page + 1));
     startTransition(() => {

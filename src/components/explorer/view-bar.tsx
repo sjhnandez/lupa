@@ -11,6 +11,7 @@ import type { QuerySpec, View } from '@/core/spec';
 
 import { hasModifier } from '../has-modifier';
 
+import { Mark, useMark } from './ai-mark';
 import { SelectField } from './field';
 
 const KINDS = ['list', 'total', 'breakdown', 'trend', 'compare'] as const;
@@ -40,6 +41,7 @@ export function ViewBar({
   // i18n-keys: Explorer.view.compare
   const t = useTranslations('Explorer.view');
   const tabs = useRef<HTMLDivElement>(null);
+  const { marked, describedBy } = useMark('view');
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const all = [...(tabs.current?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])];
@@ -73,6 +75,7 @@ export function ViewBar({
               role="tab"
               aria-selected={selected}
               aria-controls={VIEW_PANEL_ID}
+              aria-describedby={selected ? describedBy : undefined}
               tabIndex={selected ? 0 : -1}
               onKeyDown={onKeyDown}
               onClick={() => {
@@ -82,6 +85,7 @@ export function ViewBar({
               className="min-h-10 border-b-3 border-transparent px-3 font-medium text-ink-secondary hover:text-ink aria-selected:border-accent aria-selected:text-ink forced-colors:not-aria-selected:border-[Canvas]"
             >
               {t(kind)}
+              <Mark shown={selected && marked} />
             </button>
           );
         })}
@@ -145,6 +149,7 @@ function ViewControls({
     return (
       <SelectField
         label={t('limit')}
+        part="limit"
         value={String(limit ?? usual ?? 'all')}
         options={[
           ...(usual === undefined ? [{ value: 'all', label: t('all') }] : []),
@@ -169,6 +174,7 @@ function ViewControls({
       {view.kind !== 'list' && (
         <SelectField
           label={t('metric.label')}
+          part="metric"
           value={view.metric}
           options={METRICS.map((metric) => ({ value: metric, label: t(`metric.${metric}`) }))}
           onChange={(metric) => {
@@ -180,6 +186,7 @@ function ViewControls({
         <>
           <SelectField
             label={t('sort.label')}
+            part="sort"
             value={
               SORT_NAMES.find(
                 (name) =>
@@ -206,6 +213,7 @@ function ViewControls({
         <>
           <SelectField
             label={t('by.label')}
+            part="by"
             value={view.by}
             options={GROUPS.map((by) => ({ value: by, label: t(`by.${by}`) }))}
             onChange={(by) => {
@@ -214,6 +222,7 @@ function ViewControls({
           />
           <SelectField
             label={t('sort.label')}
+            part="sort"
             value={
               view.sort ??
               (view.by === 'weekday' && view.limit === undefined ? 'label' : 'value_desc')
@@ -236,6 +245,7 @@ function ViewControls({
       {view.kind === 'trend' && (
         <SelectField
           label={t('bucket.label')}
+          part="bucket"
           value={view.bucket}
           options={(['day', 'week', 'month'] as const).map((bucket) => ({
             value: bucket,
@@ -250,6 +260,7 @@ function ViewControls({
         <>
           <SelectField
             label={t('with.label')}
+            part="with"
             value={comparisonKind(spec.filters.period, view.with, ctx)}
             other={comparedWith ?? t('with.another')}
             options={comparisonKinds(spec.filters.period, ctx).map((kind) => ({
@@ -262,6 +273,7 @@ function ViewControls({
           />
           <SelectField
             label={t('by.label')}
+            part="by"
             value={view.by ?? 'none'}
             options={COMPARED_GROUPS.map((by) => ({ value: by, label: t(`by.${by}`) }))}
             onChange={(by) => {
