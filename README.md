@@ -61,6 +61,7 @@ Next.js 16 on Vercel, Postgres 17 on Neon, TypeScript throughout.
 - [How the data is made](docs/data.md)
 - [What the AI module must do](docs/ai-contract.md), for whoever writes it
 - [How the AI is measured](docs/evals.md), and how to add a case
+- [How it's run](docs/runbook.md): deploying, rolling back, replacing keys, switching the AI off
 - [The decisions and their reasons](docs/adr/README.md)
 
 <!-- M4/M6: the eval table from evals/reports/latest.json, with a link to /evals. -->

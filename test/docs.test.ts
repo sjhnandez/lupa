@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -434,6 +434,52 @@ describe('docs/evals.md', () => {
       .array(ParseCaseSchema)
       .parse(parseYaml(/```yaml\n([\s\S]*?)```/.exec(text)?.[1] ?? ''));
     expect(shown).toEqual(cases.parse.find(({ id }) => id === shown?.id));
+  });
+});
+
+describe('docs/runbook.md', () => {
+  const text = read('docs/runbook.md');
+  const all = (pattern: string) =>
+    globSync(pattern, { cwd: ROOT })
+      .map((path) => read(path))
+      .join('\n');
+  const workflows = all('.github/workflows/*.yml');
+  const keys = tables(text, 'Key', 'Make a new one in').map(([key]) => code(key));
+
+  it('says what to look at for every failure that a visitor can see', () => {
+    const codes = tables(text, 'A visitor sees', 'Code').map(([, cell]) => code(cell));
+    const fromModule = AI_ERROR_CODES.map((each) => failureFor(each).error);
+    const fromGuards = ['ai_disabled', 'bot_check_failed', 'rate_limited', 'budget_exhausted'];
+    // Whoever left sees nothing.
+    const seen = [...fromModule, ...fromGuards].filter((each) => each !== 'aborted');
+    expect(codes.toSorted()).toEqual([...new Set(seen)].toSorted());
+  });
+
+  it('says how to replace every secret of the workflows and of the deployment', () => {
+    const inWorkflows = [...workflows.matchAll(/secrets\.([A-Z_]+)/g)].map((match) => match[1]);
+    const deployed = /\| Variable \| Where[\s\S]*?\n\n/.exec(read('docs/plan.md'))?.[0] ?? '';
+    const secret = /(?:^|_)(?:KEY|SECRET|TOKEN)(?:_|$)/;
+    const inDeployment = [...deployed.matchAll(/`([A-Z_]+)`/g)]
+      .map((match) => match[1] ?? '')
+      .filter((name) => (secret.test(name) || name === 'DATABASE_URL') && !/PUBLIC/.test(name));
+    expect(inDeployment.length).toBeGreaterThan(4);
+    expect(keys.toSorted()).toEqual([...new Set([...inWorkflows, ...inDeployment])].toSorted());
+  });
+
+  it('names variables that something reads, and commands that exist', () => {
+    const readers = `${workflows}\n${all('src/{app,data,db,server}/**/*.ts')}`;
+    const names = [...text.matchAll(/\b([A-Z]+(?:_[A-Z]+)+)\b/g)].map((match) => match[1] ?? '');
+    expect(names.filter((name) => !readers.includes(name))).toEqual([]);
+    const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    const commands = [...text.matchAll(/`pnpm ([a-z:]+)/g)].map((match) => match[1] ?? '');
+    const builtIn = ['dlx', 'audit'];
+    expect(commands.filter((name) => !(name in scripts) && !builtIn.includes(name))).toEqual([]);
+  });
+
+  it('gives the caps that the app has', () => {
+    const { caps } = aiConfig({});
+    expect(text).toContain(`(\`AI_BUDGET_DAILY_USD\`, USD ${caps.dayUsd.toFixed(2)})`);
+    expect(text).toContain(`(\`AI_BUDGET_MONTHLY_USD\`, USD ${String(caps.monthUsd)})`);
   });
 });
 
