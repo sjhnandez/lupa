@@ -7,6 +7,41 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-22 · PR #143 (M3.5) · Cloudflare's test secret let any token through
+
+- **What was wrong:** so that no test calls Cloudflare, `passesBotCheck` answered Cloudflare's test
+  secrets locally, and the always-pass one (`1x…AA`) passed any non-empty token. That was read off
+  the key table on Cloudflare's testing page. The same page says, under "Dummy token behavior", that
+  test secrets accept only `XXXX.DUMMY.TOKEN.XXXX` and reject real tokens. On a preview with the AI
+  on and no real secret, a made-up token would have passed the bot check.
+- **How it was caught:** `/code-review` (high) on #143.
+- **Fix:** f13deb5: with `1x…AA`, only the dummy token passes. ADR 0008 says so.
+- **Lesson:** before writing code that imitates a service, read the whole page on how it behaves,
+  not just its table of keys.
+- **Enforced by:** "still wants a token, and only the dummy one, as Cloudflare does" in
+  `src/server/turnstile.test.ts`.
+
+### 2026-12-22 · PR #143 (M3.5) · End-to-end tests that passed only inside a time window
+
+- **What was wrong:** three tests in `e2e/ask.spec.ts` depended on timing that wasn't theirs:
+  - The Stop test had about 1 s (8 words at 150 ms) to press Stop. A late press let the
+    explanation finish and be stored, so the retry got the stored text at once and failed too.
+  - The limit test's eleven questions could straddle a UTC hour, which the limit counts by, and
+    then never reach it.
+  - Every test sent its first question as soon as the network went quiet. Until the page is
+    hydrated, the ask form goes nowhere.
+- **How it was caught:** the first two by `/code-review` on #143. The third was a WebKit failure in
+  the full run that passed when re-run alone. Read as a cause and not as noise, it turned out to be
+  the hydration wait.
+- **Fix:** f13deb5 and 8681709. The fake writes at 500 ms a word in e2e, and the Stop test takes a
+  view of its own for each attempt, so a missed Stop can't spoil the retry. The limit test waits
+  for the next hour when it is less than 20 s away. `open()` waits for Explain, which is drawn only
+  after hydration.
+- **Lesson:** for every wait in a test, name the clock or the stored state it depends on, and make
+  the test own it.
+- **Enforced by:** nothing: a judgement call. `--repeat-each 3` in all five browsers (225 of 225)
+  showed the fixes hold, but nothing would catch a new test with a window of its own.
+
 ### 2026-12-17 · PR #113 · A way to reproduce a bug that could have called the real AI
 
 - **What was wrong:** `/blast-radius` told the agent to reproduce a risk in the running app with
