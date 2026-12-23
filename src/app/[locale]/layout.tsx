@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Instrument_Sans } from 'next/font/google';
+import { headers } from 'next/headers';
 import { connection } from 'next/server';
 
 import { SiteFooter } from '@/components/layout/site-footer';
@@ -35,12 +36,18 @@ export default async function LocaleLayout({ children }: LayoutProps<'/[locale]'
   // the HTML, before any script runs.
   await connection();
   const locale = await resolveLocale();
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
     // The theme script sets data-theme before hydration, so React must not compare that attribute.
     <html lang={locale} className={instrumentSans.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Browsers hide the nonce from scripts, so React would find it missing. */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+        />
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-ink antialiased">
         <NextIntlClientProvider>
