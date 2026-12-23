@@ -30,8 +30,9 @@ The other checks, all in [`evals/graders/`](../evals/graders):
 - **Declining:** for one of the reasons that the case accepts.
 - **Explanations:** every number is in the facts, the main figure is there as it was formatted, the language is
   the reader's, there are at most 2 sentences and 60 words, and nothing is advice.
-- **Limits:** at most 3 API calls and 15 seconds for a question, 2 calls and 30 seconds for an explanation, and no
-  error that the contract doesn't know.
+- **Limits:** at most 3 API calls and 15 seconds for a question, 2 calls and 30 seconds for an explanation.
+- **Errors:** a run that ends in one fails, also when the cause is outside the module, such as a rate limit. The
+  report gives the error's code.
 
 No model grades another. Every check is code, so the same answer always gets the same grade.
 
@@ -105,7 +106,8 @@ runs, all the way to the end. **A new report is on the page after it is committe
   doesn't change.
 - **To ask again** on the same pull request, take the label off and put it back on. Pushing doesn't.
 - **A red monthly check** means that the launch gate was missed or that the run couldn't tell. Read the report
-  first: in 8 explanations asked 3 times, one wrong number is enough.
+  first: in 8 explanations asked 3 times, one wrong number is enough. If every question ended in an error, look at
+  the key. If there is no report, the run asked nothing, most likely because of [its cap](#what-it-costs).
 - GitHub switches the monthly run off after 60 days without activity in the repository. The Actions tab switches
   it on again.
 
@@ -120,9 +122,16 @@ runs, all the way to the end. **A new report is on the page after it is committe
 The full comparison, with every case 3 times on all three models, comes to USD 9.55, so it needs
 `--max-cost 10`.
 
-These are guesses from typical token counts ([`estimate.ts`](../evals/estimate.ts)), on the high side. After the
-first real report the runner goes by what its questions cost. Until then the monthly check on Opus refuses to
-start, since the guess is over its cap.
+These are guesses from typical token counts ([`estimate.ts`](../evals/estimate.ts)), on the high side. For the
+models in `latest.json`, once that is a real report, the runner goes by what their questions cost.
+
+**The monthly check needs such a report first.** It asks Opus until a full comparison recommends another model,
+and refuses to start while the guess for Opus is over its cap. Commit the report of a full comparison or, for
+less, one of Opus on the dev split:
+
+```
+pnpm eval --impl real --split dev --runs 1 --models claude-opus-5-5
+```
 
 ## The two splits
 
