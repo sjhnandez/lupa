@@ -6,26 +6,28 @@ behind it.
 
 ## What runs on every pull request
 
-| Check                                                                                           | Where                                                            |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| axe finds no violations on any page, in both languages and both themes, in five browsers        | `e2e/skeleton.spec.ts`                                           |
-| axe finds no violations in any component's stories, each in both themes                         | Storybook (`pnpm test:storybook`)                                |
-| Every component's file is used by a story, and every file of stories has one in Spanish         | `test/stories.test.ts`                                           |
-| Every filter's panel passes axe, in both languages and both themes                              | `e2e/filters.spec.ts`                                            |
-| A whole visit works with the keyboard alone, and the focus can be seen at every stop            | `e2e/journeys.spec.ts`                                           |
-| The skip link comes first, and the header can be walked with Tab                                | `e2e/skeleton.spec.ts`                                           |
-| What is seen in the header follows the tab order, from 320 to 1,280 pixels                      | `e2e/shell.spec.ts`                                              |
-| No page scrolls sideways at 320 pixels, the same as 400% zoom at 1,280                          | `e2e/shell.spec.ts`                                              |
-| Every view passes axe at its own size and at 320 pixels, as a chart and as a table              | `e2e/views.spec.ts`                                              |
-| The arrow keys read every chart, and its tooltip stays under the pointer and closes with Escape | `e2e/views.spec.ts`, `src/components/charts/charts.test.tsx`     |
-| Arrows, Home, End and Space held with Alt, Ctrl, Meta or Shift are left to the browser          | `keyAction` (`src/components/keys.ts`), lint `lupa/plain-keys`   |
-| Ctrl K or ⌘K reaches the ask box, the focus stays there after Ask, and a choice takes the focus | `src/components/ask/ask.test.tsx`                                |
-| Refusals and failures come in an alert; the explanation is read once it is finished and checked | `src/components/ask/ask.test.tsx`                                |
-| Escape stops an explanation; the controls the AI set say so in their description                | `src/components/ask/ask.test.tsx`                                |
-| In forced colours, what is told apart by colour also differs in shape                           | `e2e/forced-colors.spec.ts`                                      |
-| The colours of the charts pass the palette's validator                                          | `test/docs.test.ts`, [palette-check.md](design/palette-check.md) |
-| Text has a contrast of at least 4.5 to 1, and controls at least 3 to 1                          | `src/styles/tokens.test.ts`                                      |
-| Lighthouse gives accessibility 100                                                              | `pnpm lighthouse`                                                |
+| Check                                                                                                            | Where                                                            |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| axe finds no violations on any page, in both languages and both themes, in five browsers                         | `e2e/skeleton.spec.ts`                                           |
+| axe finds no violations in any component's stories, each in both themes                                          | Storybook (`pnpm test:storybook`)                                |
+| Every component's file is used by a story, and every file of stories has one in Spanish                          | `test/stories.test.ts`                                           |
+| Every filter's panel passes axe, in both languages and both themes                                               | `e2e/filters.spec.ts`                                            |
+| A whole visit works with the keyboard alone, and the focus can be seen at every stop                             | `e2e/journeys.spec.ts`                                           |
+| The skip link comes first, and the header can be walked with Tab                                                 | `e2e/skeleton.spec.ts`                                           |
+| What is seen in the header follows the tab order, from 320 to 1,280 pixels                                       | `e2e/shell.spec.ts`                                              |
+| No page scrolls sideways at 320 pixels, the same as 400% zoom at 1,280                                           | `e2e/shell.spec.ts`                                              |
+| Every view passes axe at its own size and at 320 pixels, as a chart and as a table                               | `e2e/views.spec.ts`                                              |
+| The arrow keys read every chart, and its tooltip stays under the pointer and closes with Escape                  | `e2e/views.spec.ts`, `src/components/charts/charts.test.tsx`     |
+| Arrows, Home, End and Space held with Alt, Ctrl, Meta or Shift are left to the browser                           | `keyAction` (`src/components/keys.ts`), lint `lupa/plain-keys`   |
+| Ctrl K or ⌘K reaches the ask box, the focus stays there after Ask, and a choice takes the focus                  | `src/components/ask/ask.test.tsx`, `e2e/ask.spec.ts`             |
+| Refusals and failures come in an alert; the explanation is read once it is finished and checked                  | `src/components/ask/ask.test.tsx`                                |
+| Escape stops an explanation; the controls the AI set say so in their description                                 | `src/components/ask/ask.test.tsx`                                |
+| Every state of the ask interface in plan 4.6 has a story, in English and Spanish, that passes axe in both themes | `src/components/ask/ask.stories.tsx`                             |
+| Asking, choosing among options and stopping an explanation work with the keyboard alone, in five browsers        | `e2e/ask.spec.ts`                                                |
+| In forced colours, what is told apart by colour also differs in shape                                            | `e2e/forced-colors.spec.ts`                                      |
+| The colours of the charts pass the palette's validator                                                           | `test/docs.test.ts`, [palette-check.md](design/palette-check.md) |
+| Text has a contrast of at least 4.5 to 1, and controls at least 3 to 1                                           | `src/styles/tokens.test.ts`                                      |
+| Lighthouse gives accessibility 100                                                                               | `pnpm lighthouse`                                                |
 
 ## What was checked by hand
 

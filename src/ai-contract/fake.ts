@@ -29,7 +29,11 @@ export const FAKE_AI_VERSION = 'fake-1';
 /** The known answer to a question, or undefined. The examples by default; the evals bring their cases. */
 export type Oracle = (input: ParseInput) => ParseResult | undefined;
 
-export type FakeOptions = { oracle?: Oracle };
+export type FakeOptions = {
+  oracle?: Oracle;
+  /** The time between two words of Explain; end-to-end tests slow it down to have time to stop it. */
+  wordMs?: number;
+};
 
 /** How long `#slow` takes, and the time between two words of Explain. */
 export const SLOW_MS = 3000;
@@ -111,7 +115,7 @@ export function explainFacts({ locale, facts }: ExplainInput): string {
 
 export function createFakeAi(
   _deps: { apiKey: string },
-  { oracle = exampleOracle }: FakeOptions = {},
+  { oracle = exampleOracle, wordMs = WORD_MS }: FakeOptions = {},
 ): AiModule {
   const answer = (input: ParseInput): ParseResult => {
     const known = oracle(input);
@@ -146,7 +150,7 @@ export function createFakeAi(
       const text = explainFacts(input);
       // Each word with the space after it, so that the deltas add up to the text.
       for (const word of text.match(/\S+\s*/g) ?? []) {
-        await wait(WORD_MS, signal);
+        await wait(wordMs, signal);
         yield { type: 'delta', text: word };
       }
       if (signal.aborted) throw aborted(signal, start);

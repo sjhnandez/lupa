@@ -13,6 +13,10 @@ const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverif
 
 /** Cloudflare's public test secret that accepts every test token, for everywhere but production. */
 export const TEST_SECRET = '1x0000000000000000000000000000000AA';
+/**
+ * Cloudflare's test secrets: `1x…AA` always passes, `2x…AA` always fails, `3x…AA` says the token was spent.
+ * https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+ */
 const IS_TEST_SECRET = /^[123]x0+AA$/;
 
 export const MAX_TOKEN = 2048;
@@ -54,6 +58,9 @@ export async function passesBotCheck(
     console.error('The bot check needs a real TURNSTILE_SECRET_KEY in production.');
     return false;
   }
+  // A test secret's answer is known without asking, so local runs and tests never call Cloudflare (plan
+  // 10.1). Production never has one (turnstileSecret).
+  if (IS_TEST_SECRET.test(secret)) return secret.startsWith('1');
   const timeout = AbortSignal.timeout(TURNSTILE_TIMEOUT_MS);
   try {
     const response = await fetcher(SITEVERIFY_URL, {

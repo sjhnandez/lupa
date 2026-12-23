@@ -34,7 +34,9 @@ The rules are in `src/server/` and their SQL in `src/db/`. The next section has 
 
 - **Kill switch:** no AI call unless `AI_ENABLED` is exactly `true`, also for the fake.
 - **Bot check:** a missing secret, a test key in production, or an outage at Cloudflare all count as a
-  failed check. The examples, the cache and the filters don't need it, so they keep working.
+  failed check. The examples, the cache and the filters don't need it, so they keep working. Outside
+  production, Cloudflare's test secrets are answered without asking Cloudflare, the way its documentation
+  says they answer, so local runs and tests never call it (plan 10.1; M3.5).
 - **Who a visitor is:** an IPv4 address, or the first 64 bits of an IPv6 one, because a single
   connection gets every address that shares them. Requests without an address share one limit. The hash
   uses a key made from `IP_HASH_SECRET` and the UTC date; on Vercel, a secret that is missing or

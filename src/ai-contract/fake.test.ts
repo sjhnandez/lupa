@@ -173,6 +173,18 @@ describe("the fake's Explain", () => {
     expect(explainProblems(events, input)).toEqual([]);
   });
 
+  it('writes as slowly as it is told to', async () => {
+    const events: ExplainEvent[] = [];
+    const work = (async () => {
+      const fake = createFakeAi({ apiKey: '' }, { wordMs: 200 });
+      for await (const event of fake.explain(inputFor('us', 'en'), opts)) events.push(event);
+    })();
+    await vi.advanceTimersByTimeAsync(399);
+    expect(events).toHaveLength(1);
+    await vi.runAllTimersAsync();
+    await work;
+  });
+
   it('stops even when its signal fires at the last word', async () => {
     const input = inputFor('us', 'en');
     const words = explainFacts(input).split(' ').length;

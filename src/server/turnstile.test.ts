@@ -129,6 +129,26 @@ describe('passesBotCheck', () => {
   });
 });
 
+describe('passesBotCheck with a test secret', () => {
+  const fetcher = vi.fn<typeof fetch>();
+  const visitor = { token: 'XXXX.DUMMY.TOKEN.XXXX', ip: '192.0.2.7' };
+
+  it.each([
+    [TEST_SECRET, true],
+    ['2x0000000000000000000000000000000AA', false],
+    ['3x0000000000000000000000000000000AA', false],
+  ])('answers for %s as Cloudflare would (%s), without asking it', async (secret, passes) => {
+    expect(await passesBotCheck(visitor, { secret, fetcher })).toBe(passes);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('still wants a token', async () => {
+    expect(await passesBotCheck({ token: undefined, ip: null }, { secret: TEST_SECRET })).toBe(
+      false,
+    );
+  });
+});
+
 describe('turnstileSecret', () => {
   it('is the test one by default, except in production', () => {
     // From https://developers.cloudflare.com/turnstile/troubleshooting/testing/

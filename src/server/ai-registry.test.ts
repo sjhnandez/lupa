@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { WORD_MS } from '@/ai-contract/fake';
 import type { AiModule } from '@/ai-contract/types';
+import { defaultSpec } from '@/core/default-spec';
+
+import { answer } from '../../test/helpers/answers';
 
 import { aiStatus, registeredAi } from './ai-registry';
 
@@ -13,6 +17,7 @@ const real: AiModule = {
   },
 };
 const createReal = () => vi.fn(() => real);
+const TODAY = '2026-11-18';
 
 describe('registeredAi', () => {
   it('gives the fake when asked for it, without a key', () => {
@@ -21,6 +26,37 @@ describe('registeredAi', () => {
       const registered = registeredAi(env, create);
       expect('ai' in registered && registered.ai.version).toMatch(/^fake/);
       expect(create).not.toHaveBeenCalled();
+    }
+  });
+
+  it('slows the fake down when told to, and only with a whole number of milliseconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const firstWordAfter = async (AI_FAKE_WORD_MS?: string) => {
+        const registered = registeredAi({ AI_IMPL: 'fake', AI_FAKE_WORD_MS }, createReal());
+        if (!('ai' in registered)) throw new Error('no fake');
+        const spec = defaultSpec(TODAY);
+        const input = { locale: 'en' as const, spec, facts: answer('us', TODAY, 'en', spec).facts };
+        const stream = registered.ai.explain(input, {
+          model: 'claude-haiku-5-5',
+          signal: new AbortController().signal,
+          requestId: 'test',
+        });
+        const start = Date.now();
+        let ms: number | undefined;
+        void stream[Symbol.asyncIterator]()
+          .next()
+          .then(() => (ms = Date.now() - start));
+        await vi.advanceTimersByTimeAsync(10_000);
+        return ms;
+      };
+      expect(await firstWordAfter('500')).toBe(500);
+      expect(await firstWordAfter()).toBe(WORD_MS);
+      for (const odd of ['', 'slow', '-5', '1.5', '100000']) {
+        expect(await firstWordAfter(odd), odd).toBe(WORD_MS);
+      }
+    } finally {
+      vi.useRealTimers();
     }
   });
 

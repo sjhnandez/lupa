@@ -810,8 +810,8 @@ production.
   - `#off` returns `off_topic`.
 - **Heuristic:** otherwise a small keyword parser recognizes category names in both languages, the
   common periods, "by category" and "top N". Anything else is `off_topic`.
-- **Explain:** builds a template sentence from the facts and streams it word by word, 30 ms apart,
-  always verified.
+- **Explain:** builds a template sentence from the facts and streams it word by word, 30 ms apart
+  (`AI_FAKE_WORD_MS` slows it down for end-to-end tests), always verified.
 - **Trace:** synthetic, with zero cost.
 
 ### 7.11 Frontend
@@ -1271,6 +1271,7 @@ working on hardening and docs.
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | All (test keys outside production) | |
 | `IP_HASH_SECRET`, `CRON_SECRET` | All | Random 32 bytes each; the session generates and sets them without printing them |
 | `LUPA_TODAY`, `LUPA_ALLOW_TODAY_OVERRIDE` | Tests only | Fixed date for end-to-end tests |
+| `AI_FAKE_WORD_MS` | Tests only | How slowly the fake writes an explanation, so that end-to-end tests can stop it |
 
 ### 11.3 CI/CD
 
