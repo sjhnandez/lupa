@@ -106,7 +106,7 @@ may lack: if Playwright says so, ask the maintainer to run
 ```
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
 src/app/api/           route handlers: cron/daily, query, merchants, ask, explain, health
-src/proxy.ts           locale routing; the CSP nonce in M5
+src/proxy.ts           locale routing, and the Content Security Policy with its nonce
 src/core/              pure TypeScript: spec, dates, period, validate, query, compile, engine,
                        result, facts, numbers, describe, format, encode, pricing, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/,
@@ -115,7 +115,7 @@ src/db/                Drizzle schema, client, migrations, seed, url, run-query,
                        every log says of a failure); the SQL of the AI guards: ai-budget, rate-limits, ai-cache
 data/examples/         recorded answers to the example questions (written by examples:record)
 src/server/            answer-query, explorer-url, respond, params, clock, cron-auth, ai-registry,
-                       catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
+                       security-headers, catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
                        rate-limit, outcome, ai-log; the AI routes: ask, explain, live-call (what they
                        share), event-stream; eval-report (the shape of an eval report), latest-report (the one
                        /evals shows)
@@ -135,7 +135,8 @@ e2e/                   Playwright specs; e2e/visual/ has the screenshot baseline
 test/                  shared test helpers, setup files and repository-level tests
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
 lint/                  our own ESLint rules (log-reasons), each with a test in test/
-docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, ADRs, AI log;
+docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, threat-model, ADRs,
+                       AI log;
                        test/docs.test.ts checks their examples and links against the code
 .claude/               settings (permissions, hooks), agents, commands
 ```

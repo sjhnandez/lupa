@@ -15,7 +15,7 @@ const FIXED = {
 
 const nonceIn = (policy = '') => /'nonce-([^']+)'/.exec(policy)?.[1];
 
-for (const path of [...PAGES, '/no-such-page']) {
+for (const path of [...PAGES, '/no-such-page', '/no-such.page']) {
   test(`${path || '/'} has a nonce of its own on every script`, async ({ request }) => {
     const nonces: (string | undefined)[] = [];
     for (let visit = 0; visit < 2; visit++) {

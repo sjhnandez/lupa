@@ -23,6 +23,10 @@ export default function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Everything except API routes, Next.js internals, Vercel internals and files with an extension.
-  matcher: '/((?!api|_next|_vercel|.*\\..*).*)',
+  matcher: [
+    // Everything except the API, Next.js's and Vercel's own paths, and files, which have an extension.
+    '/((?!api/|_next/|_vercel/|.*\\..*).*)',
+    // Under a language there are no files, only pages: /en/x.y is a "not found" page like any other.
+    '/(en|es)/:path*',
+  ],
 };

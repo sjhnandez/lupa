@@ -36,23 +36,24 @@ flowchart LR
   C -- "structured output, text" --> A
   A -- "query, trace, text" --> P
   P -- "bound parameters, as lupa_reader" --> D[(Postgres)]
-  G[GitHub Actions] -- "build" --> P
+  G[main on GitHub] -- "built by Vercel" --> P
 ```
 
-Everything that arrives over an arrow is checked where it lands. That includes what comes back from the
+Vercel builds the app from main, with production's secrets at hand. Everything that arrives over an arrow is
+checked where it lands. That includes what comes back from the
 model, which is treated like a visitor's input.
 
 ## The AI (OWASP Top 10 for LLM applications, 2025)
 
-| Risk                                   | How it could happen here                                                | What stops it                                                                                                                                                                                                                                        |
-| -------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LLM01 Prompt injection                 | A question that tells the model to do something else                    | The model can only answer with a query, a choice or a fixed refusal, checked by Zod and `validateSpec`. It sees the catalog and merchant names, never a transaction. The evals have safety cases that must pass every time                           |
-| LLM02 Sensitive information disclosure | A secret or somebody's data in a prompt, an answer or a log             | None goes into a prompt. The database reason that a log gets has no values in it (`src/db/reason.ts`, held by a lint rule). Visitors get codes, not reasons                                                                                          |
-| LLM05 Improper output handling         | Model text that becomes HTML, SQL or an address                         | No model text is rendered as HTML. A query's values are bound parameters and its columns come from fixed lists. Refusals and choices are our own sentences                                                                                           |
-| LLM06 Excessive agency                 | The model does more than answer                                         | One tool, which searches merchant names and only reads. Queries run in a read-only transaction as `lupa_reader`, which can select from five tables, for 2 seconds at most                                                                            |
-| LLM07 System prompt leakage            | Someone gets the prompt out                                             | It's public in the repository. Nothing in it is secret                                                                                                                                                                                               |
-| LLM09 Misinformation                   | An explanation with a wrong number                                      | Code computes every number. Every number in the text must be in the facts, or the text is hidden (`src/core/numbers.ts`)                                                                                                                             |
-| LLM10 Unbounded consumption            | A loop of live questions that uses up the budget, or a call without end | In order: kill switch, examples, cache, Turnstile, limits per visitor and for everyone, and the budget, reserved before a call and settled after it. A call has 15 or 30 seconds, and ends when the visitor leaves. Then Anthropic's own spend limit |
+| Risk                                   | How it could happen here                                                              | What stops it                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LLM01 Prompt injection                 | A question, or the text in a link's filter, that tells the model to do something else | A question can only become a query, a choice or a fixed refusal, checked by Zod and `validateSpec`. The evals have questions like that, which must pass every time. An explanation is free text, so it is [less protected](#what-is-accepted): its numbers are checked and it's shown as plain text |
+| LLM02 Sensitive information disclosure | A secret or somebody's data in a prompt, an answer or a log                           | No secret goes into a prompt, and the transactions are made up. A visitor's own words do go in ([Privacy](#privacy)). The reason that a log gets for a database error has no values in it (`src/db/reason.ts`, held by a lint rule). Visitors get codes, not reasons                                |
+| LLM05 Improper output handling         | Model text that becomes HTML, SQL or an address                                       | No model text is rendered as HTML. A query's values are bound parameters and its columns come from fixed lists. Refusals and choices are our own sentences                                                                                                                                          |
+| LLM06 Excessive agency                 | The model does more than answer                                                       | One tool, which searches merchant names and only reads. Queries run in a read-only transaction as `lupa_reader`, which can select from five tables, for 2 seconds at most                                                                                                                           |
+| LLM07 System prompt leakage            | Someone gets the prompt out                                                           | It's public in the repository. Nothing in it is secret                                                                                                                                                                                                                                              |
+| LLM09 Misinformation                   | An explanation with a wrong number                                                    | Code computes every number. Once the text is finished, every number in it must be in the facts, or it's hidden (`src/core/numbers.ts`)                                                                                                                                                              |
+| LLM10 Unbounded consumption            | A loop of live questions that uses up the budget, or a call without end               | In order: kill switch, examples, cache, Turnstile, limits per visitor and for everyone, and the budget, reserved before a call and settled after it. A call has 15 or 30 seconds, and ends when the visitor leaves. Then Anthropic's own spend limit                                                |
 
 The limits and the budget hold under parallel requests: tests send 20 at once, to the guards
 (`src/server/guards.int.test.ts`) and through the whole route (`src/app/api/ai.int.test.ts`), and count the
@@ -60,23 +61,25 @@ calls that got to the model.
 
 ## The web
 
-| Threat                                      | What stops it                                                                                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A script injected into a page               | React escapes text. If something still got in, the Content Security Policy runs only scripts with the response's nonce, and what those load       |
-| Lupa inside another site's frame            | `frame-ancestors 'none'`, and `X-Frame-Options` for older browsers                                                                                |
-| A prepared link                             | The query in the URL is at most 4 KB and validated, and its question is shown as text. Opening a link never asks the AI                           |
-| SQL in a parameter                          | Only the compiler writes SQL. Values are bound, `%` and `_` are escaped in a search, and the driver refuses a second statement                    |
-| Hostile bodies                              | At most 32 KB, read with Zod. Errors name the field and never echo a stack or a database message                                                  |
-| A request that looks like it's from us      | Vercel writes the address headers over what a client sends. There are no cookies, so another site gains nothing by making a visitor's browser ask |
-| Someone else calling the cron               | It needs `CRON_SECRET`, compared in constant time. Running it twice does no harm                                                                  |
-| A network that reads or changes the traffic | HSTS for two years                                                                                                                                |
+| Threat                                      | What stops it                                                                                                                                                                 |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A script injected into a page               | React escapes text. If something still got in, the Content Security Policy runs only scripts with the response's nonce, and what those load                                   |
+| Lupa inside another site's frame            | `frame-ancestors 'none'`, and `X-Frame-Options` for older browsers                                                                                                            |
+| A prepared link                             | The query in the URL is at most 4 KB and validated, and its question is shown as text. Opening a link never asks the AI                                                       |
+| SQL in a parameter                          | No SQL is written from a visitor's text. Values are always bound, columns come from fixed lists, `%` and `_` are escaped in a search, and Postgres refuses a second statement |
+| Hostile bodies                              | At most 32 KB, read with Zod. Errors name the field and never echo a stack or a database message                                                                              |
+| A request that looks like it's from us      | Vercel writes the address headers over what a client sends. There are no cookies, so another site gains nothing by making a visitor's browser ask                             |
+| Someone else calling the cron               | It needs `CRON_SECRET`, compared in constant time. Running it twice does no harm                                                                                              |
+| A network that reads or changes the traffic | HSTS for two years                                                                                                                                                            |
 
 ### The headers
 
 `src/server/security-headers.ts` has them all. `next.config.ts` sends the fixed ones with every response, and
 `src/proxy.ts` gives each page its policy, with a nonce of 16 random bytes that is new every time. Both
-replace whatever the visitor sent under those names. `e2e/security.spec.ts` reads them in five browsers. All
-other end-to-end tests fail on a console error, which is how a browser reports what a policy blocked.
+replace whatever the visitor sent under those names. `e2e/security.spec.ts` reads them in five browsers. The
+other end-to-end tests fail on a console error, which is how a browser reports what a policy blocked. Only a
+path outside `/en` and `/es` that looks like a file, such as `/foo.txt`, has no policy: Next.js answers it with
+its own "not found" page, which has nothing of the visitor's in it.
 
 Four choices that might look like oversights:
 
@@ -92,32 +95,47 @@ Four choices that might look like oversights:
 
 ## Privacy
 
-- **What is kept:** a live question, with a hash of the address, for 30 days. The footer and the About page say
-  so, and ask people not to type personal information. The log lines have neither.
+- **What is kept:** questions, for 30 days, whether the AI, the cache or a recording answered them. Those that went
+  to the AI are kept with a hash of the address. The footer and the About page say so, and ask people not to type
+  personal information. The app's log lines have neither.
+- **Who else gets it:** a question that needs the AI goes to Anthropic, and the address goes to Cloudflare with the
+  bot check. Our 30 days don't apply there. The About page says that too.
 - **Addresses** are never stored. The hash has a key that changes every UTC day, made from `IP_HASH_SECRET`,
-  so a visitor can't be followed from one day to the next.
+  so a visitor can't be followed from one day to the next. The limits' counters have it too, and go after two
+  days.
 - **No cookies** apart from any of Turnstile's. The theme is in the browser's own storage.
 
 ## The repository and the build
 
-| Threat                                            | What stops it                                                                                                                                                   |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A secret committed by accident                    | gitleaks before every commit and in CI, over the whole history. Secrets live only in Vercel and GitHub                                                          |
-| A dependency with a known hole                    | `pnpm audit --prod` in CI, Dependabot and CodeQL. Exact versions, a frozen lockfile, and an ADR for every new one                                               |
-| An Action that changes under us                   | Every Action is pinned to a commit. Workflows start with read-only permissions or none                                                                          |
-| A pull request from a fork                        | It gets no secrets. The one `pull_request_target` workflow runs main's code and skips forks                                                                     |
-| A preview build that migrates production          | Production's host is recorded in the database, and a build that isn't production stops if it finds itself there ([ADR 0004](adr/0004-postgres-neon-drizzle.md)) |
-| Hostile text aimed at the AI that writes the code | Issues, comments, diffs and reports are read as data (`CLAUDE.md`). Hooks keep it out of `src/ai/`, `.env` files and the API                                    |
+| Threat                                            | What stops it                                                                                                                                                                                                                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A secret committed by accident                    | gitleaks before every commit and in CI, over the whole history. Secrets live only in Vercel and GitHub                                                                                                                            |
+| A dependency with a known hole                    | `pnpm audit --prod` in CI, Dependabot and CodeQL. Exact versions, a frozen lockfile, and an ADR for every new one. The audit leaves out the tools that only build and test                                                        |
+| An Action that changes under us                   | Every Action is pinned to a commit, and mise, which installs the tools, to a version and a checksum. Workflows start with read-only permissions or none                                                                           |
+| A pull request from a fork                        | It gets no secrets. The one `pull_request_target` workflow runs main's code and skips forks                                                                                                                                       |
+| A preview build that migrates production          | Production's host is recorded in the database, and a build that isn't production stops if it finds itself there ([ADR 0004](adr/0004-postgres-neon-drizzle.md))                                                                   |
+| Hostile text aimed at the AI that writes the code | Issues, comments, diffs and reports are read as data (`CLAUDE.md`). A hook keeps it out of `src/ai/` and its merges. For `.env` files there are deny rules for the usual ways to read them, and for the API only the written rule |
 
 ## What is accepted
 
-- **A patient bot can use up the day's budget.** With enough addresses and solved challenges, it could spend the
-  USD 0.50. Live questions then stop until midnight UTC. Examples, stored answers and filters go on working,
-  and nobody pays more than the cap.
+- **One visitor can use up the day's budget.** The limits allow an address 30 questions and 60 explanations a day.
+  At the prices the evals aim for, that is about USD 0.60, more than the day's 0.50, and each needs a solved
+  challenge. Live questions then stop until midnight UTC, and after ten such days until the 1st. Examples, stored
+  answers and filters go on working, and nobody pays more than the cap. The limits are those of plan 7.8: tight
+  enough to stop a loop, and loose enough for somebody who is really trying it out.
+- **An explanation can be talked into saying something else.** A link can carry 40 characters of text as a filter,
+  and those reach the model with the facts. If a model obeyed them, a visitor who presses Explain would read a
+  short sentence that isn't ours, and so would others who open that link that day. It would be plain text, with no
+  link and no wrong number.
+- **A streaming explanation is checked only at the end.** For the seconds that it takes to write, a wrong number can
+  be on the page, beside "Writing…". The check itself looks at numbers: it can't tell that a right number is
+  beside the wrong merchant, or that "more" should be "less".
 - **The last calls can take the total slightly over the cap.** A call may cost more than was reserved for it. The
   next one is then refused, and Anthropic's spend limit is behind that.
-- **`/api/query`, `/api/merchants` and the pages have no limit per visitor.** They cost no API money. The CDN keeps
-  the API's answers for a minute or an hour, and a query ends after 2 seconds. Volume alone could still tire the free
+- **The pages and every other route have no limit per visitor,** and `/api/explain` runs its query before the bot
+  check ([ADR 0008](adr/0008-abuse-and-cost-controls.md)). They cost no API money. The CDN keeps
+  the answers of `/api/query`, `/api/merchants` and `/api/stats` for a while, and a query ends after 2 or 3
+  seconds. Volume alone could still tire the free
   database. That is Vercel's firewall's job, and out of scope in SECURITY.md.
 - **The app's own database connection can write.** It keeps the budget, the limits, the cache and the log. Only
   queries that a visitor shapes run as `lupa_reader`, which protects against a mistake in the compiler, not

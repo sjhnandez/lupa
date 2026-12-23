@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
+import { unstable_doesMiddlewareMatch as doesProxyMatch } from 'next/experimental/testing/server';
 import { describe, expect, it } from 'vitest';
 
-import proxy from './proxy';
+import { routing } from './i18n/routing';
+import proxy, { config } from './proxy';
 
 const visit = (path: string, headers: Record<string, string> = {}) =>
   proxy(new NextRequest(`https://lupa.example${path}`, { headers }));
@@ -34,6 +36,38 @@ describe('the nonce of a page', () => {
     expect(passedOn(response, 'x-nonce')).toBe(nonceOf(response));
     expect(passedOn(response, 'content-security-policy')).toBe(policyOf(response));
     expect(nonceOf(response)).not.toBe('chosen');
+  });
+});
+
+describe('the paths it covers', () => {
+  const covered = (url: string) => doesProxyMatch({ config, url });
+
+  it.each([
+    '/',
+    '/en',
+    '/es/about',
+    '/en/no-such-page',
+    '/en/x.y',
+    '/es/a.b/c',
+    '/en/wp-login.php',
+    '/apis',
+  ])('%s is a page, and gets a policy', (path) => {
+    expect(covered(path)).toBe(true);
+  });
+
+  it.each([
+    '/api/query',
+    '/_next/static/chunks/a.js',
+    '/_vercel/insights/view',
+    '/icon.svg',
+    '/robots.txt',
+  ])('%s is not', (path) => {
+    expect(covered(path)).toBe(false);
+  });
+
+  // Next.js reads the matcher before it runs any code, so the languages are written out there.
+  it('are those of every language', () => {
+    for (const locale of routing.locales) expect(covered(`/${locale}/x.y`), locale).toBe(true);
   });
 });
 

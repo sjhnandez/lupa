@@ -11,5 +11,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     exclude: ['**/*.int.test.ts', '**/node_modules/**'],
     env: { PROPERTY_RUNS_DIVISOR: '20' },
+    // As in vitest.config.ts, for src/proxy.test.ts.
+    server: { deps: { inline: ['next-intl'] } },
   },
 });
