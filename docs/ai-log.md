@@ -7,17 +7,21 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
-### 2026-12-22 · PR #143 (M3.5) · Cloudflare's test secret let any token through
+### 2026-12-22 · PR #143 (M3.5) · A stand-in for Cloudflare that took tokens Cloudflare refuses
 
 - **What was wrong:** so that no test calls Cloudflare, `passesBotCheck` answered Cloudflare's test
   secrets locally, and the always-pass one (`1x…AA`) passed any non-empty token. That was read off
   the key table on Cloudflare's testing page. The same page says, under "Dummy token behavior", that
-  test secrets accept only `XXXX.DUMMY.TOKEN.XXXX` and reject real tokens. On a preview with the AI
-  on and no real secret, a made-up token would have passed the bot check.
-- **How it was caught:** `/code-review` (high) on #143.
+  test secrets accept only `XXXX.DUMMY.TOKEN.XXXX` and reject real tokens. So the stand-in passed
+  tokens the real service refuses, and a test could pass here and fail against Cloudflare. It opened
+  nothing new: outside production the test secret is the design (plan 11.2), and the dummy token it
+  takes is public, so a preview with the AI on was already open to anyone who sends it. There, the
+  budget and the per-IP limits are what bound the spending.
+- **How it was caught:** `/code-review` (high) on #143. The second point was found by `/code-review`
+  on #144, which first called the bug a hole.
 - **Fix:** f13deb5: with `1x…AA`, only the dummy token passes. ADR 0008 says so.
-- **Lesson:** before writing code that imitates a service, read the whole page on how it behaves,
-  not just its table of keys.
+- **Lesson:** before writing code that imitates a service, read the whole page on how it behaves, not
+  just its table of keys. Then say what the bug changes for whom, and nothing more.
 - **Enforced by:** "still wants a token, and only the dummy one, as Cloudflare does" in
   `src/server/turnstile.test.ts`.
 
