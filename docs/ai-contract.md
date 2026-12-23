@@ -188,7 +188,7 @@ It loads `.env.local` itself, prints what the run should cost, refuses to start 
 Besides what the contract tests check, an explanation fails when it leaves out the main figure
 (`facts.main`) exactly as `formatted`, so a count is "3" and not "three", or gives advice, in the words of
 [`advice.ts`](../evals/graders/advice.ts). For a list with a limit, the first amount will do too. Run it on the dev split only: the test split is for the launch
-report and the monthly check. [ADR 0019](adr/0019-how-the-eval-runner-works.md) has the rest.
+report and the monthly check. [evals.md](evals.md) has the method, every flag, and how to add a case.
 
 ## Checklist
 
