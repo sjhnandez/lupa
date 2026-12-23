@@ -31,6 +31,20 @@ Every page under `[locale]` renders per request since M2.1, not M5: the layout c
 The header's links depend on the query, and a prerendered page doesn't have it
 ([ADR 0007](0007-url-state-and-i18n.md)).
 
+### As built (M5.2)
+
+- **`src/proxy.ts` writes the policy** (`src/server/security-headers.ts`) on the request, where Next.js finds the
+  nonce for its scripts, and on the response. The layout gives it to the theme script, the only inline one of
+  ours. The other headers don't change, so `next.config.ts` sends them with every response.
+- **`style-src-attr 'unsafe-inline'`:** the server draws the charts' marks with style attributes, and a nonce
+  can't be put on those. `<style>` elements stay blocked.
+- **The matcher has two parts.** Next.js's own pattern leaves out every path with a dot, as files have, but
+  `/en/x.y` is a "not found" page inside the layout. So everything under a language is matched as well.
+- **Tried with the real Turnstile** on 2026-12-22, since the tests put a stand-in in its place: in Chromium, with
+  Cloudflare's test keys, the script loaded, its frame opened, a token came, and nothing broke the policy. The
+  same with the key that forces a click.
+- What each choice protects from is in the [threat model](../threat-model.md).
+
 ## Consequences
 
 - The CSP keeps the plan's strongest form: per-request nonces with `'strict-dynamic'`, allowing

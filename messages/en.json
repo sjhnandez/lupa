@@ -527,6 +527,7 @@
       "cookies": "There are no cookies, except those of the bot check that runs when you ask the AI.",
       "questions": "Questions you type are kept for 30 days to debug and improve the AI. Please don't type personal information.",
       "ip": "Your IP address is never stored. Lupa keeps a code made from it, which changes every day, to limit how many questions each visitor can ask.",
+      "others": "A question that needs the AI goes to Anthropic, which runs the model. The bot check is Cloudflare's, and it sees your IP address.",
       "theme": "Your choice of light or dark theme stays in your browser."
     },
     "keyboard": {

@@ -527,6 +527,7 @@
       "cookies": "No hay cookies, salvo las del control contra bots que se activa cuando le preguntas a la IA.",
       "questions": "Las preguntas que escribes se guardan 30 días para depurar y mejorar la IA. Por favor, no escribas información personal.",
       "ip": "Tu dirección IP nunca se guarda. Lupa guarda un código hecho a partir de ella, que cambia cada día, para limitar cuántas preguntas puede hacer cada visitante.",
+      "others": "Una pregunta que necesita la IA va a Anthropic, que es quien ejecuta el modelo. El control contra bots es de Cloudflare, que ve tu dirección IP.",
       "theme": "El tema claro o oscuro que elijas se queda en tu navegador."
     },
     "keyboard": {

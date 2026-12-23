@@ -24,8 +24,8 @@ reports from automated scanners without a demonstrated impact.
 
 ## What's in place
 
-The threat model is summarized in the plan's security section (docs/plan.md, 10.4) and, from
-M5, in docs/threat-model.md. Highlights: the AI returns only a schema-checked query spec and
-never writes SQL; data queries run as a SELECT-only role with a 2-second timeout; live AI calls
+The [threat model](docs/threat-model.md) says what could go wrong, what stops it and what is
+accepted. Highlights: a question becomes only a schema-checked query spec, and the AI never
+writes SQL; pages run only scripts with a nonce of their own; data queries run as a SELECT-only role with a 2-second timeout; live AI calls
 pass a bot check, per-IP and global limits and a budget ledger; secrets live only in Vercel and
 GitHub; gitleaks, CodeQL, Dependabot and OpenSSF Scorecard run in CI.

@@ -49,6 +49,7 @@ export function AboutContent() {
           <li>{t('privacy.cookies')}</li>
           <li>{t('privacy.questions')}</li>
           <li>{t('privacy.ip')}</li>
+          <li>{t('privacy.others')}</li>
           <li>{t('privacy.theme')}</li>
         </ul>
       </Section>

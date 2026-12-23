@@ -32,6 +32,8 @@ export default defineConfig({
             'evals/**/*.test.ts',
           ],
           exclude: ['**/*.int.test.ts', '**/node_modules/**'],
+          // It imports next/server without an extension, which Node alone doesn't find (src/proxy.test.ts).
+          server: { deps: { inline: ['next-intl'] } },
         },
       },
       {
