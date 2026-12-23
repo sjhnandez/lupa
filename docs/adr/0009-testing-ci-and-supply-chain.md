@@ -44,6 +44,8 @@ catch what review misses, and a reviewer of the repository has to be able to see
   same pixels each time, and the first tolerance, 0.1% of the page, once let a line of text change.
   `test/visual-tolerance.test.ts` fails if the config, a project or any one screenshot allows a difference
   again, or if the config skips or rewrites the baselines.
+- **A picture is taken only once everything has loaded** (since 2026-12-22). `comparePage` in
+  `e2e/visual/compare.ts` waits for it, and the same test fails if a screenshot is taken anywhere else.
 - **Lighthouse also opens a chart and a list,** whose code loads on demand, and not only the first view.
 - **Measured on 2026-12-16,** on the production build with the test database, against the budgets of plan
   10.3. CI checks all but `/api/query`, which `pnpm bench:query` times on a developer's machine, where
