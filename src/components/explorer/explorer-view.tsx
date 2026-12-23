@@ -6,6 +6,7 @@ import { lazy, useRef, useState, useSyncExternalStore, type ReactNode } from 're
 
 import { listSort, widened, withoutFilters, withSort } from '@/core/edit-spec';
 import { encodeSpec } from '@/core/encode';
+import { isEmpty } from '@/core/result';
 import type { PeriodContext } from '@/core/period';
 import type { QuerySpec } from '@/core/spec';
 import { datasetFrom, DATASETS } from '@/data/catalog/datasets';
@@ -24,7 +25,7 @@ import { answerKey, fetchAnswer, type AnswerRequest } from './fetch-answer';
 import { FilterBar } from './filter-bar';
 import { LoadBoundary } from './load-boundary';
 import { Results } from './results';
-import { isEmpty, useSpokenAnswer } from './totals';
+import { useSpokenAnswer } from './totals';
 import { useUrlState } from './use-url-state';
 import { VIEW_PANEL_ID, ViewBar, viewTabId } from './view-bar';
 
@@ -271,7 +272,7 @@ export function ExplorerView({
                 spec={spec}
                 sql={data.sql}
                 asked={answeredByAi}
-                canExplain={setup.enabled && !isEmpty(data)}
+                canExplain={setup.enabled && !isEmpty(data.result)}
                 dataset={dataset}
               />
             </LoadBoundary>

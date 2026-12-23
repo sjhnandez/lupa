@@ -6,7 +6,7 @@ import { answer } from '../../test/helpers/answers';
 
 import { execute, executeStats } from './engine';
 import type { QueryTransaction } from './query';
-import { buildResult, changeBetween, type ViewResult } from './result';
+import { buildResult, changeBetween, isEmpty, type ViewResult } from './result';
 import type { Filters, QuerySpec, View } from './spec';
 
 const TODAY = '2026-12-16';
@@ -276,6 +276,23 @@ describe('buildResult: mistakes', () => {
     expect(() =>
       buildResult(total, execute(list, ctx, ROWS), stats, 'en', describeDataset('us')),
     ).toThrow("A list result can't answer a total view.");
+  });
+});
+
+describe('isEmpty', () => {
+  const total: View = { kind: 'total', metric: 'sum' };
+  const compare: View = { kind: 'compare', metric: 'sum', with: lastMonth };
+
+  it('is when nothing matches', () => {
+    expect(isEmpty(result({ period: thisMonth }, total))).toBe(false);
+    expect(isEmpty(result({ period: thisMonth, text: 'nothing like this' }, total))).toBe(true);
+    expect(isEmpty(result({ period: thisMonth, text: 'nothing like this' }, compare))).toBe(true);
+  });
+
+  it('is not when only the other side of a comparison has something', () => {
+    const rows = [txn('2026-11-03', -1000)];
+    expect(isEmpty(result({ period: thisMonth }, total, 'en', rows))).toBe(true);
+    expect(isEmpty(result({ period: thisMonth }, compare, 'en', rows))).toBe(false);
   });
 });
 

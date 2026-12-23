@@ -697,6 +697,15 @@ describe('the explanation', () => {
     expect(region()).toHaveTextContent('Stopped.');
   });
 
+  it('says so when nothing matches any more, as on a page left open past midnight', async () => {
+    open();
+    replies.push(failure({ error: 'no_data' }, 404));
+    await userEvent.click(await explainButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No transactions match this view any more. Reload the page to bring it up to date.',
+    );
+  });
+
   it("isn't offered when the AI is off", () => {
     open({ enabled: false });
     expect(screen.queryByRole('button', { name: 'Explain' })).toBeNull();

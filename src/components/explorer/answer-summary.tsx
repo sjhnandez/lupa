@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { lazy } from 'react';
 
 import type { FormatDataset } from '@/core/format';
+import { isEmpty } from '@/core/result';
 import type { QueryAnswer } from '@/server/answer-query';
 
 import { toneOf } from '../charts/change';
@@ -11,7 +12,6 @@ import { buttonClass } from './field';
 import { LoadBoundary } from './load-boundary';
 import { formatMeasure } from './measure';
 import { StatTiles } from './stat-tiles';
-import { isEmpty } from './totals';
 import type { ListSort } from './transactions-table';
 
 // Only the first view loads with the page (plan 7.12, 10.3).
@@ -65,7 +65,7 @@ export function AnswerSummary({
   return (
     <>
       <h2 className="text-lg font-medium">{sentence}</h2>
-      {isEmpty(answer) ? (
+      {isEmpty(answer.result) ? (
         <>
           <p className="mt-4">{t('empty')}</p>
           {(wayOut || isPending) && (

@@ -178,7 +178,9 @@ takes longer is given up and not kept, so the next visitor starts a new one.
 ## Explaining a view
 
 `POST /api/explain` takes the query, `s`, encoded as in the URL, with `ds`, `locale` and `token`. The server runs
-that query itself and writes the facts from the result, so a visitor can't slip in numbers. Then come the
+that query itself and writes the facts from the result, so a visitor can't slip in numbers. When nothing
+matches it answers 404 `no_data`, and the model reads the text filter as it was looked for, not as it was typed,
+so they can't slip in words either ([threat model](threat-model.md)). Then come the
 same guards, except that there are no recorded examples, and the limits are 20 an hour and 60 a day.
 
 The answer is a stream of server-sent events. A refusal by a guard comes before it, as JSON with a status.

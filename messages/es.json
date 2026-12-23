@@ -217,6 +217,7 @@
     },
     "failure": {
       "ai_disabled": "La IA está apagada en este momento.",
+      "no_data": "Ya ningún movimiento coincide con esta vista. Recarga la página para ponerla al día.",
       "bot_check_failed": "No se pudo comprobar que no eres un bot. Intenta de nuevo.",
       "ai_busy": "La IA está ocupada en este momento. Intenta de nuevo en un momento.",
       "ai_refused": "La IA no quiso responder esta pregunta. Intenta decirla de otra forma.",

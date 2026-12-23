@@ -7,6 +7,25 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-23 · PR #158 · "Nothing a visitor writes gets through", with a way through
+
+- **What was wrong:** to keep a visitor's words from the model, Explain refuses a query that matches nothing, since a
+  sentence matches no transaction. The threat model then said that nothing they write can get there. But the text
+  filter is folded before it is compared, and folding drops combining marks. "star" with small letters stacked on it,
+  or with invisible variation selectors after it, matched like "star" and went to the model whole. The same change
+  put Zod in the browser, 27 KB over the budget.
+- **How it was caught:** `/code-review` on #158, which ran two such texts through the schema. Neither was tried before
+  the document said "nothing". The bundle check in CI would have caught Zod.
+- **Fix:** the model gets the folded text, the one that was compared. The first fix was a rule in the schema that
+  refused such marks. A second review found that it also refused a question with "☕️" in it, as a failed answer that
+  had been paid for, and that a page left open past midnight said "Something went wrong on our side" when its view had
+  become empty.
+- **Lesson:** when a check compares a simplified copy, ask what the simplifying threw away, since that part passes
+  unchecked. Better still, pass on the simplified copy. A rule in a shared schema holds for everyone who uses it, so
+  one that a single route needs belongs in that route. And the lesson of M5.2 again, one day later: before writing "nothing", try to get something through.
+- **Enforced by:** "gives the model the text that was looked for" in `src/app/api/ai.int.test.ts`; `pnpm bundle:check` for
+  Zod.
+
 ### 2026-12-23 · Found in M5.5 · Accessible by every check, and still silent or lost in places
 
 - **What was wrong:** mostly things that appear or go away, which no check looked at. All were on pages that axe,
