@@ -195,6 +195,10 @@ export type ParseModel = z.infer<typeof ParseModelSchema>;
 const ExplainModelSchema = scoped(ExplainMetricsSchema, ExplainFailureSchema);
 export type ExplainModel = z.infer<typeof ExplainModelSchema>;
 
+/** What a model has to meet to be recommended (plan 9.6): evals/recommend.ts applies it, and /evals says it. */
+export const PARSE_RULE = { pointsFromBest: 3, p95Ms: 4000 } as const;
+export const EXPLAIN_RULE = { verifiedRate: 0.98, firstTextMs: 1500 } as const;
+
 /** `qualifies` is false when no model met the rule and this is only the best of them (plan 9.6). */
 const RecommendationSchema = z.strictObject({ model: z.string(), qualifies: z.boolean() });
 export type Recommendation = z.infer<typeof RecommendationSchema>;

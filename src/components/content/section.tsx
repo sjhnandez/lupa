@@ -1,10 +1,18 @@
 import { useId, type ReactNode } from 'react';
 
-/** A titled section of a text page, announced by its heading. */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A titled section of a text page, announced by its heading. `wide` is for one with tables or charts. */
+export function Section({
+  title,
+  wide = false,
+  children,
+}: {
+  title: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="mt-10 max-w-prose">
+    <section aria-labelledby={id} className={`mt-10 ${wide ? '' : 'max-w-prose'}`}>
       <h2 id={id} className="text-xl font-semibold tracking-tight">
         {title}
       </h2>

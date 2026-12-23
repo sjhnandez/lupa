@@ -21,9 +21,11 @@ names its series beside the marks, or has a table. Every chart of Lupa has both.
 - **Status colours** (`--status-good`, `--status-warning`, `--status-serious`, `--status-critical`) always come
   with an icon and words. On light, warning and serious are under 3 to 1 on purpose, and good is just under it
   on the page. `src/styles/tokens.test.ts` lists these exceptions and allows no others.
+- **The bars of the /evals page** are the accent on a track, which is the accent at 15% on the card. The bar has
+  a contrast with its track of 3.4 to 1 on light and 4.2 to 1 on dark. Each bar has its value beside it.
 - **Forced colours,** such as Windows contrast themes, replace every colour with a few of the visitor's own.
   Shapes then do the work: a ring and a dot for the two periods, a hollow bar for "Other", a gap around the
-  average line, and a line under the open tab. `e2e/forced-colors.spec.ts` checks them in Chromium and
+  average line, a line under the open tab, and an edge on the tracks of /evals. `e2e/forced-colors.spec.ts` checks them in Chromium and
   Firefox. WebKit has no forced colours.
 
 ## Output

@@ -75,6 +75,11 @@ describe('keysUsedIn', () => {
     expect(usage.unresolved).toEqual([]);
   });
 
+  it('takes keys with a hyphen from an annotation', () => {
+    const source = `// i18n-keys: A.merchant-lookup, A.b`;
+    expect(keysUsedIn(source).keys).toEqual(['A.merchant-lookup', 'A.b']);
+  });
+
   it('ends an annotation at the end of its line', () => {
     const source = `// i18n-keys: A.b\nconst t = useTranslations('A');`;
     expect(keysUsedIn(source).keys).toEqual(['A.b']);

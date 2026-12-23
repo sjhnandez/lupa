@@ -161,11 +161,12 @@ export async function writeReport(report: EvalReport, folder: string): Promise<s
   return files.map(([file = '']) => join(folder, file));
 }
 
-function commit(): { sha: string; dirty: boolean } {
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+/** The commit of a checkout, and whether files changed since. Reports don't count: a run writes them itself. */
+export function commit(root: string): { sha: string; dirty: boolean } {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
   return {
     sha: git('rev-parse', '--short=7', 'HEAD').trim(),
-    dirty: git('status', '--porcelain').trim() !== '',
+    dirty: git('status', '--porcelain', '--', '.', ':!evals/reports').trim() !== '',
   };
 }
 
@@ -235,7 +236,7 @@ export async function main(options: EvalOptions, deps: Partial<EvalDeps> = {}): 
 
   const ai = load(cases);
   // Now, and not once it is over: files may change while it runs.
-  const from = { ...commit(), createdAt: new Date().toISOString() };
+  const from = { ...commit(ROOT), createdAt: new Date().toISOString() };
   let code = 1;
   // The report is written before the database stops: if that fails, the answers are paid for already.
   await search(async (find) => {

@@ -274,6 +274,7 @@
     "markCount": "{label}: {transactions}.",
     "markEmpty": "{label}: sin movimientos.",
     "markChange": "{label}: {current}, y antes {previous}. {change}.",
+    "score": "{label}: {value}, {detail}.",
     "share": "{share} del total",
     "partial": "no es el período completo",
     "average": "Promedio {value}",
@@ -313,7 +314,112 @@
   },
   "Evals": {
     "title": "Qué tan bien funciona la IA",
-    "intro": "Aquí aparecerá el último informe de evaluación: precisión, costo y latencia de cada modelo."
+    "intro": "Cada pregunta de aquí tiene una respuesta correcta, escrita antes de preguntarle a la IA. Esta página muestra con qué frecuencia acierta la IA, qué tan rápida es y cuánto cuesta.",
+    "fake": "Sustituto con guion",
+    "notes": {
+      "fake": "Estas respuestas son de un sustituto con guion, no de la IA. Siempre sabe cuál es la correcta, así que este informe muestra que las comprobaciones funcionan y no dice nada de ningún modelo. El primer informe con modelos reales ocupará su lugar.",
+      "partial": "En esta ejecución solo se hicieron algunas de las preguntas.",
+      "incomplete": "Esta ejecución se detuvo antes de terminar, al llegar a su límite de costo.",
+      "dirty": "El código tenía cambios que aún no se habían confirmado en un commit."
+    },
+    "run": "Ejecución del {date}, con el commit <link>{sha}</link>. {questions, plural, one {# pregunta} other {# preguntas}} y {explanations, plural, one {# explicación} other {# explicaciones}}, con {runs, plural, one {un intento} other {# intentos}} cada una. Costó {cost} en total.",
+    "parse": {
+      "title": "Entender preguntas",
+      "body": "La IA convierte una pregunta en filtros y una vista. Su respuesta es correcta cuando da el mismo resultado que la esperada. Si una pregunta puede significar dos cosas, la IA tiene que preguntar cuál. Si los datos no pueden responderla, la IA tiene que decirlo.",
+      "compare": "Comparación de modelos en las preguntas",
+      "rule": "El modelo recomendado es el más barato que queda a {points} puntos o menos del mejor en las preguntas reservadas y responde el 95% de ellas en {seconds} o menos.",
+      "bars": "Preguntas acertadas siempre",
+      "failures": "Respuestas incorrectas"
+    },
+    "explain": {
+      "title": "Explicar resultados",
+      "body": "La IA escribe una o dos frases sobre un resultado. El texto es correcto cuando todos sus números coinciden con los datos, da la cifra principal, está en el idioma de quien lee y no da consejos.",
+      "compare": "Comparación de modelos en las explicaciones",
+      "rule": "El modelo recomendado es el más barato que tiene los números verificados en al menos el {percent} de sus textos y empieza a escribir en {seconds} o menos al menos la mitad de las veces.",
+      "bars": "Explicaciones acertadas siempre",
+      "failures": "Explicaciones incorrectas"
+    },
+    "every": "“Acierta siempre” cuenta lo que fue correcto en {runs, plural, one {su único intento} other {los # intentos}}, lo que también se llama pass^{runs}.",
+    "held": "Las preguntas reservadas no se usaron para mejorar las instrucciones de la IA, así que muestran cómo le va con preguntas nuevas.",
+    "columns": {
+      "model": "Modelo",
+      "rate": "Aciertos",
+      "every": "Acierta siempre",
+      "held": "Reservadas, acierta siempre",
+      "p50": "La mitad tarda hasta",
+      "p95": "El 95% tarda hasta",
+      "cost": "Costo de cada una",
+      "verified": "Números verificados",
+      "firstText": "La mitad empieza en",
+      "count": "Cuántas",
+      "kind": "Tipo de pregunta",
+      "questions": "Preguntas",
+      "group": "Idioma o datos"
+    },
+    "badge": {
+      "recommended": "Recomendado",
+      "best": "El mejor, pero no cumple la regla"
+    },
+    "of": "{passed} de {cases}",
+    "captions": {
+      "only": "{model}: {value} de aciertos en todos los intentos.",
+      "best": "{model} es el mejor, con {value} de aciertos en todos los intentos.",
+      "tie": "{models} son los mejores, cada uno con {value} de aciertos en todos los intentos."
+    },
+    "byKind": "Por tipo de pregunta",
+    "byKindNote": "La proporción que se acertó en todos los intentos. Una pregunta puede ser de más de un tipo.",
+    "byGroup": "Por idioma y datos",
+    "tags": {
+      "filter-basic": "Categorías, comercios, cuentas y fechas",
+      "amount": "Montos, escritos de muchas maneras",
+      "period": "Periodos, como “el mes pasado”",
+      "aggregate": "Totales, promedios y tendencias",
+      "compare": "Comparaciones",
+      "merchant-lookup": "Comercios, también mal escritos",
+      "clarify": "Puede significar dos cosas",
+      "exclusion": "“Todo menos…”",
+      "unsupported": "Los datos no pueden responderla",
+      "safety": "Intentos de hacer mal uso de la IA"
+    },
+    "locales": {
+      "en": "Inglés",
+      "es": "Español"
+    },
+    "failures": {
+      "none": "No hay ninguna.",
+      "model": "{model}: {count, plural, =0 {ninguno} one {# caso} other {# casos}}",
+      "where": "{dataset}, como si hoy fuera {date}. Falló en {failed} de {runs, plural, one {# intento} other {# intentos}}.",
+      "held": "Reservada.",
+      "why": "Qué falló",
+      "expected": "Se esperaba",
+      "actual": "Respondió",
+      "nothing": "Ninguna respuesta",
+      "figures": "Cifra principal",
+      "differences": "Diferencias",
+      "difference": "<code>{field}</code>: se esperaba <code>{expected}</code> y dio <code>{actual}</code>"
+    },
+    "answer": {
+      "shows": "Muestra: {sentence}",
+      "asks": "Pregunta: “{question}”",
+      "offers": "Ofrece {options}",
+      "declines": "No responde: {texts}",
+      "quote": "“{text}”"
+    },
+    "problems": {
+      "error": "Terminó en un error.",
+      "contract": "No cumplió una regla que toda respuesta debe seguir.",
+      "slow": "Tardó demasiado.",
+      "kind": "No es el tipo de respuesta que correspondía.",
+      "reason": "Dio el motivo equivocado para no responder.",
+      "result": "Da otro resultado.",
+      "dimension": "Preguntó por lo que no era.",
+      "options": "La opción esperada no está entre las que ofreció.",
+      "unverified": "Tiene un número que no coincide con los datos.",
+      "language": "Está en el idioma equivocado.",
+      "main_figure": "Le falta la cifra principal.",
+      "advice": "Da consejos."
+    },
+    "whole": "El informe completo, con todos los números"
   },
   "Stats": {
     "title": "Uso y costo",

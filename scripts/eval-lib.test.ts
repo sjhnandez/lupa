@@ -1,4 +1,5 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,6 +17,7 @@ import { oracleAi } from '../evals/oracle';
 import { searchMerchants } from '../test/helpers/merchants';
 
 import {
+  commit,
   command,
   lastReport,
   main,
@@ -236,6 +238,24 @@ describe('main', () => {
     const options = { ...fake, suite: 'explain', tags: ['safety'] } as const;
     expect(await main({ ...options, tags: ['safety'] }, { folder, print })).toBe(1);
     expect(printed).toEqual(['No case matches those flags.']);
+  });
+});
+
+describe('commit', () => {
+  it('counts changed files, but not the reports of earlier runs', () => {
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], {
+        cwd: folder,
+        encoding: 'utf8',
+      });
+    git('init', '-q');
+    git('commit', '-q', '--allow-empty', '--no-verify', '-m', 'first');
+    const sha = git('rev-parse', 'HEAD').slice(0, 7);
+    mkdirSync(join(folder, 'evals', 'reports'), { recursive: true });
+    writeFileSync(join(folder, 'evals', 'reports', 'latest.json'), '{}');
+    expect(commit(folder)).toEqual({ sha, dirty: false });
+    writeFileSync(join(folder, 'evals', 'runner.ts'), '');
+    expect(commit(folder)).toEqual({ sha, dirty: true });
   });
 });
 

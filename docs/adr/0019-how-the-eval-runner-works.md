@@ -42,6 +42,8 @@ smoke run of 20 cases, and "the recommended model" that the workflow asks.
   match, and "my 10 biggest purchases" doesn't ask that.
 - **The report's schema is in `src/server/eval-report.ts`,** because the /evals page reads what the runner
   writes. A grader's findings are codes, so that the page can say them in both languages.
+- **Reports don't count as changed files.** A report says whether it ran on uncommitted changes (`dirty`). The
+  reports of earlier runs, not committed yet, would otherwise mark every later one.
 
 ## Consequences
 

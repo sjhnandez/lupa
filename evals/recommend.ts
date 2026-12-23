@@ -1,4 +1,6 @@
 import {
+  EXPLAIN_RULE,
+  PARSE_RULE,
   passEvery,
   passRate,
   type EvalReport,
@@ -15,9 +17,6 @@ import {
 
 /** Fewer runs say little about whether a case passes every time. */
 export const MIN_RUNS = 3;
-
-export const PARSE_RULE = { pointsFromBest: 3, p95Ms: 4000 } as const;
-export const EXPLAIN_RULE = { verifiedRate: 0.98, firstTextMs: 1500 } as const;
 
 /** Percentages of small counts, such as 38 of 40, aren't exact in binary. */
 const EPSILON = 1e-9;
