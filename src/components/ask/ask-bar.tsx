@@ -21,7 +21,16 @@ export type AskSetup = {
 const KEYS_ID = 'ask-keys';
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
-const never = () => () => undefined;
+
+/** Where the hint on the keys has no room, below Tailwind's `sm`. Few phones have any keys. */
+const NARROW = '(width < 40rem)';
+const onWidth = (change: () => void) => {
+  const media = matchMedia(NARROW);
+  media.addEventListener('change', change);
+  return () => {
+    media.removeEventListener('change', change);
+  };
+};
 
 /**
  * The question box (plan 4.2, 4.5). It is in the page's HTML, and what asking needs loads when someone
@@ -36,6 +45,7 @@ export function AskBar({
   question,
   isAsking,
   onAsk,
+  submit,
   botCheck,
   below,
   children,
@@ -45,11 +55,13 @@ export function AskBar({
   question: string | null;
   isAsking: boolean;
   onAsk: (question: string, isExample: boolean) => void;
+  /** The button that asks, which says when it is asking. */
+  submit: Ref<HTMLButtonElement>;
   /** Where the bot check shows if it needs the visitor. */
   botCheck: Ref<HTMLDivElement>;
   /** The examples and the notes on the AI, drawn by the server. */
   below: ReactNode;
-  /** What came of the question, when that isn't a view. */
+  /** What came of the question, when that isn't a view, or a note on the bot check. */
   children?: ReactNode;
 }) {
   const t = useTranslations('Ask');
@@ -64,8 +76,8 @@ export function AskBar({
     setText(question ?? '');
   }
   const keys = useSyncExternalStore(
-    never,
-    () => (isMac() ? '⌘K' : 'Ctrl K'),
+    onWidth,
+    () => (matchMedia(NARROW).matches ? null : isMac() ? '⌘K' : 'Ctrl K'),
     () => 'Ctrl K',
   );
 
@@ -116,7 +128,7 @@ export function AskBar({
           <label htmlFor={`${ASK_FORM_ID}-q`} className={fieldLabelClass}>
             {t('label')}
           </label>
-          {enabled && (
+          {enabled && keys !== null && (
             <span id={KEYS_ID} className="hidden text-sm text-ink-secondary sm:inline">
               {t('shortcut', { keys })}
             </span>
@@ -136,10 +148,11 @@ export function AskBar({
             autoComplete="off"
             enterKeyHint="send"
             disabled={!enabled}
-            aria-describedby={enabled ? KEYS_ID : AI_OFF_ID}
+            aria-describedby={!enabled ? AI_OFF_ID : keys === null ? undefined : KEYS_ID}
             className={`${controlClass} min-w-0 flex-1 disabled:bg-transparent`}
           />
           <button
+            ref={submit}
             type="submit"
             disabled={!enabled}
             className={`${buttonClass} disabled:text-ink-secondary disabled:no-underline`}
@@ -148,8 +161,8 @@ export function AskBar({
           </button>
         </div>
       </form>
-      <div ref={botCheck} className="mt-2 empty:hidden" />
       {children}
+      <div ref={botCheck} className="mt-2 empty:hidden" />
       {below}
     </div>
   );

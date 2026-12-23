@@ -2,6 +2,7 @@
 
 import { range } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
+import { useTranslations } from 'next-intl';
 import type { PointerEvent, ReactNode } from 'react';
 
 import { Tooltip, type TooltipContent } from './tooltip';
@@ -15,6 +16,9 @@ import { useMarks } from './use-marks';
 
 /** "nov de 2025" fits under a chart three times on a phone. "18 de nov de 2025" does not. */
 const LONG_NAME = 11;
+
+/** More marks than this aren't all in the page: a year and a half of days is 548. */
+const ALL_MARKS = 100;
 
 /** A column: at most 24 px, and 2 px from the next. */
 export const COLUMN = 'min(24px, calc(100% - 2px))';
@@ -39,7 +43,7 @@ export type PlotMark = {
   key: string;
   /** What is under it on the axis, when there is room. */
   tick: string;
-  /** What a screen reader says of it. A function, like the tooltip: few of 548 days are ever asked. */
+  /** What a screen reader says of it. A function, like the tooltip: most of 548 days are never asked. */
   name: () => string;
   tooltip: () => TooltipContent;
 };
@@ -61,7 +65,9 @@ export function Plot({
   /** What is drawn, given the mark that shows its tooltip. */
   children: (shown: number | null) => ReactNode;
 }) {
+  const t = useTranslations('Charts');
   const count = marks.length;
+  const hasAll = count <= ALL_MARKS;
   const { root, current, shown, show, leave, mark } = useMarks(count, count - 1);
   const x = (index: number) => middle(index, count);
   const widest = ticks.reduce((a, b) => (b.label.length > a.length ? b.label : a), '');
@@ -94,7 +100,7 @@ export function Plot({
       <div
         ref={root}
         role="group"
-        aria-label={label}
+        aria-label={hasAll ? label : `${label} ${t('long')}`}
         // A finger that moves sideways reads the chart; up and down still scrolls the page.
         className="relative h-56 touch-pan-y"
         onPointerDown={follow}
@@ -111,9 +117,9 @@ export function Plot({
 
         {children(shown)}
 
-        {/* Only the current mark and its neighbours: a year and a half of days is 548. */}
+        {/* A screen reader can read through all of them, or be told where they are. */}
         {marks.map(({ key, name }, index) =>
-          Math.abs(index - current) > 1 ? null : (
+          !hasAll && Math.abs(index - current) > 1 ? null : (
             <div
               key={key}
               role="img"

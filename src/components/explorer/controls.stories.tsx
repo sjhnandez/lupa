@@ -38,6 +38,7 @@ function Controls({ start }: { start: QuerySpec }) {
           ctx={ctx}
           labels={labels}
           merchantNames={names}
+          updated={null}
           onMerchantNames={(more) => {
             setNames({ ...names, ...more });
           }}

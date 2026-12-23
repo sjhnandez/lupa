@@ -6,7 +6,7 @@ import type { QueryAnswer } from '@/server/answer-query';
 
 import { changePercent, type Tone } from '../charts/change';
 
-import { formatMeasure } from './measure';
+import { formatMeasure, pageRange } from './measure';
 
 export type Total = {
   label: string;
@@ -58,11 +58,11 @@ export function useTotals(answer: QueryAnswer | undefined, dataset: FormatDatase
 
 /**
  * What a screen reader hears of a new answer: what it is about, and the totals or a comparison's two
- * sides. Without the sentence, two answers with the same totals would read the same, and a text that
- * doesn't change isn't announced.
+ * sides. Of a list with several pages, also which one it is on.
  */
 export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: FormatDataset): string {
   const t = useTranslations('Explorer.summary');
+  const list = useTranslations('Explorer.list');
   const locale = useLocale();
   const totals = useTotals(answer, dataset);
   if (!answer) return '';
@@ -80,5 +80,10 @@ export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: Format
             : [],
         )
       : totals;
-  return `${sentence} ${parts.map(({ label, value }) => `${label}: ${value}`).join('. ')}`;
+  const said = parts.map(({ label, value }) => `${label}: ${value}`);
+  if (view.kind === 'list' && view.pages > 1)
+    said.push(
+      view.rows.length === 0 ? list('noSuchPage') : list('range', pageRange(view, locale, dataset)),
+    );
+  return `${sentence} ${said.join('. ')}`;
 }

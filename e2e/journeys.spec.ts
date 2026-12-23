@@ -94,7 +94,7 @@ test('sharing: a link opens the same view for someone with other settings', asyn
   expect(await rows(other).first().innerText()).toBe(first);
 
   // In their language: the same data, the same page, the same numbers.
-  await other.getByRole('link', { name: /ES · Spanish/ }).click();
+  await other.getByRole('link', { name: /ES · Español/ }).click();
   await expect(other).toHaveURL(/\/es\?/);
   await expect(results(other)).toContainText('51–100, página 2 de');
   expect(cents(await total(other, 'Dinero que salió').textContent())).toBe(cents(spent));
@@ -149,7 +149,7 @@ test.describe('with the keyboard alone', () => {
     await press(back, 'Space');
     await expect(results(page).getByRole('table')).toBeVisible();
     await press(tab);
-    await expect(results(page).getByRole('region', { name: 'Trend by day' })).toBeFocused();
+    await expect(results(page).getByRole('group', { name: 'Trend by day' })).toBeFocused();
 
     await reach(tabTo('Trend'), back);
     await press('Home', 'Enter');
@@ -167,7 +167,7 @@ test.describe('with the keyboard alone', () => {
     await press(tab);
     await expect(results(page).getByRole('button', { name: 'Date' })).toBeFocused();
 
-    await reach(page.getByRole('link', { name: /ES · Spanish/ }), back);
+    await reach(page.getByRole('link', { name: /ES · Español/ }), back);
     await press('Enter');
     await expect(page).toHaveURL(/\/es\?/);
     await expect(results(page)).toContainText('página 2 de');

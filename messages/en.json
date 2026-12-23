@@ -4,7 +4,8 @@
     "description": "Explore a year and a half of synthetic bank transactions. Ask in English or Spanish, and the filters, table and charts update."
   },
   "SkipLink": {
-    "label": "Skip to main content"
+    "main": "Skip to main content",
+    "results": "Skip to the results"
   },
   "Header": {
     "notice": "Synthetic data. Not a real person or bank.",
@@ -17,9 +18,7 @@
     }
   },
   "LocaleSwitch": {
-    "label": "Language",
-    "en": "English",
-    "es": "Spanish"
+    "label": "Language"
   },
   "DatasetSwitch": {
     "label": "Data"
@@ -103,7 +102,7 @@
       "min": "At least",
       "max": "At most",
       "amountHint": "In {currency}. Leave one empty for no limit.",
-      "wrongNumber": "Write amounts as numbers, such as {example}.",
+      "wrongNumber": "{field, select, min {Write “At least” as a number} max {Write “At most” as a number} other {Write both amounts as numbers}}, such as {example}.",
       "wrongOrder": "The first amount has to be the smaller one.",
       "apply": "Apply",
       "direction": "Direction",
@@ -201,6 +200,7 @@
     "demo": "Demo mode: answers come from a scripted stand-in, not the AI",
     "marked": "Set from your question",
     "retry": "Try again",
+    "botCheck": "Cloudflare needs you to confirm that you're not a bot. Complete its check below, and your answer will follow.",
     "clarify": {
       "merchant": "Which merchant did you mean?",
       "amount": "Which amount did you mean?",
@@ -265,6 +265,7 @@
     "asTable": "Show as table",
     "bars": "Bars. Use the arrow keys to move between them.",
     "line": "Line by day. Use the arrow keys to move between days.",
+    "long": "Only the days next to this one can be read here. “Show as table” has all of them.",
     "columns": "Columns. Use the arrow keys to move between them.",
     "dumbbells": "Changes. Use the arrow keys to move between them.",
     "legend": "Legend",
@@ -535,6 +536,8 @@
       "tab": "Move to the next link or button",
       "shiftTab": "Move back",
       "enter": "Follow a link or press a button",
+      "arrowKeys": "Arrows",
+      "arrows": "Move between the parts of a chart, the views and the options of a list",
       "ctrlK": "Go to the question box (⌘ + K on a Mac)",
       "escape": "Stop an explanation while it is being written",
       "skip": "The first Tab on any page reaches a link that skips the header.",
@@ -562,6 +565,7 @@
     "limitations": {
       "title": "Known limitations",
       "dimmed": "While new results load, the old ones stay dimmed, with less contrast.",
+      "longCharts": "In a chart of more than 100 days, a screen reader finds only the days next to the current one. The chart's table has them all.",
       "screenReader": "Nobody has tested Lupa with a screen reader yet. That will happen before the launch.",
       "audit": "No independent expert has reviewed it."
     },

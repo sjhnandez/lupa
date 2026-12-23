@@ -16,6 +16,7 @@ import type { QueryAnswer } from '@/server/answer-query';
 import type { ExplorerCatalog } from '@/server/explorer-catalog';
 
 import { AskBar, type AskSetup } from '../ask/ask-bar';
+import { RESULTS_ID } from '../ask/ids';
 import { useAsk } from '../ask/use-ask';
 
 import { AiMarks, marksFor } from './ai-mark';
@@ -58,8 +59,8 @@ export type ExplorerProps = {
   askBelow: ReactNode;
 };
 
-/** A query that came from a question, and what answering it took. */
-type FromAi = { spec: QuerySpec; question: string; meta: AnswerMeta };
+/** A query that came from a question, what answering it took, and which of the page's answers it is, from 1. */
+type FromAi = { spec: QuerySpec; question: string; meta: AnswerMeta; number: number };
 /** Questions are kept by dataset, since one can be asked of each. */
 const askedKey = (datasetId: DatasetId, question: string) => `${datasetId}\n${question}`;
 
@@ -89,6 +90,7 @@ export function ExplorerView({
   askBelow,
 }: ExplorerProps) {
   const t = useTranslations('Explorer');
+  const asking = useTranslations('Ask');
   const locale = useLocale();
   const [url, setUrl] = useUrlState();
   const changedAt = useRef(0);
@@ -135,9 +137,15 @@ export function ExplorerView({
   const [answers, setAnswers] = useState<ReadonlyMap<string, FromAi>>(new Map());
   const botCheck = useRef<HTMLDivElement>(null);
   const applyAi = (chosen: QuerySpec, question: string, meta: AnswerMeta) => {
-    setAnswers((known) =>
-      new Map(known).set(askedKey(datasetId, question), { spec: chosen, question, meta }),
-    );
+    setAnswers((known) => {
+      const number = 1 + Math.max(0, ...[...known.values()].map((answer) => answer.number));
+      return new Map(known).set(askedKey(datasetId, question), {
+        spec: chosen,
+        question,
+        meta,
+        number,
+      });
+    });
     changedAt.current = 0;
     preloadView(chosen.view.kind);
     setUrl({ s: chosen, q: question }, 'push');
@@ -146,6 +154,17 @@ export function ExplorerView({
   const answeredByAi = url.q === null ? null : (answers.get(askedKey(datasetId, url.q)) ?? null);
   const marks = marksFor(answeredByAi?.spec ?? null, spec);
 
+  /**
+   * What a screen reader hears of the answer. Each has an element of its own, since a text that reads like the
+   * one before it is announced only if it is new.
+   */
+  const updated = data && !isPlaceholderData && (
+    <span key={`${answerKey(request).join(' ')} ${answeredByAi?.number ?? 0}`}>
+      {t('updated', { summary: spoken })}
+    </span>
+  );
+
+  const askButton = useRef<HTMLButtonElement>(null);
   const section = useRef<HTMLElement>(null);
   /** For a button that its own answer takes away: the keyboard keeps its place. */
   const stayInResults = () => section.current?.focus();
@@ -174,15 +193,18 @@ export function ExplorerView({
           onAsk={(question, isExample) => {
             void ask(question, isExample);
           }}
+          submit={askButton}
           botCheck={botCheck}
           below={askBelow}
         >
-          {(asked.status === 'failed' || asked.status === 'answered') && (
+          {asked.status !== 'idle' && (asked.status !== 'asking' || asked.needsVisitor) && (
             <LoadBoundary>
               <AskOutcome
                 state={asked}
                 dataset={dataset}
                 onRetry={() => {
+                  // It goes away with the notice. The one that asks says how that is going.
+                  askButton.current?.focus();
                   void ask(asked.question);
                 }}
                 onChoose={(chosen, meta) => {
@@ -202,6 +224,7 @@ export function ExplorerView({
           ctx={ctx}
           labels={labels}
           merchantNames={merchantNames}
+          updated={updated}
           onMerchantNames={(names) => {
             setChosenNames((known) => ({ ...known, ...names }));
           }}
@@ -215,6 +238,7 @@ export function ExplorerView({
         />
         <section
           ref={section}
+          id={RESULTS_ID}
           tabIndex={-1}
           aria-label={t('results')}
           aria-busy={isFetching}
@@ -254,9 +278,12 @@ export function ExplorerView({
             </LoadBoundary>
           )}
         </section>
-        {/* Screen readers announce this when it changes, not when the page opens. */}
+        {/* Screen readers announce these when they change, not when the page opens. */}
         <p role="status" className="sr-only">
-          {data && t('updated', { summary: spoken })}
+          {asked.status === 'asking' && !asked.needsVisitor && asking('asking')}
+        </p>
+        <p role="status" className="sr-only">
+          {updated}
         </p>
       </div>
     </AiMarks>

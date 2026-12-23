@@ -101,7 +101,8 @@ export function MultiCombobox({
         ref={input}
         type="text"
         role="combobox"
-        aria-label={label}
+        // What can be read in it, so that saying it finds it (WCAG 2.5.3).
+        aria-label={placeholder}
         aria-expanded={options.length > 0}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"

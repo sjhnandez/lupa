@@ -6,7 +6,7 @@ import { REPOSITORY_URL } from '@/components/layout/repository';
 import { bulletListClass, Section } from './section';
 
 /** Change it whenever the statement is checked against the app. */
-const REVIEWED = new Date('2026-12-16T12:00:00Z');
+const REVIEWED = new Date('2026-12-22T12:00:00Z');
 
 /** The accessibility statement and its known limitations (plan 4.4, 10.2). */
 export function AccessibilityContent() {
@@ -38,6 +38,7 @@ export function AccessibilityContent() {
         <ul className={bulletListClass}>
           <li>{t('limitations.screenReader')}</li>
           <li>{t('limitations.dimmed')}</li>
+          <li>{t('limitations.longCharts')}</li>
           <li>{t('limitations.audit')}</li>
         </ul>
       </Section>

@@ -52,7 +52,7 @@ export const WithDataset: Story = {
     const href = (name: string | RegExp) => canvas.getByRole('link', { name }).getAttribute('href');
     await expect(href('Lupa')).toBe('/en?ds=co');
     await expect(href('How it works')).toBe('/en/about?ds=co');
-    await expect(href(/ES · Spanish/)).toBe('/es?ds=co&s=abc&q=coffee');
+    await expect(href(/ES · Español/)).toBe('/es?ds=co&s=abc&q=coffee');
   },
 };
 

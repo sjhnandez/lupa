@@ -12,7 +12,7 @@ import {
 } from '@/server/usage-types';
 
 import { ChartFigure } from '../charts/chart-figure';
-import { DataTable } from '../charts/data-table';
+import { DataTable, NoValue } from '../charts/data-table';
 import { useNumbers } from '../numbers';
 
 import { AnswerColumns } from './answer-columns';
@@ -94,7 +94,9 @@ function Tile({ label, value, children }: { label: string; value: string; childr
   return (
     <div className="min-w-56 flex-1 rounded-lg border border-hairline bg-card p-4 sm:max-w-80">
       <dt className="text-sm text-ink-secondary">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tracking-tight">{value}</dd>
+      <dd className="mt-1 text-2xl font-semibold tracking-tight">
+        {value === '–' ? <NoValue /> : value}
+      </dd>
       {children && <dd className="mt-1 text-sm">{children}</dd>}
     </div>
   );
@@ -173,9 +175,16 @@ function Warning({ serious }: { serious: boolean }) {
 /** Tall enough for two weeks of days. The rest scrolls. */
 const TALLEST = 'max-h-96';
 
+/** The last day isn't over, so its numbers aren't comparable with the others. */
+function useDayName() {
+  const t = useTranslations('Stats');
+  return (day: string, isToday: boolean) => (isToday ? `${day} (${t('soFar')})` : day);
+}
+
 function AnswersByDay({ days }: { days: UsageDay[] }) {
   const t = useTranslations('Stats');
   const { count, shortDay } = useNumbers();
+  const rowName = useDayName();
   const range = rangeOf(days);
   const most = Math.max(...days.map(answersOf));
   const [busiest, ...others] = days.filter((day) => answersOf(day) === most);
@@ -200,10 +209,10 @@ function AnswersByDay({ days }: { days: UsageDay[] }) {
             t('sources.cache'),
             t('sources.recorded'),
           ]}
-          rows={days.map((day) => ({
+          rows={days.map((day, i) => ({
             key: day.day,
             cells: [
-              shortDay(day.day, range),
+              rowName(shortDay(day.day, range), i === days.length - 1),
               count(answersOf(day)),
               count(day.live),
               count(day.cache),
@@ -225,6 +234,7 @@ function LatencyByDay({
 }) {
   const t = useTranslations('Stats');
   const { count, seconds, shortDay } = useNumbers();
+  const rowName = useDayName();
   const range = rangeOf(days);
   const title = t('latency.title');
   return (
@@ -241,10 +251,10 @@ function LatencyByDay({
           className={TALLEST}
           caption={title}
           columns={[t('columns.day'), t('columns.answers'), t('latency.p50'), t('latency.p95')]}
-          rows={days.map((each) => ({
+          rows={days.map((each, i) => ({
             key: each.day,
             cells: [
-              shortDay(each.day, range),
+              rowName(shortDay(each.day, range), i === days.length - 1),
               count(each.latency?.answers ?? 0),
               each.latency ? seconds(each.latency.p50) : '–',
               each.latency ? seconds(each.latency.p95) : '–',

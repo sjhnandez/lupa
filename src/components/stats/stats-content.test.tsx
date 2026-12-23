@@ -14,7 +14,7 @@ const show = (usage: Usage | null, locale: 'en' | 'es' = 'en') =>
 
 const plain = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
 const rows = (name: string) =>
-  within(screen.getByRole('region', { name }))
+  within(screen.getByRole('group', { name }))
     .getAllByRole('row')
     .map((row) => [...row.children].map((cell) => plain(cell.textContent)).join(' | '));
 /** A tile's texts: its label, its value and what is under it. */
@@ -65,8 +65,8 @@ describe('the tiles', () => {
   it('have a dash for what no question can say yet', () => {
     show(noUsage);
     expect(tile('Questions in the last 30 days')[1]).toBe('0');
-    expect(tile('Answered without asking the AI again').slice(1)).toEqual(['–']);
-    expect(tile('Median time to a new answer').slice(1)).toEqual(['–']);
+    expect(tile('Answered without asking the AI again').slice(1)).toEqual(['–No data']);
+    expect(tile('Median time to a new answer').slice(1)).toEqual(['–No data']);
   });
 });
 
@@ -141,7 +141,9 @@ describe('the answers per day', () => {
     const user = userEvent.setup();
     const [mark] = within(chart(name)).getAllByRole('img').slice(-1);
     if (!mark) throw new Error('no marks');
-    expect(mark).toHaveAccessibleName('Nov 18: 8 answers. New: 3. Stored: 1. Recorded: 4.');
+    expect(mark).toHaveAccessibleName(
+      'Nov 18 (today, so far): 8 answers. New: 3. Stored: 1. Recorded: 4.',
+    );
     act(() => {
       mark.focus();
     });
@@ -179,6 +181,7 @@ describe('the answers per day', () => {
       'Day | Answers | New answer from the AI | Earlier answer, stored | Recorded example',
     );
     expect(table[17]).toBe('Nov 5 | 58 | 18 | 7 | 33');
+    expect(table[30]).toBe('Nov 18 (today, so far) | 8 | 3 | 1 | 4');
   });
 });
 
@@ -218,7 +221,7 @@ describe('the time to a new answer', () => {
     expect(marks.at(-2)).toHaveAccessibleName(
       'Nov 17: half took up to 1.9 s, and 95% up to 3.4 s, over 3 new answers.',
     );
-    expect(marks.at(-1)).toHaveAccessibleName('Nov 18: no new answers.');
+    expect(marks.at(-1)).toHaveAccessibleName('Nov 18 (today, so far): no new answers.');
     act(() => {
       marks.at(-1)?.focus();
     });
@@ -249,7 +252,7 @@ describe('the time to a new answer', () => {
     await userEvent.click(within(chart(name)).getByRole('button', { name: 'Show as table' }));
     expect(rows(name).slice(0, 3)).toEqual([
       'Day | New answers | Half take up to | 95% take up to',
-      'Oct 20 | 0 | – | –',
+      'Oct 20 | 0 | –No data | –No data',
       'Oct 21 | 2 | 1.9 s | 2.3 s',
     ]);
   });

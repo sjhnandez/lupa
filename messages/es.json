@@ -4,7 +4,8 @@
     "description": "Explora año y medio de movimientos bancarios sintéticos. Pregunta en español o en inglés, y los filtros, la tabla y los gráficos se actualizan."
   },
   "SkipLink": {
-    "label": "Saltar al contenido principal"
+    "main": "Saltar al contenido principal",
+    "results": "Saltar a los resultados"
   },
   "Header": {
     "notice": "Datos sintéticos. No son de una persona ni de un banco reales.",
@@ -17,9 +18,7 @@
     }
   },
   "LocaleSwitch": {
-    "label": "Idioma",
-    "en": "inglés",
-    "es": "español"
+    "label": "Idioma"
   },
   "DatasetSwitch": {
     "label": "Datos"
@@ -103,7 +102,7 @@
       "min": "Mínimo",
       "max": "Máximo",
       "amountHint": "En {currency}. Deja uno vacío para no poner límite.",
-      "wrongNumber": "Escribe los montos como números, por ejemplo {example}.",
+      "wrongNumber": "{field, select, min {Escribe el mínimo como número} max {Escribe el máximo como número} other {Escribe los dos montos como números}}, por ejemplo {example}.",
       "wrongOrder": "El mínimo no puede ser mayor que el máximo.",
       "apply": "Aplicar",
       "direction": "Dirección",
@@ -201,6 +200,7 @@
     "demo": "Modo de demostración: las respuestas vienen de un sustituto programado, no de la IA",
     "marked": "Puesto por tu pregunta",
     "retry": "Intentar de nuevo",
+    "botCheck": "Cloudflare necesita que confirmes que no eres un bot. Completa su verificación aquí abajo y tendrás tu respuesta.",
     "clarify": {
       "merchant": "¿A qué comercio te refieres?",
       "amount": "¿A qué monto te refieres?",
@@ -265,6 +265,7 @@
     "asTable": "Ver como tabla",
     "bars": "Barras. Usa las flechas para pasar de una a otra.",
     "line": "Línea por día. Usa las flechas para pasar de un día a otro.",
+    "long": "Aquí solo se pueden leer los días de al lado. Con “Ver como tabla” están todos.",
     "columns": "Columnas. Usa las flechas para pasar de una a otra.",
     "dumbbells": "Cambios. Usa las flechas para pasar de uno a otro.",
     "legend": "Leyenda",
@@ -535,6 +536,8 @@
       "tab": "Ir al siguiente enlace o botón",
       "shiftTab": "Volver atrás",
       "enter": "Abrir un enlace o presionar un botón",
+      "arrowKeys": "Flechas",
+      "arrows": "Moverte entre las partes de un gráfico, las vistas y las opciones de una lista",
       "ctrlK": "Ir a la casilla de preguntas (⌘ + K en un Mac)",
       "escape": "Detener una explicación mientras se escribe",
       "skip": "El primer Tab de cada página lleva a un enlace que salta el encabezado.",
@@ -562,6 +565,7 @@
     "limitations": {
       "title": "Limitaciones conocidas",
       "dimmed": "Mientras cargan resultados nuevos, los anteriores se ven atenuados, con menos contraste.",
+      "longCharts": "En un gráfico de más de 100 días, un lector de pantalla solo encuentra los días de al lado del actual. La tabla del gráfico los tiene todos.",
       "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
       "audit": "Ninguna persona experta e independiente la ha revisado."
     },
