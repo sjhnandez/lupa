@@ -1,5 +1,7 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import { foldCase } from './search-text';
 import { QuerySpecSchema, type QuerySpec } from './spec';
 
 const base: QuerySpec = { v: 1, filters: {}, view: { kind: 'list' } };
@@ -171,5 +173,42 @@ describe('QuerySpecSchema (plan 7.3)', () => {
   ])('limits the filters: %s', (_, valid, invalid) => {
     expect(accepts(withFilters(valid))).toBe(true);
     expect(accepts(withFilters(invalid))).toBe(false);
+  });
+});
+
+describe('a text that a descriptor can contain', () => {
+  // What Explain's prompt holds of a visitor's words (docs/threat-model.md). Descriptors are printable ASCII.
+  const plain = fc.constantFrom(...Array.from('starbucks #12'));
+  const extra = fc.oneof(
+    fc.integer({ min: 0x300, max: 0x36f }), // accents, and small letters to go above another
+    fc.integer({ min: 0xc0, max: 0x24f }), // letters with their accent
+    fc.constantFrom(0x212a, 0xfe0f, 0x20dd, 0xe0100, 0xe01ef, 0x200d, 0x115f),
+    fc.integer({ min: 0x20, max: 0xffff }),
+  );
+  const text = fc
+    .array(
+      fc.oneof(
+        { weight: 4, arbitrary: plain },
+        extra.map((c) => String.fromCodePoint(c)),
+      ),
+      {
+        minLength: 1,
+        maxLength: 20,
+      },
+    )
+    .map((characters) => characters.join(''));
+
+  it('has a letter of its own for each letter of the descriptor, and nothing else', async () => {
+    let matching = 0;
+    await fc.assert(
+      fc.property(text, (each) => {
+        const folded = foldCase(each);
+        if (!/^[ -~]+$/.test(folded) || !accepts(withFilters({ text: each }))) return;
+        matching += 1;
+        expect(Array.from(each.normalize('NFC'))).toHaveLength(folded.length);
+      }),
+      { numRuns: 2000 },
+    );
+    expect(matching).toBeGreaterThan(100);
   });
 });
