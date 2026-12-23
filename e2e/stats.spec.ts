@@ -5,11 +5,14 @@ import { LOCALES, expect, expectNoAxeViolations, test } from './fixtures';
 
 /** The /stats page on the made-up usage that scripts/with-test-db.ts puts in the database. */
 
+const { total, unanswered } = exampleUsage.questions;
+
 const TEXT = {
   en: {
     answers: 'Answers per day',
     latency: 'Time to a new answer',
     total: 'Questions in the last 30 days',
+    unanswered: `${unanswered} got no answer`,
     asTable: 'Show as table',
     last: /^Nov 18: 8 answers\./,
     lastLatency: /^Nov 18: half took up to 1\.8/,
@@ -18,6 +21,7 @@ const TEXT = {
     answers: 'Respuestas por día',
     latency: 'Tiempo de una respuesta nueva',
     total: 'Preguntas en los últimos 30 días',
+    unanswered: `${unanswered} sin respuesta`,
     asTable: 'Ver como tabla',
     last: /^18 de nov: 8 respuestas\./,
     lastLatency: /^18 de nov: la mitad tardó hasta 1,8/,
@@ -30,9 +34,10 @@ for (const locale of LOCALES) {
   test(`/${locale}/stats shows its charts, to the keyboard and as tables`, async ({ page }) => {
     await page.goto(`/${locale}/stats`);
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText(text.total).locator('xpath=following-sibling::dd')).toHaveText(
-      String(exampleUsage.questions.total),
-    );
+    await expect(page.getByText(text.total).locator('xpath=following-sibling::dd')).toHaveText([
+      String(total),
+      text.unanswered,
+    ]);
     for (const [name, last] of [
       [text.answers, text.last],
       [text.latency, text.lastLatency],
