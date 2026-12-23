@@ -11,18 +11,11 @@ import type { Filters, QuerySpec } from '@/core/spec';
 import { validateSpec } from '@/core/validate';
 import { DATASET_IDS, queryContext, specCatalog, type DatasetId } from '@/data/catalog';
 import { examples } from '@/data/examples';
+import { PARSE_TAGS, SPLITS, type ParseTag } from '@/server/eval-report';
 
 import { answer, generated } from '../test/helpers/answers';
 
-import {
-  loadExplainCases,
-  loadParseCases,
-  PARSE_TAGS,
-  ParseCaseSchema,
-  SPLITS,
-  TODAYS,
-  type ParseTag,
-} from './cases';
+import { loadExplainCases, loadParseCases, ParseCaseSchema, TODAYS } from './cases';
 
 const parse = loadParseCases();
 const explain = loadExplainCases();

@@ -145,7 +145,10 @@ A `budget_exhausted` says whether the day or the month is used up, in `period`.
 `after`. On Vercel a route hears about it only because `vercel.json` sets `supportsCancellation`.
 
 What a question means is defined in the [interpretation rules](interpretation-rules.md), which the AI
-module follows and the evals grade.
+module follows and the evals grade. [`evals/`](../evals) has 144 cases with their answers: `pnpm eval` asks
+them, runs the expected query and the one that came back on the same data, and compares the two results.
+Its report recommends a model by the rule of plan 9.6
+([ADR 0019](adr/0019-how-the-eval-runner-works.md)).
 
 ## Explaining a view
 

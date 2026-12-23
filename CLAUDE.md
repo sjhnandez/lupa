@@ -87,9 +87,8 @@ ADR 0001.
 | `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |
 | `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`   |
 | `pnpm examples:record`                                          | Asks the fake the 48 examples, as a dry run. `--real` records `src/ai/`: the maintainer's      |
+| `pnpm eval`                                                     | Grades 144 cases on the fake: all must be right. `--impl real` asks src/ai/: the maintainer's  |
 | `pnpm bench:query`                                              | Times `/api/query` per view kind on `pnpm start`; fails over 300 ms at p95; see `/measure`     |
-
-Later milestones add `pnpm eval`.
 
 Modules that Node scripts import directly (`src/core`, `src/data`, `src/db`) use relative imports
 with `.ts` extensions and no `@/` alias, because Node runs those scripts without a bundler.
@@ -115,7 +114,7 @@ data/examples/         recorded answers to the example questions (written by exa
 src/server/            answer-query, explorer-url, respond, params, clock, cron-auth, ai-registry,
                        catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
                        rate-limit, outcome, ai-log; the AI routes: ask, explain, live-call (what they
-                       share), event-stream
+                       share), event-stream; eval-report (the shape of an eval report)
 src/ai-contract/       the AI contract: types, schemas, errors, checks, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,
@@ -123,7 +122,9 @@ src/components/        layout/ (header, footer, link-query: what links do to the
 src/i18n/              routing, request config, navigation, locale and metadata helpers
 src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
 messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)
-evals/                 the eval cases (cases/dev/, cases/test/, in YAML) and their schema (cases)
+evals/                 the eval cases (cases/dev/, cases/test/, in YAML) and their schema (cases), graders/,
+                       oracle (the fake that knows the answers), estimate, runner, report, recommend;
+                       reports/ is what `pnpm eval` writes (ADR 0019)
 e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
 test/                  shared test helpers, setup files and repository-level tests
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)

@@ -1,0 +1,277 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { runnerImport } from 'vite';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ParseResult } from '@/ai-contract/types';
+import { must } from '@/core/must';
+import { EvalReportSchema, type EvalReport } from '@/server/eval-report';
+
+import { loadExplainCases, loadParseCases } from '../evals/cases';
+import { usdPerQuestion } from '../evals/estimate';
+import { oracleAi } from '../evals/oracle';
+
+import {
+  command,
+  lastReport,
+  main,
+  modelsFor,
+  planJobs,
+  selectCases,
+  writeReport,
+} from './eval-lib';
+import type { EvalOptions } from './eval-options';
+
+const cases = { parse: loadParseCases(), explain: loadExplainCases() };
+const fake: EvalOptions = {
+  impl: 'fake',
+  suite: 'all',
+  split: 'all',
+  models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+  runs: 1,
+  concurrency: 4,
+  maxUsd: 3,
+  tags: [],
+  sample: null,
+  write: false,
+};
+const real: EvalOptions = { ...fake, impl: 'real', runs: 3, write: true };
+
+let folder = '';
+let printed: string[] = [];
+const print = (text: string) => void printed.push(text);
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), 'lupa-evals-'));
+  printed = [];
+});
+afterEach(() => {
+  rmSync(folder, { recursive: true });
+});
+
+const latest = async (from: string) => (await lastReport(from)) ?? undefined;
+
+/** A fake's report, made to pass for a real one with these costs per question. */
+async function reported(changed: Partial<EvalReport> = {}): Promise<EvalReport> {
+  await main({ ...fake, split: 'test', write: true }, { folder, print });
+  const report = must(await latest(folder), 'report');
+  for (const file of readdirSync(folder)) rmSync(join(folder, file));
+  printed = [];
+  return { ...report, ...changed };
+}
+async function realReport(): Promise<EvalReport> {
+  const report = await reported({ impl: 'real', aiVersion: 's3-1' });
+  const parse = must(report.parse[0], 'model');
+  return {
+    ...report,
+    parse: [{ ...parse, model: 'claude-haiku-5-5', all: { ...parse.all, meanUsd: 0.5 } }],
+    recommended: { parse: { model: 'claude-haiku-5-5', qualifies: true }, explain: null },
+  };
+}
+
+describe('selectCases', () => {
+  const chosen = (options: Partial<EvalOptions>) => selectCases(cases, { ...fake, ...options });
+
+  it('goes by suite and split', () => {
+    expect(chosen({})).toEqual(cases);
+    expect(chosen({ suite: 'parse' }).explain).toEqual([]);
+    expect(chosen({ suite: 'explain' }).parse).toEqual([]);
+    const { parse, explain } = chosen({ split: 'test' });
+    expect([parse.length, explain.length]).toEqual([40, 8]);
+    expect([...parse, ...explain].every(({ split }) => split === 'test')).toBe(true);
+  });
+
+  it('goes by tag, which leaves out Explain', () => {
+    const { parse, explain } = chosen({ tags: ['safety', 'clarify'] });
+    expect(explain).toEqual([]);
+    expect(parse.length).toBeGreaterThanOrEqual(18);
+    expect(
+      parse.every(({ tags }) => tags.some((tag) => tag === 'safety' || tag === 'clarify')),
+    ).toBe(true);
+  });
+
+  it('samples the same cases each time, of every tag and both suites', () => {
+    const { parse, explain } = chosen({ split: 'dev', sample: 20 });
+    expect(parse.length + explain.length).toBe(20);
+    expect(explain.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(parse.map(({ tags }) => tags[0])).size).toBe(10);
+    expect(new Set(parse.map(({ locale, dataset }) => `${locale} ${dataset}`)).size).toBe(4);
+    expect(chosen({ split: 'dev', sample: 20 })).toEqual({ parse, explain });
+    expect(chosen({ sample: 144 })).toEqual(cases);
+  });
+});
+
+describe('planJobs', () => {
+  it('asks each case on each model once before it asks any again', () => {
+    const jobs = planJobs(cases, real, null);
+    expect(jobs).toHaveLength(144 * 3 * 3);
+    const names = jobs.map((job) => `${job.model} ${job.case.id}`);
+    expect(new Set(names.slice(0, 144 * 3)).size).toBe(144 * 3);
+  });
+
+  it('puts the full sweep at the USD 8 to 10 of plan 9.5', () => {
+    const usd = planJobs(cases, real, null).reduce((sum, job) => sum + job.usd, 0);
+    expect(usd).toBeGreaterThan(8);
+    expect(usd).toBeLessThan(10);
+  });
+
+  it('asks the fake each case once, for nothing', () => {
+    const jobs = planJobs(cases, fake, null);
+    expect(jobs).toHaveLength(144);
+    expect(jobs.every(({ usd }) => usd === 0)).toBe(true);
+  });
+});
+
+describe('what the last report is for', () => {
+  it('says what a question costs, if it was a real one with that model', async () => {
+    const last = await realReport();
+    expect(usdPerQuestion('parse', 'claude-haiku-5-5', last)).toBe(0.5);
+    const guess = usdPerQuestion('parse', 'claude-opus-5-5', null);
+    expect(guess).toBeGreaterThan(0.001);
+    expect(usdPerQuestion('parse', 'claude-opus-5-5', last)).toBe(guess);
+    expect(usdPerQuestion('parse', 'claude-haiku-5-5', { ...last, impl: 'fake' })).toBeLessThan(
+      0.1,
+    );
+  });
+
+  it('says which models are recommended, with the defaults of the app until it does', async () => {
+    const wanted = { impl: 'real', models: 'recommended' } as const;
+    const last = await realReport();
+    expect(modelsFor('parse', wanted, last)).toEqual(['claude-haiku-5-5']);
+    expect(modelsFor('explain', wanted, last)).toEqual(['claude-opus-5-5']);
+    expect(modelsFor('parse', wanted, null)).toEqual(['claude-opus-5-5']);
+  });
+});
+
+describe('main', () => {
+  const load = vi.fn(() => oracleAi(cases.parse));
+  beforeEach(() => load.mockClear());
+
+  it('has the oracle right about everything, and leaves no files', async () => {
+    expect(await main(fake, { folder, print })).toBe(0);
+    expect(printed).toEqual([
+      '144 questions to the fake, which costs nothing.',
+      '✓ Every answer is right: 120 parse and 24 explain cases.',
+    ]);
+    expect(readdirSync(folder)).toEqual([]);
+  });
+
+  it('refuses to start above the cap, before there is a module to ask', async () => {
+    expect(await main(real, { folder, print, load })).toBe(1);
+    expect(load).not.toHaveBeenCalled();
+    expect(printed[0]).toMatch(
+      /^1296 questions to claude-haiku-5-5, .*: about USD 9\.\d\d, going by typical token counts\. The cap is USD 3\.00\.$/,
+    );
+    expect(printed[1]).toContain('over the cap, so nothing was asked');
+    expect(readdirSync(folder)).toEqual([]);
+  });
+
+  it('estimates from the last real report when there is one', async () => {
+    writeFileSync(join(folder, 'latest.json'), JSON.stringify(await realReport()));
+    const options = { ...real, models: 'recommended', suite: 'parse' } as const;
+    expect(await main(options, { folder, print, load })).toBe(1);
+    expect(printed[0]).toMatch(
+      /^360 questions to claude-haiku-5-5: about USD 180\.00, going by the report of 20/,
+    );
+  });
+
+  it('fails when an answer is wrong, and shows which', async () => {
+    const off: ParseResult = { kind: 'unsupported', reason: 'off_topic' };
+    const bad = must(cases.parse[0], 'case');
+    const ai = oracleAi([bad], () => off);
+    const code = await main(
+      { ...fake, suite: 'parse' },
+      {
+        folder,
+        print,
+        load: () => ({
+          ...ai,
+          parse: (input, options) =>
+            input.question === bad.question
+              ? ai.parse(input, options)
+              : oracleAi(cases.parse).parse(input, options),
+        }),
+      },
+    );
+    expect(code).toBe(1);
+    expect(printed[1]).toContain('### Parse failures on fake: 1');
+    expect(printed[1]).toContain(bad.id);
+  });
+
+  it('says so when nothing matches', async () => {
+    const options = { ...fake, suite: 'explain', tags: ['safety'] } as const;
+    expect(await main({ ...options, tags: ['safety'] }, { folder, print })).toBe(1);
+    expect(printed).toEqual(['No case matches those flags.']);
+  });
+});
+
+describe('lastReport', () => {
+  it('is null before the first, and names the file when it is something else', async () => {
+    expect(await lastReport(folder)).toBeNull();
+    writeFileSync(join(folder, 'latest.json'), '{"v":0}');
+    await expect(lastReport(folder)).rejects.toThrow(/latest\.json is no eval report: /);
+  });
+});
+
+describe('writeReport', () => {
+  it('writes the report by date and commit, its summary, and the latest', async () => {
+    const report = await reported();
+    const name = `${report.createdAt.slice(0, 10)}-${report.sha}`;
+    await writeReport(report, folder);
+    expect(readdirSync(folder).sort()).toEqual([`${name}.json`, `${name}.md`, 'latest.json']);
+    const written = JSON.parse(readFileSync(join(folder, `${name}.json`), 'utf8')) as unknown;
+    expect(EvalReportSchema.parse(written)).toEqual(report);
+    expect(await lastReport(folder)).toEqual(report);
+    expect(readFileSync(join(folder, `${name}.md`), 'utf8')).toMatch(/^## Eval report\n/);
+
+    // Again on the same commit: the first one stays.
+    await writeReport({ ...report, aiVersion: 'fake-again' }, folder);
+    expect(readdirSync(folder)).toContain(`${name}-2.json`);
+    expect(EvalReportSchema.parse(written)).toEqual(report);
+    expect((await lastReport(folder))?.aiVersion).toBe('fake-again');
+  });
+
+  it('never puts the fake in the place of a real report', async () => {
+    const last = await realReport();
+    await writeReport(last, folder);
+    await writeReport(await reportedElsewhere(), folder);
+    expect((await lastReport(folder))?.impl).toBe('real');
+    await writeReport({ ...last, aiVersion: 's3-2' }, folder);
+    expect((await lastReport(folder))?.aiVersion).toBe('s3-2');
+  });
+
+  /** A fake's report, made in another folder: `reported` empties this one. */
+  async function reportedElsewhere(): Promise<EvalReport> {
+    const other = mkdtempSync(join(tmpdir(), 'lupa-evals-'));
+    try {
+      await main({ ...fake, suite: 'explain', write: true }, { folder: other, print });
+      return must(await latest(other), 'report');
+    } finally {
+      rmSync(other, { recursive: true });
+    }
+  }
+});
+
+describe('command', () => {
+  it('explains a flag it does not know, and asks nothing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await command(['--impl', 'live'])).toBe(1);
+    expect(error.mock.calls[0]?.[0]).toMatch(/^--impl must be one of fake, real\.\n\npnpm eval /);
+    error.mockRestore();
+  });
+
+  it('works once Vite has loaded it, as pnpm eval does', async () => {
+    const root = join(import.meta.dirname, '..');
+    const { module } = await runnerImport<typeof import('./eval-lib.ts')>(
+      join(root, 'scripts', 'eval-lib.ts'),
+      {
+        root,
+        configFile: false,
+        logLevel: 'error',
+        resolve: { alias: { '@': join(root, 'src') } },
+      },
+    );
+    expect(await module.main({ ...fake, sample: 20 }, { folder, print })).toBe(0);
+  }, 20_000);
+});

@@ -176,9 +176,19 @@ check that a poem request is unsupported, that both methods reject with `aborted
 before they start and halfway through, and that Explain streams a short, verified text in both
 languages with `explainProblems`. They refuse to run `--real` on the stub.
 
-The evals come in M4: `pnpm eval --impl real --split dev --models claude-sonnet-5-5 --runs 1` (plan
-8.6), with the method, the splits and how to add a case in `docs/evals.md` (M4.6). Until then, the
-contract tests are the only check that calls the API.
+The evals ask the [cases](../evals/cases) and grade the answers by running them, so a query written another
+way passes when its result is the same. `pnpm eval` asks the fake. While you work:
+
+```
+pnpm eval --impl real --split dev --models claude-sonnet-5-5 --runs 1
+```
+
+It loads `.env.local` itself, prints what the run should cost, refuses to start above `--max-cost` (USD
+3.00 unless you say otherwise), and writes the report with each failure and its diff to `evals/reports/`.
+Besides what the contract tests check, an explanation fails when it leaves out the main figure
+(`facts.main`) exactly as `formatted`, or gives advice, in the words of
+[`advice.ts`](../evals/graders/advice.ts). Run it on the dev split only: the test split is for the launch
+report and the monthly check. [ADR 0019](adr/0019-how-the-eval-runner-works.md) has the rest.
 
 ## Checklist
 
