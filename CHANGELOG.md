@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.19.0](https://github.com/sjhnandez/lupa/compare/v0.18.0...v0.19.0) (2026-12-23)
+
+
+### Features
+
+* a content security policy, and the threat model (M5.2) ([#155](https://github.com/sjhnandez/lupa/issues/155)) ([344c244](https://github.com/sjhnandez/lupa/commit/344c2445cdbba1e71e055396374f0800aedba0be)), refs [#37](https://github.com/sjhnandez/lupa/issues/37)
+* **ui:** the /stats page (M5.1) ([#153](https://github.com/sjhnandez/lupa/issues/153)) ([c9a1d60](https://github.com/sjhnandez/lupa/commit/c9a1d601db713ed0c5e8b2c011344462e5987ecb)), refs [#36](https://github.com/sjhnandez/lupa/issues/36)
+
+
+### Fixes
+
+* keep a link's text from the model, and refuse to explain nothing ([#158](https://github.com/sjhnandez/lupa/issues/158)) ([d0d6ecb](https://github.com/sjhnandez/lupa/commit/d0d6ecb77a379279eaf3195675719b0734b1af7c))
+* what screen readers hear and where the focus goes, and a script to check it by ear (M5.5) ([#157](https://github.com/sjhnandez/lupa/issues/157)) ([685b685](https://github.com/sjhnandez/lupa/commit/685b6852946f254a4961db873728d4a7708ad644))
+
+
+### Documentation
+
+* a runbook for deploying, rolling back, keys, the budget and the model (M5.6) ([#156](https://github.com/sjhnandez/lupa/issues/156)) ([4fa45e5](https://github.com/sjhnandez/lupa/commit/4fa45e546519d9eb6cd6d1c0a2e29aa6f314e9b8)), refs [#41](https://github.com/sjhnandez/lupa/issues/41)
+* every performance budget, measured (M5.3) ([#159](https://github.com/sjhnandez/lupa/issues/159)) ([29031b8](https://github.com/sjhnandez/lupa/commit/29031b8047af6f5157860e6c8dec3dd6341fcee2))
+
 ## [0.18.0](https://github.com/sjhnandez/lupa/compare/v0.17.1...v0.18.0) (2026-12-23)
 
 
