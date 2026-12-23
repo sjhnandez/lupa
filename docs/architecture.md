@@ -156,6 +156,25 @@ The `/evals` page shows the last report, `evals/reports/latest.json`, which is p
 real models it is the fake's, and the page says so. A new report changes the page once it is committed and
 deployed.
 
+## Usage and cost
+
+`/stats` and `GET /api/stats` show the same numbers: the last 30 UTC days of `ai_requests`, today included, and
+this month's budget. [`usage.ts`](../src/server/usage.ts) counts them with the four statements of
+[`src/db/usage.ts`](../src/db/usage.ts), in one read-only snapshot, and keeps the result for 5 minutes, so no
+number of visitors makes Postgres count more often. The CDN may keep the route's answer only for what is left
+of those minutes.
+
+- **Questions** are the rows of `/api/ask`, and **answers** are those of them that got one, by where it came from. A
+  question that failed, that the budget refused or that the visitor gave up on has none: it counts among the
+  questions and in the table of results, and nowhere else. Explanations are only in that table.
+- **The time to an answer** is that of new answers. Failures, visitors who left and stored answers would say
+  something else.
+- **The budget** is what the guard counts, spent and set aside, against the cap it holds to now. The meter shows the
+  month. It says "used up", for today or for the month, exactly when the guard would refuse the next question.
+
+If the numbers can't be read in 5 seconds, the page says so and the rest of the site is untouched. A count that
+takes longer is given up and not kept, so the next visitor starts a new one.
+
 ## Explaining a view
 
 `POST /api/explain` takes the query, `s`, encoded as in the URL, with `ds`, `locale` and `token`. The server runs
@@ -201,7 +220,7 @@ none, since nothing was asked there.
 | [`src/data/`](../src/data/materialize.ts)                         | The catalog, the generator, and adding days to Postgres ([data.md](data.md))                                                |
 | [`src/db/`](../src/db/run-query.ts)                               | The schema, migrations, connections, the query runner and merchant search                                                   |
 | [`src/server/`](../src/server/answer-query.ts)                    | What the routes share: answering a query, reading parameters, error answers, the clock, and the AI routes with their guards |
-| [`src/app/api/`](../src/app/api/query/route.ts)                   | The routes: `query`, `merchants`, `ask`, `explain`, `health`, `cron/daily`                                                  |
+| [`src/app/api/`](../src/app/api/query/route.ts)                   | The routes: `query`, `merchants`, `ask`, `explain`, `stats`, `health`, `cron/daily`                                         |
 | [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx)           | The pages, in `/en` and `/es`                                                                                               |
 | [`src/components/`](../src/components/explorer/explorer-view.tsx) | The explorer, its filters and views, the charts, and the ask bar with what comes of a question (`ask/`)                     |
 | [`src/ai-contract/`](../src/ai-contract/types.ts)                 | The types between the app and the AI module, and a stand-in for tests                                                       |

@@ -81,3 +81,20 @@ test('the bars of the evals are drawn on a track with an edge', async ({ page })
   expect(await css(track, 'border-top-width')).toBe('1px');
   await expectNoAxeViolations(page);
 });
+
+test('the three kinds of answer in /stats are full, hollow and striped, and one line is dashed', async ({
+  page,
+}) => {
+  await page.goto('/en/stats');
+  const canvas = await css(page.locator('body'), 'background-color');
+  const part = (kind: string) => page.locator(`[data-part=${kind}]`).last();
+  expect(await css(part('live'), 'background-color')).not.toBe(canvas);
+  expect(await css(part('cache'), 'background-color')).toBe(canvas);
+  expect(await css(part('cache'), 'border-top-width')).toBe('2px');
+  expect(await css(part('recorded'), 'background-image')).toContain('repeating-linear-gradient');
+  const line = (index: number) =>
+    page.getByRole('figure', { name: 'Time to a new answer' }).locator('svg path').nth(index);
+  expect(await css(line(0), 'stroke-dasharray')).not.toBe('none');
+  expect(await css(line(1), 'stroke-dasharray')).toBe('none');
+  await expectNoAxeViolations(page);
+});
