@@ -12,7 +12,8 @@ import {
   type Measure,
   type StatsResult,
 } from './query.ts';
-import { WEEKDAYS, type QuerySpec, type View } from './spec.ts';
+import { WEEKDAYS } from './spec-values.ts';
+import type { QuerySpec, View } from './spec.ts';
 
 /**
  * `buildResult` (plan 7.6): what the interface shows, from an engine's raw result. It adds names in
