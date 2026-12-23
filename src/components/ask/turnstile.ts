@@ -69,7 +69,8 @@ function loadTurnstile(): Promise<Turnstile | null> {
 /**
  * A token for one request, since each can be checked only once. Nothing shows in `container` unless
  * Cloudflare wants the visitor to do something. There is no hurry then. `onInteractive` hears when that
- * starts and ends, since a box that appears is easy to miss.
+ * starts and ends, since a box that appears is easy to miss. The box goes away with its answer, so a focus
+ * that went into it goes back to where it was.
  *
  * Undefined when there is no token to be had. The question is still worth sending: the examples and the
  * stored answers don't need one, and the server has the last word on the rest. Rejects only when `signal`
@@ -88,6 +89,7 @@ export async function botToken(
   if (!turnstile) return undefined;
 
   const { theme } = document.documentElement.dataset;
+  const before = document.activeElement;
   let widget: string | undefined;
   let onAbort: () => void = () => undefined;
   try {
@@ -126,6 +128,8 @@ export async function botToken(
     });
   } finally {
     signal.removeEventListener('abort', onAbort);
+    const hadFocus = container.contains(document.activeElement);
     if (widget !== undefined) turnstile.remove(widget);
+    if (hadFocus && before instanceof HTMLElement) before.focus();
   }
 }

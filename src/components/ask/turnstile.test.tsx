@@ -89,6 +89,42 @@ describe('botToken', () => {
     expect(await token).toBe('a-token');
   });
 
+  describe('the focus', () => {
+    const box = document.createElement('input');
+    const other = document.createElement('input');
+    const checkbox = document.createElement('button');
+    beforeEach(() => {
+      document.body.append(box, container, other);
+      window.turnstile = { render, remove };
+      render.mockImplementation((place) => {
+        place.append(checkbox);
+        return 'widget-1';
+      });
+      remove.mockImplementation(() => {
+        checkbox.remove();
+      });
+    });
+    afterEach(() => {
+      for (const element of [box, container, other]) element.remove();
+    });
+
+    it.each([
+      ['goes back to where it was once the box it is in goes away', checkbox, box],
+      ['stays where the visitor put it', other, other],
+    ])('%s', async (_, goesTo, endsOn) => {
+      box.focus();
+      const token = ask();
+      await vi.waitFor(() => {
+        expect(render).toHaveBeenCalled();
+      });
+      goesTo.focus();
+      expect(document.activeElement).toBe(goesTo);
+      options().callback('a-token');
+      await token;
+      expect(document.activeElement).toBe(endsOn);
+    });
+  });
+
   it.each(['error-callback', 'unsupported-callback'] as const)(
     'has no token after %s, and cleans up',
     async (name) => {
