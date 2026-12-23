@@ -1,0 +1,130 @@
+# The evals on the real module (plan 9.5, docs/adr/0019-how-the-eval-runner-works.md). Three ways to start:
+# - the `evals` label on a pull request: 20 questions of the dev split, once. Put it on again to ask again;
+# - by hand, with inputs. The fake answers unless `impl` is real;
+# - on the 1st of each month: the test split, held to the launch gate, on the models that production should use.
+# The label and the schedule ask the fake while src/ai/ is still the stub. From then on they call the Claude
+# API and cost money, as `impl: real` does.
+name: Evals
+
+on:
+  pull_request:
+    types: [labeled]
+  schedule:
+    - cron: '0 7 1 * *'
+  workflow_dispatch:
+    inputs:
+      impl:
+        description: Who answers. The fake is free; real calls the Claude API
+        type: choice
+        options: [fake, real]
+        default: fake
+      suite:
+        description: Which cases
+        type: choice
+        options: [all, parse, explain]
+        default: all
+      split:
+        description: The test split is for the launch report and the monthly check only
+        type: choice
+        options: [dev, test, all]
+        default: dev
+      models:
+        description: Model ids with commas between them, or "recommended"
+        type: string
+        default: recommended
+      runs:
+        description: How many times to ask each case. Only 3 or more can recommend a model
+        type: string
+        default: '3'
+      max_cost:
+        description: The most it may cost, in USD
+        type: string
+        default: '3.00'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.event.pull_request.number || github.ref }}
+
+jobs:
+  ask:
+    # A fork's pull request gets no secrets.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.label.name == 'evals' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      written: ${{ steps.report.outputs.written }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch's own commit, which the report names, and not the merge that GitHub makes of it.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      # Only these steps have the key, so that no install script does.
+      - name: Smoke test
+        if: github.event_name == 'pull_request'
+        run: >-
+          pnpm eval --impl auto --split dev --sample 20 --runs 1 --models recommended --max-cost 0.50 --write
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVALS }}
+      - name: Monthly check
+        if: github.event_name == 'schedule'
+        run: >-
+          pnpm eval --impl auto --split test --runs 3 --models recommended --max-cost 2.00 --write --gate
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVALS }}
+      - name: Run by hand
+        if: github.event_name == 'workflow_dispatch'
+        run: >-
+          pnpm eval --impl "$IMPL" --suite "$SUITE" --split "$SPLIT" --models "$MODELS" --runs "$RUNS"
+          --max-cost "$MAX_COST" --write
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVALS }}
+          IMPL: ${{ inputs.impl }}
+          SUITE: ${{ inputs.suite }}
+          SPLIT: ${{ inputs.split }}
+          MODELS: ${{ inputs.models }}
+          RUNS: ${{ inputs.runs }}
+          MAX_COST: ${{ inputs.max_cost }}
+
+      # Also after a failed run: its report says what failed. One that refused to start has none.
+      - name: Summary
+        id: report
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir report
+          git ls-files --others --exclude-standard -z evals/reports | xargs -0 -r cp -t report
+          compgen -G 'report/*.md' > /dev/null || exit 0
+          cat report/*.md >> "$GITHUB_STEP_SUMMARY"
+          echo 'written=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.report.outputs.written == 'true' }}
+        with:
+          name: eval-report
+          path: report/
+          retention-days: 90
+
+  # A job of its own, since it may write to the pull request: nothing from the branch runs here.
+  comment:
+    needs: ask
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.ask.outputs.written == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      # The summary quotes what a model wrote as code (evals/report.ts). GitHub takes 65,536 characters.
+      - run: |
+          gh run download "$GITHUB_RUN_ID" --name eval-report --dir report
+          cat report/*.md | head -c 60000 > comment.md
+          gh pr comment "$PR" --body-file comment.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}

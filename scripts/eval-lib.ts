@@ -23,14 +23,14 @@ import { EvalReportSchema, PARSE_TAGS, type EvalReport } from '@/server/eval-rep
 import { loadExplainCases, loadParseCases, type ExplainCase, type ParseCase } from '../evals/cases';
 import { usdPerQuestion, type Suite } from '../evals/estimate';
 import { oracleAi } from '../evals/oracle';
-import { isFullComparison, silentModels } from '../evals/recommend';
+import { isFullComparison, launchGate, silentModels } from '../evals/recommend';
 import { buildReport, toMarkdown } from '../evals/report';
 import { runJobs, type FindMerchants, type Job } from '../evals/runner';
 import { searchMerchants } from '../test/helpers/merchants';
 import { startPostgres } from '../test/helpers/postgres';
 
 import { readOptions, USAGE, type EvalOptions } from './eval-options';
-import { moduleToAsk } from './record-examples-lib';
+import { isStub, moduleToAsk } from './record-examples-lib';
 
 const ROOT = join(import.meta.dirname, '..');
 export const REPORTS = join(ROOT, 'evals', 'reports');
@@ -281,16 +281,28 @@ export async function main(options: EvalOptions, deps: Partial<EvalDeps> = {}): 
       );
     }
     const good = impl === 'fake' ? wrong === 0 : complete && silent.length === 0;
-    code = good ? 0 : 1;
+    const missed = options.gate && impl === 'real' ? missedGate(report) : null;
+    if (missed !== null) print(missed);
+    code = good && missed === null ? 0 : 1;
   });
   return code;
+}
+
+/** What the launch gate (plan 9.7) has against a report, or null when it holds. */
+function missedGate(report: EvalReport): string | null {
+  const gate = launchGate(report);
+  if (gate === null) return "This run can't tell whether the launch gate holds.";
+  const missed = gate.filter(({ ok }) => !ok);
+  if (missed.length === 0) return null;
+  const lines = missed.map(({ what, needs, value }) => `✗ ${what}: ${value}, needs ${needs}`);
+  return ['The launch gate is missed:', ...lines].join('\n');
 }
 
 /** The whole command, from its flags. */
 export async function command(args: readonly string[]): Promise<number> {
   let options: EvalOptions;
   try {
-    options = readOptions(args, PARSE_TAGS);
+    options = readOptions(args, PARSE_TAGS, isStub);
   } catch (error) {
     console.error(`${reasonFor(error)}\n\n${USAGE}`);
     return 1;

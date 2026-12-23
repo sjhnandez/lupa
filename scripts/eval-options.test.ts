@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readOptions } from './eval-options';
 
-const read = (...args: string[]) => readOptions(args, ['clarify', 'safety']);
+const read = (...args: string[]) => readOptions(args, ['clarify', 'safety'], () => false);
 
 describe('the flags of pnpm eval', () => {
   it('ask the fake everything once, and write nothing, by default', () => {
@@ -17,7 +17,14 @@ describe('the flags of pnpm eval', () => {
       tags: [],
       sample: null,
       write: false,
+      gate: false,
     });
+  });
+
+  it('settle "auto": the real module, or the fake while that is the stub', () => {
+    const auto = (isStub: boolean) => readOptions(['--impl', 'auto'], [], () => isStub);
+    expect(auto(false)).toMatchObject({ impl: 'real', runs: 3, write: true });
+    expect(auto(true)).toMatchObject({ impl: 'fake', runs: 1, write: false });
   });
 
   it('ask the real module three times, and always write the report', () => {
@@ -44,7 +51,7 @@ describe('the flags of pnpm eval', () => {
   });
 
   it.each([
-    [['--impl', 'live'], '--impl must be one of fake, real.'],
+    [['--impl', 'live'], '--impl must be one of fake, real, auto.'],
     [['--split', 'train'], '--split must be one of dev, test, all.'],
     [['--models', 'claude-haiku-5-5,gpt'], '--models must be "recommended" or among'],
     [['--models', ''], '--models must be'],
