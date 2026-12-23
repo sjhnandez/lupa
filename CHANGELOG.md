@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/sjhnandez/lupa/compare/v0.17.1...v0.18.0) (2026-12-23)
+
+
+### Features
+
+* the /evals page shows the last eval report (M4.4) ([#148](https://github.com/sjhnandez/lupa/issues/148)) ([8143827](https://github.com/sjhnandez/lupa/commit/8143827c1b8e241ad09b44fe751e7f096eac5471))
+
+
+### Documentation
+
+* how the evals work, and how to use them (M4.6) ([#151](https://github.com/sjhnandez/lupa/issues/151)) ([ab3619d](https://github.com/sjhnandez/lupa/commit/ab3619d836ea507dfe468b49711b55578da056c0))
+
 ## [0.17.1](https://github.com/sjhnandez/lupa/compare/v0.17.0...v0.17.1) (2026-12-23)
 
 
