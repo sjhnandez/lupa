@@ -58,8 +58,13 @@ describe('hashIp', () => {
     expect(hash('2001:db8::1')).not.toBe(hash('2001:db8:0:1::'));
     expect(hash('::1')).toBe(hash('0:0:0:0:5::'));
     expect(hash('2001::3:4:5:6:7:8')).toBe(hash('2001:0:3:4::'));
+    // "::" takes the place of as many zeros as are missing, with groups on both sides of it.
+    expect(hash('1::4:5:6:7:8')).toBe(hash('1:0:0:4::'));
+    expect(hash('1::4:5:6:7:8')).not.toBe(hash('1::'));
     // Where one group ends and the next begins counts.
     expect(hash('2001:db8:1:23::')).not.toBe(hash('2001:db8:12:3::'));
+    // It only begins like an IPv4 address written as IPv6.
+    expect(hash('::ffff:c000:201:5')).toBe(hash('::5'));
     // It only ends like an IPv4 address.
     expect(hash('2001:db8::ffff:192.0.2.1')).not.toBe(hash('192.0.2.1'));
   });

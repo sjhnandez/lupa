@@ -52,9 +52,7 @@ export function aiMarks(fromAi: QuerySpec | null, shown: QuerySpec): ReadonlySet
   const set = partsOf(fromAi);
   const now = partsOf(shown);
   const same = (part: Markable) =>
-    set[part] !== undefined &&
-    now[part] !== undefined &&
-    canonicalJson(set[part]) === canonicalJson(now[part]);
+    set[part] !== undefined && canonicalJson(set[part]) === canonicalJson(now[part]);
   // Another kind of view has controls of its own, even where they share a name.
   const sameView = same('view');
   const ofView: readonly Markable[] = ['metric', 'sort', 'limit', 'by', 'bucket', 'with'];

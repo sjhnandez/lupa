@@ -57,6 +57,6 @@ describe('the parts of mutation testing', () => {
   });
 
   it('refuse a part that is not there', () => {
-    expect(() => filesOf('wrods')).toThrow('words, queries, core, server');
+    expect(() => filesOf('wrods')).toThrow('words, queries, core, server, database');
   });
 });

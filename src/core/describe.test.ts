@@ -7,7 +7,7 @@ import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
 import { describePeriod, describeSpec } from './describe';
 import { formatAmount, intlLocale } from './format';
-import type { Period, QuerySpec } from './spec';
+import type { Period, QuerySpec, View } from './spec';
 
 const us = describeDataset('us');
 const co = describeDataset('co');
@@ -663,6 +663,41 @@ describe('describeSpec: review cases', () => {
     expect(sentence(mixed, 'es')).toBe('Compras y reembolsos más pequeños en todas las fechas.');
   });
 
+  it('names one of a kind, and puts the oldest first', () => {
+    const of = (kind: 'interest' | 'refund', view: View): QuerySpec => ({
+      v: 1,
+      filters: { kinds: [kind] },
+      view,
+    });
+    const average = of('interest', { kind: 'total', metric: 'avg' });
+    expect(sentence(average, 'en')).toBe('Average interest payment across all dates.');
+    const largest = of('refund', { kind: 'total', metric: 'max' });
+    expect(sentence(largest, 'es')).toBe('Reembolso más grande en todas las fechas.');
+    const oldest = of('refund', { kind: 'list', sort: { by: 'date', dir: 'asc' } });
+    expect(sentence(oldest, 'es')).toBe(
+      'Reembolsos en todas las fechas, primero los más antiguos.',
+    );
+  });
+
+  it('labels every metric', () => {
+    const label = (metric: 'sum' | 'count' | 'avg' | 'max', locale: 'en' | 'es') =>
+      describeSpec({ v: 1, filters: {}, view: { kind: 'total', metric } }, locale, us).labels
+        .metric;
+    const metrics = ['sum', 'count', 'avg', 'max'] as const;
+    expect(metrics.map((metric) => label(metric, 'en'))).toEqual([
+      'Sum',
+      'Count',
+      'Average',
+      'Largest',
+    ]);
+    expect(metrics.map((metric) => label(metric, 'es'))).toEqual([
+      'Suma',
+      'Cantidad',
+      'Promedio',
+      'Máximo',
+    ]);
+  });
+
   it('says the order and size of a list sorted by merchant', () => {
     const desc: QuerySpec = {
       v: 1,
@@ -735,6 +770,8 @@ describe('describeSpec: review cases', () => {
     expect(sentence(week(), 'es')).toBe(
       'Gastos por día de la semana en todas las fechas, en el orden de la semana.',
     );
+    const largest = { ...week(3).view, sort: 'value_desc' } as View;
+    expect(sentence({ ...week(3), view: largest }, 'en')).toMatch(/, the top 3\.$/);
     expect(sentence(week(3), 'en')).toMatch(/, in weekday order, the first 3\.$/);
     expect(sentence(week(3), 'es')).toMatch(/, en el orden de la semana, los 3 primeros\.$/);
   });
@@ -896,7 +933,16 @@ describe('describeSpec: control labels', () => {
     expect(labels({ weekdays: ['sun', 'wed', 'tue', 'thu', 'sat'] }, 'es').weekdays).toBe(
       'mar, mié, jue, sáb, dom',
     );
+    expect(labels({ weekdays: ['mon', 'fri'] }).weekdays).toBe('Mon, Fri');
+    expect(labels({ weekdays: ['mon', 'fri'] }, 'es').weekdays).toBe('lun, vie');
     expect(labels({ categories: { exclude: ['rent'] } }).categories).toBe('Except Rent');
+    expect(labels({ categories: { exclude: ['rent', 'gym'] } }).categories).toBe(
+      'Except Rent, Gym',
+    );
+    expect(labels({ categories: { include: ['rent', 'gym'] } }).categories).toBe('Rent, Gym');
+    expect(labels({ accounts: ['us_checking', 'us_credit'] }).accounts).toBe(
+      'Checking, Credit card',
+    );
     expect(labels({ kinds: ['income', 'refund', 'transfer', 'interest'] }, 'es').kinds).toBe(
       'Ingresos, Reembolsos, Transferencias, Intereses',
     );

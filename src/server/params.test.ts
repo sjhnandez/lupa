@@ -41,6 +41,38 @@ describe('readBody', () => {
     expect(result).toEqual({ ok: true, body: { ds: 'co', n: '0' } });
   });
 
+  it('writes the path to a field inside another with dots', async () => {
+    const body = JSON.stringify({ outer: { inner: 1 } });
+    const request = new Request('https://lupa.example/api/x', { method: 'POST', body });
+    const nested = z.object({ outer: z.object({ inner: z.string() }) });
+    expect(await readBody(request, nested)).toMatchObject({ problems: [{ path: 'outer.inner' }] });
+  });
+
+  it('reads a letter whose bytes come in two pieces', async () => {
+    const bytes = new TextEncoder().encode('{"ds":"us","n":"ñ"}');
+    const middle = bytes.indexOf(0xc3) + 1;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, middle));
+        controller.enqueue(bytes.slice(middle));
+        controller.close();
+      },
+    });
+    const request = new Request('https://lupa.example/api/x', {
+      method: 'POST',
+      body,
+      duplex: 'half',
+    } as RequestInit);
+    expect(await readBody(request, Schema)).toEqual({ ok: true, body: { ds: 'us', n: 'ñ' } });
+  });
+
+  it('takes no body for an empty one', async () => {
+    const request = new Request('https://lupa.example/api/x', { method: 'POST' });
+    expect(await readBody(request, Schema)).toMatchObject({
+      problems: [{ message: 'The body is not JSON.' }],
+    });
+  });
+
   it('reports every bad field by name', async () => {
     const result = await readText('{"n":"12345"}');
     if (result.ok) throw new Error('accepted');

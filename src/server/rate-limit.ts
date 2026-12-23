@@ -23,8 +23,8 @@ const MIN_SECRET_LENGTH = 32;
  * saw a hash could find its address by trying them all. Elsewhere there are no visitors to protect.
  */
 export function ipHashSecret(env: Env = process.env): string {
-  const secret = env.IP_HASH_SECRET ?? '';
-  if (secret.length >= MIN_SECRET_LENGTH) return secret;
+  const secret = env.IP_HASH_SECRET;
+  if (secret !== undefined && secret.length >= MIN_SECRET_LENGTH) return secret;
   if (env.VERCEL) throw new Error('IP_HASH_SECRET is missing or too short.');
   return secret || 'not-a-secret';
 }
@@ -36,7 +36,7 @@ export function ipHashSecret(env: Env = process.env): string {
 export function clientIp(headers: Headers): string | null {
   const header = headers.get('x-vercel-forwarded-for') ?? headers.get('x-forwarded-for');
   const [first = ''] = (header ?? '').split(',');
-  const ip = first.trim().replace(/%.*$/, '');
+  const ip = first.trim().replace(/%.*/, '');
   return isIP(ip) === 0 ? null : ip;
 }
 

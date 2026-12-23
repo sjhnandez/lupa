@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { specCatalog } from '@/data/catalog';
 
+import { canonicalJson, MAX_SPEC_BYTES } from './encode';
 import type { QuerySpec } from './spec';
 import { validateSpec } from './validate';
 
@@ -160,6 +161,16 @@ describe('validateSpec (plan 7.3)', () => {
     expect(result.ok ? '' : result.errors[0]?.message).toMatch(
       /^The spec takes \d+ bytes; the limit is 4096\.$/,
     );
+    // Right at the limit it still travels: take what is over from the ids, one letter each.
+    const over = new TextEncoder().encode(canonicalJson(big)).length - MAX_SPEC_BYTES;
+    const cut = ([first = '', ...rest]: string[]) => [...rest, first.replace('x', '')];
+    let ids = many('b');
+    for (let i = 0; i < over; i += 1) ids = cut(ids);
+    const full = spec({ merchants: { include: many('a'), exclude: ids } });
+    expect(new TextEncoder().encode(canonicalJson(full)).length).toBe(MAX_SPEC_BYTES);
+    expect(
+      validateSpec(full, { ...known, merchants: new Set([...many('a'), ...ids]) }),
+    ).toMatchObject({ ok: true });
     const small = spec({ merchants: { include: many('a').slice(0, 10) } });
     expect(validateSpec(small, known).ok).toBe(true);
   });

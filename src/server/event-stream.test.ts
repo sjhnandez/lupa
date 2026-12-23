@@ -6,7 +6,9 @@ type Events = { word: { text: string }; end: { n: number } };
 
 describe('eventStream', () => {
   it('sends each event with its data on one line, and closes at the end', async () => {
+    let sendLater: Send<Events> | undefined;
     const { response, finished } = eventStream<Events>(async (send) => {
+      sendLater = send;
       send('word', { text: 'two\nlines' });
       await Promise.resolve();
       send('end', { n: 1 });
@@ -15,6 +17,8 @@ describe('eventStream', () => {
       'event: word\ndata: {"text":"two\\nlines"}\n\nevent: end\ndata: {"n":1}\n\n',
     );
     await finished;
+    // It is closed now, so a late event goes nowhere.
+    expect(() => sendLater?.('word', { text: 'too late' })).not.toThrow();
   });
 
   it('is not compressed or stored on the way, which would hold the events back', () => {

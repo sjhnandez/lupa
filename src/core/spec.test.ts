@@ -137,7 +137,8 @@ describe('QuerySpecSchema (plan 7.3)', () => {
     ['empty text', { text: 'x' }, { text: '' }],
     ['blank text', { text: 'a b' }, { text: '  ' }],
     ['leading space', { text: 'uber eats' }, { text: ' uber' }],
-    ['trailing space', { text: 'x' }, { text: 'uber\n' }],
+    ['trailing space', { text: 'x' }, { text: 'uber ' }],
+    ['a space between accents', { text: 'e\u0301 e\u0301' }, { text: '\u0301 \u0301' }],
     ['control characters', { text: 'uber eats' }, { text: 'a\u0000b' }],
     ['accents alone', { text: 'é' }, { text: '\u0301' }],
     // Emoji are typed with a mark after them.

@@ -7,20 +7,29 @@ import { fileURLToPath } from 'node:url';
 /** The meaning of a query in words and numbers. */
 const words = ['describe', 'facts', 'format', 'numbers'].map((name) => `src/core/${name}.ts`);
 /** From a query to its answer. */
-const queries = ['compile', 'engine', 'query', 'result'].map((name) => `src/core/${name}.ts`);
+const queries = ['engine', 'query', 'result'].map((name) => `src/core/${name}.ts`);
+/** What the integration tests are for: SQL, and the routes with their guards. Unit tests see little of it. */
+const database = [
+  'src/core/compile.ts',
+  ...['ai-deps', 'ask', 'explain', 'live-call', 'rate-limit', 'read-spec', 'usage'].map(
+    (name) => `src/server/${name}.ts`,
+  ),
+];
 
 /**
- * What is mutated, in parts of about the same size. All of it takes over an hour on GitHub, so mutation.yml
- * runs the parts side by side, with MUTATION_PART. Each has to reach the threshold on its own. Without it,
- * everything runs. test/mutation.test.ts checks that no file is left out.
+ * What is mutated, in parts. All of it takes over an hour on GitHub, so mutation.yml runs the parts side by
+ * side, with MUTATION_PART. Each has to reach the threshold on its own. `database` runs the integration tests
+ * too, on a Postgres for each test file, so it needs Docker. Without a part, everything runs, on the unit
+ * tests alone. test/mutation.test.ts checks that no file is left out.
  *
  * @type {Record<string, string[]>}
  */
 export const PARTS = {
   words,
   queries,
-  core: ['src/core/**/*.ts', ...[...words, ...queries].map((name) => `!${name}`)],
-  server: ['src/server/**/*.ts', 'src/db/reason.ts'],
+  core: ['src/core/**/*.ts', ...[...words, ...queries, ...database].map((name) => `!${name}`)],
+  server: ['src/server/**/*.ts', 'src/db/reason.ts', ...database.map((name) => `!${name}`)],
+  database,
 };
 
 /** @param {string | undefined} part */
@@ -46,6 +55,9 @@ const config = {
   tsconfigFile: 'tsconfig.json',
   mutate: [...filesOf(process.env.MUTATION_PART), '!src/**/*.test.ts', '!src/**/*.int.test.ts'],
   coverageAnalysis: 'perTest',
+  // A mutant that waits for ever is stopped after this and half again the usual time. Starting a Postgres can
+  // take most of a minute on a busy machine, and that is no sign of a mutant caught.
+  ...(process.env.MUTATION_PART === 'database' ? { timeoutMS: 60_000 } : {}),
   thresholds: { high: 85, low: 70, break: 70 },
   reporters: ['clear-text', 'progress', 'html', 'json'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
