@@ -1,6 +1,7 @@
 import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { getTableColumns } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
@@ -27,6 +28,7 @@ import {
 } from '@/data/catalog';
 import { examples as exampleQuestions } from '@/data/examples';
 import { PROFILES } from '@/data/generator/profiles';
+import { aiRequests } from '@/db/schema';
 import { aiConfig } from '@/server/ai-config';
 import { failed, failureFor } from '@/server/ai-failure';
 import { catalogContext } from '@/server/catalog-context';
@@ -474,6 +476,21 @@ describe('docs/runbook.md', () => {
     const commands = [...text.matchAll(/`pnpm ([a-z:]+)/g)].map((match) => match[1] ?? '');
     const builtIn = ['dlx', 'audit'];
     expect(commands.filter((name) => !(name in scripts) && !builtIn.includes(name))).toEqual([]);
+  });
+
+  it('asks the database only for what it has', () => {
+    const [, query = ''] = /```sql\n([\s\S]*?)```/.exec(text) ?? [];
+    const names = Object.values(getTableColumns(aiRequests)).map((column) => column.name);
+    const asked = [...query.matchAll(/\b[a-z]+(?:_[a-z]+)+\b/g)].map(([name]) => name);
+    expect(asked).toContain('cost_usd');
+    expect(asked.filter((name) => ![...names, 'ai_requests'].includes(name))).toEqual([]);
+  });
+
+  it('names the deployment or the variable in every command that needs one', () => {
+    const commands = [...text.matchAll(/^vercel .*$/gm)].map(([line]) => line);
+    const bare = /^vercel (?:rollback(?! status)|redeploy|promote|env update)(?! <)/;
+    expect(commands.length).toBeGreaterThan(4);
+    expect(commands.filter((line) => bare.test(line))).toEqual([]);
   });
 
   it('gives the caps that the app has', () => {

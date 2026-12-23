@@ -15,15 +15,26 @@ doesn't:
 | ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `database`          | `ok`        | `unreachable`: nothing works. See Neon's status, then the function's log                                                                                       |
 | `ai.implementation` | `real`      | `fake`: `AI_IMPL` is wrong. Production never answers with the fake, so the AI is off                                                                           |
-| `ai.configured`     | `true`      | `false`: `ANTHROPIC_API_KEY` is missing, or `src/ai/` can't be created. The log says which                                                                     |
+| `ai.configured`     | `true`      | `false`: `ANTHROPIC_API_KEY` is missing, `src/ai/` is still the stub, or it can't be created. Only the last one writes to the log                              |
 | `ai.enabled`        | `true`      | `false`: the [kill switch](#switching-the-ai-off) is on                                                                                                        |
 | `budget`            | `available` | `day_exhausted` or `month_exhausted`: [the budget is reached](#the-budget-is-reached). `unknown`: the ledger can't be read, or a variable has an invalid value |
 
 The explorer works without the AI, so `ai` and `budget` don't change the status.
 
-**The logs** are in Vercel, under the project's Logs. Every AI request writes one line of JSON with a `requestId`,
-what came of it, the tokens, the cost and the time, and neither the question nor the address. A failure
-writes its reason beside it. `/stats` adds up the last 30 days.
+**The table `ai_requests` is the record.** Every AI request leaves a row for 30 days, with what came of it, the
+tokens, the cost and the time, and not the address. `/stats` adds them up. For more, ask in Neon's SQL Editor:
+
+```sql
+select route, model, result_kind, error_code, count(*), sum(cost_usd)
+from ai_requests
+where created_at > now() - interval '1 day'
+group by 1, 2, 3, 4
+order by 6 desc;
+```
+
+**The logs** are in Vercel, under the project's Logs, and **the Hobby plan keeps them for one hour.** They have the
+same line for each request, without the question, and beside a failure its reason, which is nowhere else. So for
+an `ai_failed` or a 500, look at once, or wait for the next one with the page open.
 
 | A visitor sees             | Code               | Look at                                                                                                                            |
 | -------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,13 +46,15 @@ writes its reason beside it. `/stats` adds up the last 30 days.
 | The AI took too long       | `ai_timeout`       | The same, and the latency lines in `/stats`                                                                                        |
 | The AI declined            | `ai_refused`       | The question, in `ai_requests`, if many ordinary ones are declined. The model decides this, and the visitor can put it another way |
 | An answer that isn't valid | `invalid_output`   | `src/ai/`: run the evals. One now and then is normal                                                                               |
-| Something went wrong       | `ai_failed`        | The log. A key that was revoked, or a workspace over its spend limit, ends up here                                                 |
+| Something went wrong       | `ai_failed`        | The log, within the hour. A key that was revoked, or a workspace over its spend limit, ends up here                                |
 
 ## Deploying
 
 **A merge to main is a deployment.** Vercel builds it, and the build migrates the database, seeds the catalog and
 brings the data up to date before it builds the app (`scripts/db-deploy.ts`). If any of that fails, the
-deployment fails and the last one stays up.
+deployment fails and the last one stays up. **What the build did to the database stays,** since nothing undoes it. So
+after a failed build the older code runs on the newer database, as after a [rollback](#rolling-back), with the same
+consequences. Don't leave the fix for tomorrow.
 
 1. Merge the pull request once CI is green.
 2. Wait for the deployment in Vercel, then open `/api/health` and the page.
@@ -59,7 +72,8 @@ deployments in Vercel, which deletes their branches, and deploy again
 ## Rolling back
 
 ```sh
-vercel rollback          # to the deployment before this one
+vercel list --environment production --status READY    # the newest first
+vercel rollback <deployment-url>                       # without one, it rolls nothing back
 vercel rollback status
 ```
 
@@ -68,13 +82,15 @@ nothing is built.
 
 Know before you do it:
 
-- **The Hobby plan goes back one deployment.** For anything older, revert the commit on main instead.
+- **The Hobby plan goes back one deployment,** and that one may have the same bad code: a release and every
+  `vercel redeploy` are deployments too. Look at its commit in Vercel first. If the good code is older, revert the
+  bad commit on main instead.
 - **Its environment variables come back with it.** A deployment keeps the values it was built with. If you have
   switched the AI off or replaced a key since then, the rollback undoes that. Check `/api/health` afterwards.
 - **The database doesn't go back.** That's why migrations have to work with the older code.
 - **The data may stop moving forward.** If the newer deployment had a new `GENERATOR_VERSION`, the older code
   leaves its days alone and adds none, so "today" falls behind until a newer deployment is up.
-- **Merges to main no longer reach production** until you promote a deployment.
+- **New deployments no longer reach production** until you promote one: merges to main, and redeployments too.
 
 To go forward again, fix main, wait for its deployment, and promote it. That also switches the automatic
 deployments back on:
@@ -83,21 +99,31 @@ deployments back on:
 vercel promote <deployment-url>
 ```
 
+## Changing a variable
+
+A deployment never sees a variable that changed after it was built, so there are always two steps, and a third after
+a rollback:
+
+```sh
+vercel env update <NAME> --environment production    # it asks for the value
+vercel redeploy <the-production-deployment-url>      # it prints the new one's URL
+vercel promote <the-new-deployment-url>              # only if production was rolled back
+```
+
+Then look at `/api/health`. If it still shows the old state, the new deployment isn't the one that visitors get.
+
 ## Switching the AI off
 
 For when something is spending money, or saying something, that it shouldn't. The explorer, its filters and
 `/stats` go on working, and the ask bar says that the AI is off.
 
-```sh
-vercel env update AI_ENABLED --environment production    # type: false
-vercel redeploy <the-production-deployment-url>
-```
+[Change](#changing-a-variable) `AI_ENABLED` to `false`, and check that `/api/health` says `enabled: false`.
 
-- **It needs the second command.** A deployment never sees a variable that changed after it was built.
 - **If it can't wait for a build,** disable the key `lupa-prod-vercel` in the Anthropic Console first. Every live
-  call then fails with `ai_failed` and costs nothing. Examples and stored answers still work.
-- **Only the exact value `true` switches it on,** so a typo switches it off. To switch it back on, do the same with
-  `true`, then check `/api/health`.
+  call then fails with `ai_failed` and costs nothing. Examples and stored answers still work. Lupa may count those
+  calls all the same, because a failure doesn't always say what it used, and so use up its own budget for the day.
+  The Console has the true figure.
+- **Only the exact value `true` switches it on,** so a typo switches it off.
 
 ## The budget is reached
 
@@ -106,36 +132,31 @@ vercel redeploy <the-production-deployment-url>
 stored answers and the filters go on working. **It's meant to happen, and nothing needs doing.** To see why:
 
 1. **`/stats`:** many questions, or few that cost a lot? The median and p95 say whether they got slower too.
-2. **The logs:** the `costUsd` of each request. Money set aside by a request that died is counted as spent when the
-   day closes, at 06:00 UTC, because nobody knows what it cost.
+2. **`ai_requests`:** the `cost_usd` of each request, with the query [above](#is-it-working). Money set aside by a
+   request that died is counted as spent when the day closes, at 06:00 UTC, because nobody knows what it cost.
 3. **The Anthropic Console:** the spend of `lupa-prod` should be about the same as the ledger's. If it's higher,
    somebody else is using the key: [replace it](#replacing-a-key).
 
-To raise a cap, change the variable and redeploy, as with the kill switch. It counts from the next question on,
+To raise a cap, [change the variable](#changing-a-variable). It counts from the next question on,
 in the same day and month. The workspace's own limit is USD 5 a month, so raise that first.
 
 ## Replacing a key
 
-The order is always the same: make the new one, put it in place, redeploy, check, and only then revoke the old
-one. **If a key has leaked, revoke it first** and accept that the feature is down until the redeploy.
+The order is always the same: make the new one, [put it in place](#changing-a-variable), check, and only then revoke
+the old one. **If a key has leaked, revoke it first** and accept that the feature is down until the redeploy.
 
 Never paste a value into a command, where the shell's history keeps it. `vercel env update` asks for it.
 
-```sh
-vercel env update <NAME> --environment production
-vercel redeploy <the-production-deployment-url>
-```
-
-| Key                            | Make a new one in                                                                                                                   | Check                                             | Also know                                                                                                   |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`            | Anthropic Console, workspace `lupa-prod`                                                                                            | Ask something new on the page                     | Previews have their own, from `lupa-dev`, with `--environment preview`                                      |
-| `ANTHROPIC_API_KEY_EVALS`      | Anthropic Console, workspace `lupa-dev`; then the repository's secrets on GitHub                                                    | A run of a few cases from the Actions tab         | No deployment uses it                                                                                       |
-| `TURNSTILE_SECRET_KEY`         | Cloudflare, the widget's Settings, Rotate Secret Key                                                                                | Ask something new on the page                     | Both keys work for two hours. The site key stays the same                                                   |
-| `CRON_SECRET`                  | `openssl rand -base64 32`                                                                                                           | Run the cron from Vercel's Cron Jobs: it says 200 | At least 16 characters, or every call is refused                                                            |
-| `IP_HASH_SECRET`               | `openssl rand -base64 32`                                                                                                           | Ask something new on the page                     | At least 32 characters. Everyone's limits for the day start again                                           |
-| `DATABASE_URL`                 | Neon Console: the project, its main branch, Roles, Reset password                                                                   | `/api/health`                                     | `DATABASE_URL_UNPOOLED` too. The old password stops at the next connection, so have the redeploy ready      |
-| `LUPA_PROGRAMMATIC_TOKEN`      | GitHub, a fine-grained token for this repository alone, with read and write on contents, pull requests and issues; then its secrets | The next push to main updates the release         | Expires after a year at most ([ADR 0015](adr/0015-release-please-token.md))                                 |
-| `VERCEL_PREVIEW_CLEANUP_TOKEN` | Vercel, account settings, Tokens; then the repository's secrets on GitHub, for Actions and for Dependabot                           | The next closed pull request loses its previews   | Without it the previews stay, and Neon runs out of branches ([ADR 0004](adr/0004-postgres-neon-drizzle.md)) |
+| Key                            | Make a new one in                                                                                                                   | Check                                                                                                                                      | Also know                                                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`            | Anthropic Console, workspace `lupa-prod`                                                                                            | Ask something new on the page                                                                                                              | Previews have their own, from `lupa-dev`, with `--environment preview`                                      |
+| `ANTHROPIC_API_KEY_EVALS`      | Anthropic Console, workspace `lupa-dev`; then the repository's secrets on GitHub                                                    | The Evals workflow from the Actions tab with `impl: real`, one model and `runs: 1`: with its defaults the fake answers, and any key passes | No deployment uses it                                                                                       |
+| `TURNSTILE_SECRET_KEY`         | Cloudflare, the widget's Settings, Rotate Secret Key                                                                                | Ask something new on the page                                                                                                              | Both keys work for two hours. The site key stays the same                                                   |
+| `CRON_SECRET`                  | `openssl rand -base64 32`                                                                                                           | Run the cron from Vercel's Cron Jobs: it says 200                                                                                          | At least 16 characters, or every call is refused                                                            |
+| `IP_HASH_SECRET`               | `openssl rand -base64 32`                                                                                                           | Ask something new on the page                                                                                                              | At least 32 characters. Everyone's limits for the day start again                                           |
+| `DATABASE_URL`                 | Neon Console: the project, its main branch, Roles, Reset password                                                                   | `/api/health`                                                                                                                              | `DATABASE_URL_UNPOOLED` too. The old password stops at the next connection, so have the redeploy ready      |
+| `LUPA_PROGRAMMATIC_TOKEN`      | GitHub, a fine-grained token for this repository alone, with read and write on contents, pull requests and issues; then its secrets | The next push to main updates the release                                                                                                  | Expires after a year at most ([ADR 0015](adr/0015-release-please-token.md))                                 |
+| `VERCEL_PREVIEW_CLEANUP_TOKEN` | Vercel, account settings, Tokens; then the repository's secrets on GitHub, for Actions and for Dependabot                           | The next closed pull request loses its previews                                                                                            | Without it the previews stay, and Neon runs out of branches ([ADR 0004](adr/0004-postgres-neon-drizzle.md)) |
 
 Neon's documentation doesn't say whether a new password reaches Vercel's variables by itself. Look at both of them
 after the reset, and update them by hand if they are still the old ones.
@@ -146,13 +167,15 @@ The report decides, by a rule that was written before any result ([evals.md](eva
 
 1. **Ask both splits on every model,** 3 times: `pnpm eval --impl real --max-cost 10`. It costs about USD 10.
 2. **Commit the report,** so that `/evals` shows why.
-3. **Set the models it names** in `AI_MODEL_PARSE` (questions) and `AI_MODEL_EXPLAIN` (explanations), and redeploy.
-   A model without a price in `src/core/pricing.ts` can't be counted, so with one every live question fails with a
+3. **Set the models it names** in `AI_MODEL_PARSE` (questions) and `AI_MODEL_EXPLAIN` (explanations), and
+   [redeploy](#changing-a-variable). A model without a price in `src/core/pricing.ts` can't be counted, so with one every live question fails with a
    500, and `/api/health` says that the budget is `unknown`.
 4. **Check** by asking something new: "How this was answered" names the model.
 
 Stored answers belong to the model that gave them, so the new one starts without any. The recorded examples keep
-the answers of the old one, and say so, until `pnpm examples:record --real` records them again.
+the answers of the old one, and say so. To record them again, run
+`pnpm examples:record --real --model <the-model-for-questions>`, since it doesn't read the variable, and merge the file it
+writes.
 
 When Anthropic retires a model, every call to it fails with `ai_failed`. The way out is the same, or, in a hurry,
 step 3 alone with the runner-up of the last report.
