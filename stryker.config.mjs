@@ -61,9 +61,10 @@ const config = {
   tsconfigFile: 'tsconfig.json',
   mutate: [...filesOf(process.env.MUTATION_PART), '!src/**/*.test.ts', '!src/**/*.int.test.ts'],
   coverageAnalysis: 'perTest',
-  // A mutant that waits for ever is stopped after this and half again the usual time. Starting a Postgres can
-  // take most of a minute on a busy machine, and that is no sign of a mutant caught.
-  ...(process.env.MUTATION_PART === 'database' ? { timeoutMS: 60_000 } : {}),
+  // A mutant that waits for ever is stopped after this and half again the usual time, and counts as caught.
+  // A Postgres that is slow to start is no sign of that, so this is longer than vitest.stryker.config.ts gives
+  // it. Then it fails by name, and scripts/mutation-check.ts finds it.
+  ...(process.env.MUTATION_PART === 'database' ? { timeoutMS: 150_000 } : {}),
   thresholds: { high: 85, low: 70, break: 70 },
   reporters: ['clear-text', 'progress', 'html', 'json'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },

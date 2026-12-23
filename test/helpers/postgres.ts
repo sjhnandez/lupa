@@ -23,7 +23,11 @@ export async function startPostgres(): Promise<TestDatabase> {
     .withDatabase('lupa')
     .withUsername('lupa')
     .withPassword('lupa-test-only')
-    .start();
+    .start()
+    .catch((cause: unknown) => {
+      // By this name, scripts/mutation-lib.ts tells it from a test that caught a mutant.
+      throw new Error('Postgres did not start.', { cause });
+    });
   return {
     container,
     url: container.getConnectionUri(),

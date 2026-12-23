@@ -25,7 +25,8 @@ The files are split into parts that run side by side, listed in `stryker.config.
 | `server`   | `src/server`, and why a database call failed                       | unit                 |
 | `database` | the SQL compiler, the AI routes and what they share, `/stats`' SQL | unit and integration |
 
-`database` starts a Postgres for each test file, so it needs Docker.
+`database` starts a Postgres for each test file, so it needs Docker. One that doesn't start fails its tests, which
+Stryker takes for a mutant caught. So `scripts/mutation-check.ts` then reads the report, and fails if that happened.
 
 Locally, run one file at a time, with little else going on:
 
