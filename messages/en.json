@@ -319,17 +319,18 @@
     "notes": {
       "fake": "These answers come from a scripted stand-in, not from the AI. It always knows the right one, so this report shows that the checks work and says nothing about a model. The first report on real models will take its place.",
       "partial": "Only some of the questions were asked in this run.",
-      "incomplete": "This run stopped early, at its cost limit.",
+      "incomplete": "This run stopped early, at its cost limit. Some questions were tried fewer times than the others, or not at all, so these numbers say less than a full run's.",
       "dirty": "The code had changes that weren't committed yet."
     },
-    "run": "Run on {date}, on commit <link>{sha}</link>. {questions, plural, one {# question} other {# questions}} and {explanations, plural, one {# explanation} other {# explanations}}, each tried {runs, plural, one {once} other {# times}}. It cost {cost} in all.",
+    "run": "Run on {date}, on commit <link>{sha}</link>. {questions, plural, one {# question} other {# questions}} and {explanations, plural, one {# explanation} other {# explanations}}, each tried {limit, select, upTo {up to } other {}}{runs, plural, one {once} other {# times}}. It cost {cost} in all.",
     "parse": {
       "title": "Understanding questions",
       "body": "The AI turns a question into filters and a view. Its answer is right when it gives the same result as the expected one. When a question could mean two things, the AI has to ask back. When the data can't answer it, the AI has to say so.",
       "compare": "Models compared on questions",
-      "rule": "The recommended model is the cheapest one that is within {points} points of the best on the held-back questions and answers 95% of them within {seconds}.",
-      "bars": "Questions right every time",
-      "failures": "Wrong answers"
+      "rule": "The recommended model is the cheapest one that is within {points} points of the best at being right every time and gives 95% of its answers within {seconds}.",
+      "bars": "All questions, right every time",
+      "failures": "Wrong answers",
+      "held": "On the {count} held-back questions, which weren't used to improve the AI's instructions, so they show how it does on new ones:"
     },
     "explain": {
       "title": "Explaining results",
@@ -340,12 +341,11 @@
       "failures": "Wrong explanations"
     },
     "every": "“Right every time” counts what was right on {runs, plural, one {its only try} other {all # tries}}, which is also called pass^{runs}.",
-    "held": "The held-back questions weren't used to improve the AI's instructions, so they show how it does on new ones.",
+    "everyIncomplete": "“Right every time” counts what was right each time it was tried.",
     "columns": {
       "model": "Model",
       "rate": "Right",
       "every": "Right every time",
-      "held": "Held back, right every time",
       "p50": "Half take up to",
       "p95": "95% take up to",
       "cost": "Cost of each",
@@ -367,7 +367,7 @@
       "tie": "{models} do best, each with {value} right every time."
     },
     "byKind": "By kind of question",
-    "byKindNote": "The share that was right every time. A question can be of more than one kind.",
+    "byKindNote": "The share of all questions that was right every time. A question can be of more than one kind.",
     "byGroup": "By language and data",
     "tags": {
       "filter-basic": "Categories, merchants, accounts and dates",

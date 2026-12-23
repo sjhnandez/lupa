@@ -319,17 +319,18 @@
     "notes": {
       "fake": "Estas respuestas son de un sustituto con guion, no de la IA. Siempre sabe cuál es la correcta, así que este informe muestra que las comprobaciones funcionan y no dice nada de ningún modelo. El primer informe con modelos reales ocupará su lugar.",
       "partial": "En esta ejecución solo se hicieron algunas de las preguntas.",
-      "incomplete": "Esta ejecución se detuvo antes de terminar, al llegar a su límite de costo.",
+      "incomplete": "Esta ejecución se detuvo antes de terminar, al llegar a su límite de costo. Algunas preguntas se intentaron menos veces que las demás, o ninguna, así que estos números dicen menos que los de una ejecución completa.",
       "dirty": "El código tenía cambios que aún no se habían confirmado en un commit."
     },
-    "run": "Ejecución del {date}, con el commit <link>{sha}</link>. {questions, plural, one {# pregunta} other {# preguntas}} y {explanations, plural, one {# explicación} other {# explicaciones}}, con {runs, plural, one {un intento} other {# intentos}} cada una. Costó {cost} en total.",
+    "run": "Ejecución del {date}, con el commit <link>{sha}</link>. {questions, plural, one {# pregunta} other {# preguntas}} y {explanations, plural, one {# explicación} other {# explicaciones}}, con {limit, select, upTo {hasta } other {}}{runs, plural, one {un intento} other {# intentos}} cada una. Costó {cost} en total.",
     "parse": {
       "title": "Entender preguntas",
       "body": "La IA convierte una pregunta en filtros y una vista. Su respuesta es correcta cuando da el mismo resultado que la esperada. Si una pregunta puede significar dos cosas, la IA tiene que preguntar cuál. Si los datos no pueden responderla, la IA tiene que decirlo.",
       "compare": "Comparación de modelos en las preguntas",
-      "rule": "El modelo recomendado es el más barato que queda a {points} puntos o menos del mejor en las preguntas reservadas y responde el 95% de ellas en {seconds} o menos.",
-      "bars": "Preguntas acertadas siempre",
-      "failures": "Respuestas incorrectas"
+      "rule": "El modelo recomendado es el más barato que queda a {points} puntos o menos del mejor en acertar siempre y da el 95% de sus respuestas en {seconds} o menos.",
+      "bars": "Todas las preguntas, acertadas siempre",
+      "failures": "Respuestas incorrectas",
+      "held": "En las {count} preguntas reservadas, que no se usaron para mejorar las instrucciones de la IA y por eso muestran cómo le va con preguntas nuevas:"
     },
     "explain": {
       "title": "Explicar resultados",
@@ -340,12 +341,11 @@
       "failures": "Explicaciones incorrectas"
     },
     "every": "“Acierta siempre” cuenta lo que fue correcto en {runs, plural, one {su único intento} other {los # intentos}}, lo que también se llama pass^{runs}.",
-    "held": "Las preguntas reservadas no se usaron para mejorar las instrucciones de la IA, así que muestran cómo le va con preguntas nuevas.",
+    "everyIncomplete": "“Acierta siempre” cuenta lo que fue correcto cada vez que se intentó.",
     "columns": {
       "model": "Modelo",
       "rate": "Aciertos",
       "every": "Acierta siempre",
-      "held": "Reservadas, acierta siempre",
       "p50": "La mitad tarda hasta",
       "p95": "El 95% tarda hasta",
       "cost": "Costo de cada una",
@@ -367,7 +367,7 @@
       "tie": "{models} son los mejores, cada uno con {value} de aciertos en todos los intentos."
     },
     "byKind": "Por tipo de pregunta",
-    "byKindNote": "La proporción que se acertó en todos los intentos. Una pregunta puede ser de más de un tipo.",
+    "byKindNote": "La proporción de todas las preguntas que se acertó en todos los intentos. Una pregunta puede ser de más de un tipo.",
     "byGroup": "Por idioma y datos",
     "tags": {
       "filter-basic": "Categorías, comercios, cuentas y fechas",

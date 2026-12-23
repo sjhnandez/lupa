@@ -59,16 +59,13 @@ export function EvalsContent({ report }: { report: EvalReport }) {
           questions: parse[0]?.all.score.cases ?? 0,
           explanations: explain[0]?.all.score.cases ?? 0,
           runs,
+          limit: report.complete ? 'none' : 'upTo',
           cost: usd(report.totalUsd, 2),
           link: (text) => <a href={`${REPOSITORY_URL}/commit/${sha}`}>{text}</a>,
         })}
       </p>
-      {parse.length > 0 && (
-        <ParseSection models={parse} runs={runs} pick={report.recommended.parse} />
-      )}
-      {explain.length > 0 && (
-        <ExplainSection models={explain} runs={runs} pick={report.recommended.explain} />
-      )}
+      {parse.length > 0 && <ParseSection report={report} />}
+      {explain.length > 0 && <ExplainSection report={report} />}
       <p className="mt-10">
         <a href={`${REPOSITORY_URL}/blob/main/evals/reports/latest.json`}>{t('whole')}</a>
       </p>
@@ -76,42 +73,53 @@ export function EvalsContent({ report }: { report: EvalReport }) {
   );
 }
 
-type SuiteProps<Model> = { models: Model[]; runs: number; pick: Recommendation | null };
-
 const proseClass = 'max-w-prose text-sm text-ink-secondary';
 
-function ParseSection({ models, runs, pick }: SuiteProps<ParseModel>) {
+/** What "right every time" counts. A run that stopped early didn't try everything as often as it meant to. */
+function EveryNote({ report: { complete, runs } }: { report: EvalReport }) {
+  const t = useTranslations('Evals');
+  return complete ? t('every', { runs }) : t('everyIncomplete');
+}
+
+function ParseSection({ report }: { report: EvalReport }) {
   const t = useTranslations('Evals');
   const { percent, every, seconds, usd } = useFigures();
+  const { parse: models, recommended } = report;
+  // The rule goes by the test split alone (plan 9.6), so the table has to as well, or it could contradict the
+  // badge. Without it, as in a run on the dev split, every model's row is about all it was asked.
+  const hasTest = models.every(({ test }) => test !== null);
+  const held = hasTest ? models[0]?.test?.score.cases : undefined;
   return (
     <Section title={t('parse.title')} wide>
       <p className="max-w-prose">{t('parse.body')}</p>
+      {held !== undefined && <p className="max-w-prose">{t('parse.held', { count: held })}</p>}
       <DataTable
         caption={t('parse.compare')}
         columns={[
           t('columns.model'),
           t('columns.rate'),
           t('columns.every'),
-          t('columns.held'),
           t('columns.p50'),
           t('columns.p95'),
           t('columns.cost'),
         ]}
-        rows={models.map(({ model, all, test }) => ({
-          key: model,
-          cells: [
-            <ModelName key={model} model={model} pick={pick} />,
-            percent(passRate(all.score)),
-            every(all.score),
-            every(test?.score),
-            seconds(all.latencyMs.p50),
-            seconds(all.latencyMs.p95),
-            usd(all.meanUsd),
-          ],
-        }))}
+        rows={models.map(({ model, all, test }) => {
+          const { score, latencyMs, meanUsd } = (hasTest && test) || all;
+          return {
+            key: model,
+            cells: [
+              <ModelName key={model} model={model} pick={recommended.parse} />,
+              percent(passRate(score)),
+              every(score),
+              seconds(latencyMs.p50),
+              seconds(latencyMs.p95),
+              usd(meanUsd),
+            ],
+          };
+        })}
       />
       <p className={proseClass}>
-        {t('every', { runs })} {t('held')}{' '}
+        <EveryNote report={report} />{' '}
         {t('parse.rule', {
           points: PARSE_RULE.pointsFromBest,
           seconds: seconds(PARSE_RULE.p95Ms),
@@ -131,9 +139,10 @@ function ParseSection({ models, runs, pick }: SuiteProps<ParseModel>) {
   );
 }
 
-function ExplainSection({ models, runs, pick }: SuiteProps<ExplainModel>) {
+function ExplainSection({ report }: { report: EvalReport }) {
   const t = useTranslations('Evals');
   const { percent, every, seconds, usd } = useFigures();
+  const { explain: models, recommended } = report;
   return (
     <Section title={t('explain.title')} wide>
       <p className="max-w-prose">{t('explain.body')}</p>
@@ -151,7 +160,7 @@ function ExplainSection({ models, runs, pick }: SuiteProps<ExplainModel>) {
         rows={models.map(({ model, all }) => ({
           key: model,
           cells: [
-            <ModelName key={model} model={model} pick={pick} />,
+            <ModelName key={model} model={model} pick={recommended.explain} />,
             percent(passRate(all.score)),
             every(all.score),
             percent(all.verifiedRate),
@@ -162,7 +171,7 @@ function ExplainSection({ models, runs, pick }: SuiteProps<ExplainModel>) {
         }))}
       />
       <p className={proseClass}>
-        {t('every', { runs })}{' '}
+        <EveryNote report={report} />{' '}
         {t('explain.rule', {
           percent: percent(EXPLAIN_RULE.verifiedRate),
           seconds: seconds(EXPLAIN_RULE.firstTextMs),

@@ -69,7 +69,8 @@ function parseMetrics(
 function parseModel(
   model: string,
   [devPassed, testPassed]: [number, number],
-  speed: Speed,
+  /** Of all the cases, and of the test split, which the rule goes by. */
+  [speed, testSpeed]: [Speed, Speed],
   missed: Partial<Record<ParseTag, number>>,
   failures: ParseFailure[],
 ): ParseModel {
@@ -77,7 +78,7 @@ function parseModel(
     model,
     all: parseMetrics(score(120, devPassed + testPassed), speed, missed),
     dev: parseMetrics(score(80, devPassed), speed, {}),
-    test: parseMetrics(score(40, testPassed), speed, {}),
+    test: parseMetrics(score(40, testPassed), testSpeed, {}),
     failures,
   };
 }
@@ -248,18 +249,34 @@ export const comparison: EvalReport = {
     parseModel(
       'claude-haiku-5-5',
       [67, 33],
-      { p50: 980, p95: 2140, usd: 0.0006 },
+      [
+        { p50: 1010, p95: 2380, usd: 0.0007 },
+        { p50: 980, p95: 2140, usd: 0.0006 },
+      ],
       { 'filter-basic': 3, amount: 4, period: 14, clarify: 4, compare: 2, unsupported: 1 },
       [wrongMonth, guessed, answered, timedOut],
     ),
     parseModel(
       'claude-sonnet-5-5',
       [77, 39],
-      { p50: 1620, p95: 3310, usd: 0.0082 },
+      // Over 4 s on all of them, and yet recommended.
+      [
+        { p50: 1740, p95: 4260, usd: 0.0085 },
+        { p50: 1620, p95: 3310, usd: 0.0082 },
+      ],
       { amount: 1, period: 2, clarify: 2 },
       [guessed],
     ),
-    parseModel('claude-opus-5-5', [80, 40], { p50: 2470, p95: 4620, usd: 0.0171 }, {}, []),
+    parseModel(
+      'claude-opus-5-5',
+      [80, 40],
+      [
+        { p50: 2510, p95: 4870, usd: 0.0174 },
+        { p50: 2470, p95: 4620, usd: 0.0171 },
+      ],
+      {},
+      [],
+    ),
   ],
   explain: [
     explainModel(

@@ -59,7 +59,9 @@ export const AsTables: Story = {
     for (const toggle of canvas.getAllByRole('button', { name: 'Show as table' })) {
       await userEvent.click(toggle);
     }
-    await expect(canvas.getByRole('region', { name: 'Questions right every time' })).toBeVisible();
+    await expect(
+      canvas.getByRole('region', { name: 'All questions, right every time' }),
+    ).toBeVisible();
   },
 };
 

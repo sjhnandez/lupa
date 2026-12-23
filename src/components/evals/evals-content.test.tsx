@@ -32,14 +32,16 @@ function part(caseId: string, name: string) {
 }
 
 describe('the comparison', () => {
+  // The questions' table is about the test split only, as the rule behind its badge is.
   it('has every model with its numbers, and a badge on the recommended one', () => {
     show(comparison);
     expect(rows('Models compared on questions')).toEqual([
-      'Model | Right | Right every time | Held back, right every time | Half take up to | 95% take up to | Cost of each',
-      'claude-haiku-5-5 | 94.4% | 83.3% | 82.5% | 1 s | 2.1 s | $0.0006',
-      'claude-sonnet-5-5Recommended | 98.9% | 96.7% | 97.5% | 1.6 s | 3.3 s | $0.0082',
-      'claude-opus-5-5 | 100% | 100% | 100% | 2.5 s | 4.6 s | $0.0171',
+      'Model | Right | Right every time | Half take up to | 95% take up to | Cost of each',
+      'claude-haiku-5-5 | 94.2% | 82.5% | 1 s | 2.1 s | $0.0006',
+      'claude-sonnet-5-5Recommended | 99.2% | 97.5% | 1.6 s | 3.3 s | $0.0082',
+      'claude-opus-5-5 | 100% | 100% | 2.5 s | 4.6 s | $0.0171',
     ]);
+    expect(screen.getByText(/^On the 40 held-back questions/)).toBeInTheDocument();
     expect(rows('Models compared on explanations')).toEqual([
       'Model | Right | Right every time | Numbers verified | Half start within | 95% take up to | Cost of each',
       'claude-haiku-5-5 | 93.1% | 79.2% | 94.4% | 0.4 s | 1.3 s | $0.0002',
@@ -60,7 +62,7 @@ describe('the comparison', () => {
   it('writes numbers the way Spanish does', () => {
     show(comparison, 'es');
     expect(rows('Comparación de modelos en las preguntas')[2]).toBe(
-      'claude-sonnet-5-5Recomendado | 98,9% | 96,7% | 97,5% | 1,6 s | 3,3 s | US$ 0,0082',
+      'claude-sonnet-5-5Recomendado | 99,2% | 97,5% | 1,6 s | 3,3 s | US$ 0,0082',
     );
   });
 });
@@ -68,7 +70,7 @@ describe('the comparison', () => {
 describe('the bars', () => {
   it('give each model its share, and the same in a table', async () => {
     show(comparison);
-    const figure = screen.getByRole('figure', { name: 'Questions right every time' });
+    const figure = screen.getByRole('figure', { name: 'All questions, right every time' });
     expect(
       within(figure)
         .getAllByRole('img')
@@ -88,7 +90,7 @@ describe('the bars', () => {
     ]);
 
     await userEvent.click(within(figure).getByRole('button', { name: 'Show as table' }));
-    expect(rows('Questions right every time')).toEqual([
+    expect(rows('All questions, right every time')).toEqual([
       'Model | Right every time | How many',
       'claude-haiku-5-5 | 83.3% | 100 of 120',
       'claude-sonnet-5-5 | 96.7% | 116 of 120',
@@ -210,9 +212,9 @@ describe('what the run was', () => {
     expect(screen.getByText(FAKE)).toBeInTheDocument();
     expect(screen.queryByText(/claude-/)).toBeNull();
     expect(screen.getAllByText('There are none.')).toHaveLength(2);
-    expect(screen.getByRole('figure', { name: 'Questions right every time' })).toHaveTextContent(
-      'Scripted stand-in: 83.3% right every time.',
-    );
+    expect(
+      screen.getByRole('figure', { name: 'All questions, right every time' }),
+    ).toHaveTextContent('Scripted stand-in: 83.3% right every time.');
   });
 
   it('says what is missing from a run that is no full comparison', () => {
@@ -220,6 +222,10 @@ describe('what the run was', () => {
     for (const note of [/stopped early/, /Only some of the questions/, /weren't committed/]) {
       expect(screen.getByText(note)).toBeInTheDocument();
     }
+    // It meant to try each 3 times, which is no longer what the numbers stand for.
+    expect(screen.getByText(/^Run on/)).toHaveTextContent('each tried up to 3 times');
+    expect(screen.getByText(/^“Right every time”/)).toHaveTextContent('each time it was tried.');
+    expect(screen.queryByText(/all 3 tries/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Explaining results' })).toBeNull();
   });
 
@@ -230,7 +236,10 @@ describe('what the run was', () => {
       parse: comparison.parse.map((m) => ({ ...m, test: null })),
     });
     expect(screen.getByText(/Only some of the questions/)).toBeInTheDocument();
-    expect(rows('Models compared on questions')[1]).toContain(' | 83.3% | – | ');
+    expect(rows('Models compared on questions')[1]).toBe(
+      'claude-haiku-5-5 | 94.4% | 83.3% | 1 s | 2.4 s | $0.0007',
+    );
+    expect(screen.queryByText(/held-back questions/)).toBeNull();
   });
 
   it('shows the committed report in both languages', () => {
