@@ -33,7 +33,7 @@
     "build-storybook": "storybook build",
     "bundle:check": "node scripts/bundle-budget.ts",
     "lighthouse": "lhci autorun --config=lighthouserc.cjs",
-    "mutation": "stryker run",
+    "mutation": "next typegen && stryker run",
     "security": "gitleaks git --no-banner --redact . && pnpm audit --prod --audit-level high",
     "authorship": "node scripts/authorship.ts",
     "db:up": "docker compose up --detach --wait",

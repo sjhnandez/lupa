@@ -8,6 +8,7 @@ describe('cleanQuestion', () => {
     ['  ¿Cuánto gasté?\n', '¿Cuánto gasté?'],
     ['café', 'café'],
     ['one\u0000two\tthree', 'one two three'],
+    ['two\r\nlines', 'two lines'],
     ['x'.repeat(MAX_QUESTION), 'x'.repeat(MAX_QUESTION)],
     [` ${'x'.repeat(MAX_QUESTION)} `, 'x'.repeat(MAX_QUESTION)],
   ])('reads %j', (text, clean) => {

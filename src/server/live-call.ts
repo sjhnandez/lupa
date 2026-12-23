@@ -96,7 +96,7 @@ export function patience(signal: AbortSignal, graceMs: number = ABORT_MS) {
       }, graceMs);
     };
     if (signal.aborted) stop();
-    else signal.addEventListener('abort', stop, { once: true });
+    else signal.addEventListener('abort', stop);
   });
   // It may run out while nobody waits.
   gaveUp.catch(() => undefined);

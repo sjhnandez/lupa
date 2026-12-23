@@ -99,8 +99,8 @@ const WORDS: Record<
     multiply: Record<string, number>;
     /** Numbers only inside or before another one: alone, they are usually articles. */
     one: string[];
-    /** The word that joins a number, and whether it can, between these two values. */
-    join: [string, (before: number, after: number) => boolean];
+    /** The word that joins a number, and whether it can, after this value. */
+    join: [string, (before: number) => boolean];
     /** Fractions and multiples, which the facts never state, and vague amounts. */
     never: RegExp;
   }
@@ -146,8 +146,8 @@ const WORDS: Record<
     },
     multiply: { mil: 1e3, millón: 1e6, millones: 1e6 },
     one: ['un', 'uno', 'una'],
-    // "treinta y cinco", but "diez y quince" are two numbers.
-    join: ['y', (before, after) => before % 100 >= 30 && after < 10],
+    // "treinta y cinco", but "diez y quince" are two numbers. So are "treinta y quince", which don't fit.
+    join: ['y', (before) => before % 100 >= 30],
     never:
       /(?<!\p{L})(?:mitad(?:es)?|dobles?|triples?|cuádruples?|quíntuples?|(?:duplic|triplic|cuadruplic|quintuplic)\p{L}+|(?:tercera|cuarta|quinta|sexta|séptima|octava|novena|décima)s?\s+partes?|(?:un|dos|tres|cuatro)\s+(?:cuarto|quinto|sexto|séptimo|octavo|noveno|décimo)s?|tercios?|medi[oa]\s+(?:millón|mil|docena|centenar)|y\s+medi[oa]|un\s+par|docenas?|decenas?|centenar(?:es)?|cientos|millar(?:es)?|miles)(?!\p{L})/giu,
   },
@@ -184,7 +184,7 @@ function wordNumbers(text: string, locale: Locale): [number, number, number][] {
     let total = 0;
     let part = 0;
     let last = -1;
-    let whole = { total: 0, last: -1 };
+    let whole = { total, last };
     /** "and" came right after a thousand or million, so a new number may have started. */
     let loose = false;
     for (let j = i; j < words.length; j += 1) {
@@ -201,7 +201,7 @@ function wordNumbers(text: string, locale: Locale): [number, number, number][] {
       } else if (factor === 100) {
         part = (part || 1) * 100;
       } else if (factor !== undefined) {
-        if (total < factor && !(loose && total > 0)) {
+        if (total < factor && !loose) {
           total = (total + part || 1) * factor; // "dos mil millones"
         } else if (total % (factor * 1000) === 0) {
           total += (part || 1) * factor; // "a million two hundred thousand"
@@ -217,7 +217,7 @@ function wordNumbers(text: string, locale: Locale): [number, number, number][] {
       } else {
         const after = add.get(next);
         const before = part || total;
-        if (j === i || word !== join[0] || after === undefined || !join[1](before, after)) break;
+        if (word !== join[0] || after === undefined || !join[1](before)) break;
         loose = part === 0;
         continue;
       }
@@ -263,7 +263,7 @@ function datePatterns(tags: string[], dayFirstNeeds = '') {
   );
   // CLDR has one of these per language, but both are written.
   months.set('sep', 9).set('sept', 9);
-  const month = `(?:${[...months.keys()].sort((a, b) => b.length - a.length).join('|')})`;
+  const month = `(?:${[...months.keys()].join('|')})`;
   const days = String.raw`\d{1,2}(?:${TO}\d{1,2})?`;
   return {
     months,

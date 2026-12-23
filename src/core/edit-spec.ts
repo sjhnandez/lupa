@@ -53,7 +53,8 @@ export type ComparisonKind = 'before' | 'yearBefore';
 
 function aYearBefore(date: string): string {
   const { year, month, day } = parseDate(date);
-  return formatDate({ year: year - 1, month, day: Math.min(day, daysInMonth(year - 1, month)) });
+  const before = year - 1;
+  return formatDate({ year: before, month, day: Math.min(day, daysInMonth(before, month)) });
 }
 
 /** How many whole calendar months a range covers, or 0 when it isn't made of whole ones. */

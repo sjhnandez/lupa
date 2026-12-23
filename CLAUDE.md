@@ -82,7 +82,7 @@ ADR 0001.
 | `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build             |
 | `pnpm test:visual`, `pnpm test:visual:update`                   | Screenshots inside the Playwright Docker image                                                 |
 | `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                 |
-| `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%)                                               |
+| `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%); `MUTATION_PART=words` runs one of six parts  |
 | `pnpm security`                                                 | gitleaks over the history and `pnpm audit --prod`                                              |
 | `pnpm retro`                                                    | At a milestone's end: churn, quick fixes and reverts, as AI-log clues (`--since`)              |
 | `pnpm storybook`                                                | Storybook on port 6006                                                                         |
@@ -137,7 +137,7 @@ test/                  shared test helpers, setup files and repository-level tes
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
 lint/                  our own ESLint rules (log-reasons), each with a test in test/
 docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, runbook, threat-model,
-                       qa/ (the screen-reader script and its log), ADRs, AI log;
+                       mutation-testing, qa/ (the screen-reader script and its log), ADRs, AI log;
                        test/docs.test.ts checks their examples and links against the code
 .claude/               settings (permissions, hooks), agents, commands
 ```

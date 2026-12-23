@@ -186,10 +186,13 @@ const coffeeSpec: QuerySpec = {
 
 describe('POST /api/ask', () => {
   it('answers a new question live, and the same one from the cache, without a bot check', async () => {
+    const start = performance.now();
     const response = await askFor(COFFEE);
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     const first = (await response.json()) as AskAnswer;
+    expect(first.meta.latencyMs).toBeGreaterThan(0);
+    expect(first.meta.latencyMs).toBeLessThanOrEqual(Math.ceil(performance.now() - start));
     expect(first.outcome).toMatchObject({ kind: 'query', spec: { v: 1 } });
     expect(first.meta).toMatchObject({
       source: 'live',
@@ -261,6 +264,7 @@ describe('POST /api/ask', () => {
       source: 'recorded',
       model: 'claude-sonnet-5-5',
       aiVersion: '7',
+      recordedOn: TODAY,
       tokens: { input: 1000 },
       costUsd: COST,
     });
@@ -586,10 +590,13 @@ describe('POST /api/ask', () => {
       expect(response.status).toBe(400);
       const { error, details } = (await response.json()) as {
         error: string;
-        details: { path: string }[];
+        details: { path: string; message: string }[];
       };
       expect(error).toBe('invalid_request');
       expect(details.map(({ path }) => path)).toEqual(paths);
+      if (paths.join() === 'question') {
+        expect(details[0]?.message).toBe('A question has 1 to 300 characters.');
+      }
       expect(siteverify).not.toHaveBeenCalled();
     });
   });
@@ -753,6 +760,7 @@ describe('POST /api/explain', () => {
   });
 
   it('streams the text, then the same text from the cache', async () => {
+    const start = performance.now();
     const response = await explainRoute(post(query()));
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('text/event-stream; charset=utf-8');
@@ -770,6 +778,9 @@ describe('POST /api/explain', () => {
       event: 'done',
       data: { text, verified: true, meta: { source: 'live', costUsd: 0 } },
     });
+    const { latencyMs } = events.at(-1)?.data.meta as { latencyMs: number };
+    expect(latencyMs).toBeGreaterThan(0);
+    expect(latencyMs).toBeLessThanOrEqual(Math.ceil(performance.now() - start));
     await finished();
 
     const again = await explainRoute(post(query({ token: undefined })));
@@ -788,6 +799,42 @@ describe('POST /api/explain', () => {
     ]);
     expect(rows[0]?.specHash).toMatch(/^[0-9a-f]{64}$/);
     expect(await ledger()).toEqual([0, 0]);
+  });
+
+  it('leaves the row of a stored answer to `after`, as it does a live one', async () => {
+    const work: Promise<unknown>[] = [];
+    const deps = depsWith({}, { keepAlive: (each) => void work.push(each) });
+    await (await explain(post(query()), deps)).text();
+    await Promise.all(work.splice(0));
+    await (await explain(post(query()), deps)).text();
+    expect(work).toHaveLength(1);
+    await Promise.all(work);
+    expect(await stored()).toMatchObject([{ source: 'live' }, { source: 'cache' }]);
+  });
+
+  it('lets the module clean up once it has its last event', async () => {
+    let cleaned = false;
+    const events = await explainWith({
+      explain: async function* () {
+        try {
+          yield* says(done('You spent.'))({} as ExplainInput, {} as CallOptions);
+        } finally {
+          cleaned = true;
+        }
+      },
+    });
+    expect(events.at(-1)?.event).toBe('done');
+    expect(cleaned).toBe(true);
+  });
+
+  it('takes no last event that is returned and not yielded', async () => {
+    const events = await explainWith({
+      explain: async function* () {
+        yield { type: 'delta', text: 'You spent.' };
+        return await Promise.resolve(done('You spent.'));
+      },
+    });
+    expect(events.at(-1)).toEqual({ event: 'error', data: { error: 'invalid_output' } });
   });
 
   it('builds the facts from its own query, whatever else the body says', async () => {
@@ -1024,7 +1071,6 @@ describe('POST /api/explain', () => {
 
     it.each<[string, object, string]>([
       ['no query', { s: undefined }, 'invalid_request'],
-      ['a query it can not read', { s: 'a+b' }, 'invalid_spec'],
       [
         "another dataset's merchant",
         {
@@ -1041,6 +1087,18 @@ describe('POST /api/explain', () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ error });
       expect(siteverify).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a+b', 'invalid_spec', 'The spec is not base64url-encoded JSON.'],
+      ['a'.repeat(6000), 'too_large', 'The spec is over the size limit.'],
+    ])('a query it can not read (%#)', async (s, code, message) => {
+      const response = await explainRoute(post(query({ s })));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: 'invalid_spec',
+        details: [{ code, path: '', message }],
+      });
     });
   });
 });

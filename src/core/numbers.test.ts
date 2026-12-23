@@ -147,6 +147,14 @@ describe('checkNumbers: numbers in words', () => {
     ['en', 'twenty. Five purchases', [20, 5]],
     ['en', 'two thousand and three million dollars', [2000, 3_000_000]],
     ['en', 'five and', [5]],
+    ['en', 'and five purchases', [5]],
+    ['en', 'one hundred or five purchases', [100, 5]],
+    ['en', 'twenty ten purchases', [20, 10]],
+    ['en', 'twenty  five purchases', [25]],
+    ['en', 'a hundred and thousand dollars', [100, 1000]],
+    ['en', 'a thousand thousand dollars', [1000, 1000]],
+    ['en', 'two thousand one hundred and five million dollars', [2_105_000_000]],
+    ['es', 'doscientos cien compras', [200, 100]],
     ['es', 'treinta y una compras', [31]],
     ['es', 'treinta y cinco compras', [35]],
     ['es', 'ciento una compras', [101]],
@@ -182,6 +190,21 @@ describe('checkNumbers: fractions, multiples and vague amounts', () => {
     expect(checkNumbers(`Mercado: ${words}.`, CO).ok).toBe(false);
   });
 
+  it('refuses them with two spaces, in the plural, and beside a number that is right', () => {
+    for (const words of ['a  quarter', 'quarters of it', 'quarters  of it', 'a  couple', '25 fold'])
+      expect(checkNumbers(`Groceries: ${words}.`, EN).ok, words).toBe(false);
+    const numbers = [fact('count', 1000, '1.000'), fact('count', 1e6, '1.000.000')];
+    for (const words of [
+      'se duplicaron',
+      'la tercera  parte',
+      'un  sexto',
+      'medio  mil',
+      'un millón y  medio',
+      'un  par',
+    ])
+      expect(checkNumbers(`Mercado: ${words}.`, { ...CO, numbers }).ok, words).toBe(false);
+  });
+
   it('does not see them inside other words', () => {
     expect(checkNumbers('Thirdly, behalf and pairing.', EN).ok).toBe(true);
     expect(checkNumbers('Milestone, familes y parte.', CO).ok).toBe(true);
@@ -209,6 +232,24 @@ describe('checkNumbers: lengths', () => {
 });
 
 describe('checkNumbers: reading around a number', () => {
+  it('reads units and currencies in capitals too', () => {
+    expect(checkNumbers('Over those 90 DAYS.', EN).ok).toBe(true);
+    expect(checkNumbers('It was five DOLLARS.', EN).ok).toBe(true);
+  });
+
+  it('takes the label of a period out whole', () => {
+    expect(checkNumbers('Del 1/12/2026 a 15/12/2026 gastaste $ 20.000.', CO).ok).toBe(true);
+    expect(checkNumbers('Del 1/12/2026 a 14/12/2026 gastaste $ 20.000.', CO).ok).toBe(false);
+  });
+
+  it('takes no sign out with a searched text that is only a sign', () => {
+    expect(checkNumbers('It was -$5.', { ...EN, phrases: ['-'] }).ok).toBe(false);
+  });
+
+  it('refuses an amount in two currencies', () => {
+    expect(checkNumbers('It was $5 pesos.', EN).ok).toBe(false);
+  });
+
   it('takes names out whole, longest first, whatever they hold', () => {
     const facts: Facts = {
       ...EN,
@@ -240,6 +281,16 @@ describe('checkNumbers: reading around a number', () => {
       expect(checkNumbers(text.replace('80', '5'), EN).ok, `${text} as 5`).toBe(false);
     }
     expect(checkNumbers('Groceries - 25 purchases', EN).ok).toBe(true);
+    expect(checkNumbers('+$5', EN).ok).toBe(true);
+    // The sign of one number isn't the sign of the next.
+    expect(checkNumbers('Change: - $80, then $5', EN).ok).toBe(true);
+    expect(checkNumbers('- 25 purchases', EN).ok).toBe(false);
+    const nothing: Facts = { ...EN, numbers: [fact('money', 0, '$0.00', '$0')] };
+    expect(['$0', '-$0', '+$0'].map((text) => checkNumbers(text, nothing).ok)).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('accepts any year a period touches, and short months', () => {
@@ -251,6 +302,11 @@ describe('checkNumbers: reading around a number', () => {
       expect(checkNumbers(`${text} gastaste $ 20.000.`, facts).ok, text).toBe(true);
     }
     expect(checkNumbers('En 2024 gastaste $ 20.000.', facts).ok).toBe(false);
+  });
+
+  it('takes a number in words for a fact below zero, since words have no sign', () => {
+    expect(checkNumbers('It fell forty percent.', EN).ok).toBe(true);
+    expect(checkNumbers('It fell thirty percent.', EN).ok).toBe(false);
   });
 
   it('reports a number in words exactly as written', () => {

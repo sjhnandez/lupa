@@ -14,15 +14,14 @@ function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys);
   if (value !== null && typeof value === 'object') {
     const fields: [string, unknown][] = Object.entries(value);
-    const entries = fields
-      .filter(([, v]) => v !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return Object.fromEntries(entries.map(([k, v]) => [k, sortKeys(v)]));
+    // No two keys are equal, so there are no ties.
+    fields.sort(([a], [b]) => (a < b ? -1 : 1));
+    return Object.fromEntries(fields.map(([k, v]) => [k, sortKeys(v)]));
   }
   return value;
 }
 
-/** JSON with keys sorted at every level and undefined values dropped. */
+/** JSON with keys sorted at every level. Undefined values are dropped, as JSON.stringify does. */
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(sortKeys(value));
 }
@@ -30,13 +29,13 @@ export function canonicalJson(value: unknown): string {
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
 function fromBase64Url(text: string): Uint8Array | null {
   if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) return null;
-  const base64 =
-    text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
+  // atob doesn't need the padding.
+  const base64 = text.replace(/-/g, '+').replace(/_/g, '/');
   return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 }
 
