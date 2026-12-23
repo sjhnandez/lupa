@@ -217,6 +217,7 @@
     },
     "failure": {
       "ai_disabled": "The AI is switched off right now.",
+      "no_data": "No transactions match this view any more. Reload the page to bring it up to date.",
       "bot_check_failed": "The check that you're not a bot didn't pass. Try again.",
       "ai_busy": "The AI is busy right now. Try again in a moment.",
       "ai_refused": "The AI declined this question. Try rephrasing it.",

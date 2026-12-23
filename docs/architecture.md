@@ -72,12 +72,12 @@ sequenceDiagram
 When something goes wrong, the route answers with JSON and a code
 ([ADR 0007](adr/0007-url-state-and-i18n.md)):
 
-| Status | Code              | Meaning                                                                                      |
-| ------ | ----------------- | -------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request` | A parameter is missing or wrong; `details` says which                                        |
-| 400    | `invalid_spec`    | The query isn't valid for this dataset, or there is nothing to explain; `details` says where |
-| 504    | `query_timeout`   | Postgres stopped the query after 2 seconds                                                   |
-| 500    | `internal`        | Anything else; the reason is in the log and not in the answer                                |
+| Status | Code              | Meaning                                                       |
+| ------ | ----------------- | ------------------------------------------------------------- |
+| 400    | `invalid_request` | A parameter is missing or wrong; `details` says which         |
+| 400    | `invalid_spec`    | The query isn't valid for this dataset; `details` says where  |
+| 504    | `query_timeout`   | Postgres stopped the query after 2 seconds                    |
+| 500    | `internal`        | Anything else; the reason is in the log and not in the answer |
 
 If the missing days can't be added within 4 seconds, the answer comes from the days already there, says
 `upToDate: false`, and isn't cached.
@@ -179,7 +179,8 @@ takes longer is given up and not kept, so the next visitor starts a new one.
 
 `POST /api/explain` takes the query, `s`, encoded as in the URL, with `ds`, `locale` and `token`. The server runs
 that query itself and writes the facts from the result, so a visitor can't slip in numbers. When nothing
-matches it answers 400, so they can't slip in words either ([threat model](threat-model.md)). Then come the
+matches it answers 404 `no_data`, and the model reads the text filter as it was looked for, not as it was typed,
+so they can't slip in words either ([threat model](threat-model.md)). Then come the
 same guards, except that there are no recorded examples, and the limits are 20 an hour and 60 a day.
 
 The answer is a stream of server-sent events. A refusal by a guard comes before it, as JSON with a status.

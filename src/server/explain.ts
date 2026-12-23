@@ -9,6 +9,8 @@ import { hashSpec } from '@/core/encode';
 import { buildFacts } from '@/core/facts';
 import { checkNumbers } from '@/core/numbers';
 import { isEmpty } from '@/core/result';
+import { foldCase } from '@/core/search-text';
+import type { QuerySpec } from '@/core/spec';
 import { describeDataset } from '@/data/catalog';
 import { routing } from '@/i18n/routing';
 
@@ -56,11 +58,15 @@ export type ExplainEvents = {
 
 type Done = Extract<ExplainEvent, { type: 'done' }>;
 
-const NOTHING_TO_EXPLAIN = {
-  code: 'no_data',
-  path: 'filters',
-  message: 'No transactions match, so there is nothing to explain.',
-};
+/**
+ * The query as the model reads it: its text filter is what was looked for, folded, and not what was typed.
+ * Folding drops marks, which could spell something that no description has and still match.
+ */
+function asMatched(spec: QuerySpec): QuerySpec {
+  const { text } = spec.filters;
+  if (text === undefined) return spec;
+  return { ...spec, filters: { ...spec.filters, text: foldCase(text) } };
+}
 
 /**
  * Passes the text on as it comes, until the last event. `done` is null when the module breaks its contract,
@@ -111,9 +117,10 @@ export async function explain(request: Request, deps: AiDeps): Promise<Response>
   const { result } = await answerQuery(db, { datasetId, spec, locale }, deps.clock);
   // The page doesn't offer it either. It also keeps a visitor's own words from the model: the text filter is
   // the only place in a query for them, and one that matches is part of a description of ours.
-  if (isEmpty(result)) return badRequest('invalid_spec', [NOTHING_TO_EXPLAIN]);
-  const facts = buildFacts(spec, result, locale, describeDataset(datasetId));
-  const input: ExplainInput = { locale, spec, facts };
+  if (isEmpty(result)) return failed({ error: 'no_data' });
+  const matched = asMatched(spec);
+  const facts = buildFacts(matched, result, locale, describeDataset(datasetId));
+  const input: ExplainInput = { locale, spec: matched, facts };
 
   const requestId = randomUUID();
   const specHash = await hashSpec(spec);

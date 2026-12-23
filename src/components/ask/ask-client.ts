@@ -23,6 +23,7 @@ const OFFLINE: Failure = { error: 'offline' };
 /** Every failure the interface has a text for (plan 4.6). A record, so that a new one can't be left out. */
 const FAILURES: Record<AiFailure['error'], true> = {
   ai_disabled: true,
+  no_data: true,
   bot_check_failed: true,
   rate_limited: true,
   budget_exhausted: true,

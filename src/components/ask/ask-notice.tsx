@@ -58,7 +58,7 @@ export function Failed({
 }) {
   // i18n-keys: Ask.failure.ai_disabled, Ask.failure.bot_check_failed, Ask.failure.ai_busy
   // i18n-keys: Ask.failure.ai_refused, Ask.failure.invalid_output, Ask.failure.ai_failed
-  // i18n-keys: Ask.failure.offline
+  // i18n-keys: Ask.failure.offline, Ask.failure.no_data
   const t = useTranslations('Ask');
   const locale = useLocale();
   if (failure.error === 'stale') return <PanelStatus failed />;
@@ -85,6 +85,7 @@ export function Failed({
       case 'aborted':
         return t('failure.ai_failed');
       case 'ai_disabled':
+      case 'no_data':
       case 'bot_check_failed':
       case 'ai_refused':
       case 'invalid_output':

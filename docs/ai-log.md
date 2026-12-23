@@ -16,11 +16,15 @@ reads the log for mistakes that happened twice and turns each into a check.
   put Zod in the browser, 27 KB over the budget.
 - **How it was caught:** `/code-review` on #158, which ran two such texts through the schema. Neither was tried before
   the document said "nothing". The bundle check in CI would have caught Zod.
-- **Fix:** the schema refuses a mark that isn't part of a letter.
+- **Fix:** the model gets the folded text, the one that was compared. The first fix was a rule in the schema that
+  refused such marks. A second review found that it also refused a question with "☕️" in it, as a failed answer that
+  had been paid for, and that a page left open past midnight said "Something went wrong on our side" when its view had
+  become empty.
 - **Lesson:** when a check compares a simplified copy, ask what the simplifying threw away, since that part passes
-  unchecked. And the lesson of M5.2 again, one day later: before writing "nothing", try to get something through.
-- **Enforced by:** "a text that a descriptor can contain" in `src/core/spec.test.ts`, which looks for a way through at
-  random; `pnpm bundle:check` for Zod.
+  unchecked. Better still, pass on the simplified copy. A rule in a shared schema holds for everyone who uses it, so
+  one that a single route needs belongs in that route. And the lesson of M5.2 again, one day later: before writing "nothing", try to get something through.
+- **Enforced by:** "gives the model the text that was looked for" in `src/app/api/ai.int.test.ts`; `pnpm bundle:check` for
+  Zod.
 
 ### 2026-12-23 · Found in M5.5 · Accessible by every check, and still silent or lost in places
 

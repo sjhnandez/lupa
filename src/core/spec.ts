@@ -72,9 +72,6 @@ export const FiltersSchema = z.strictObject({
    * Descriptor contains this, case and accent insensitive. No space at either end, and no control
    * or format characters (Postgres refuses NUL in a parameter). Accents alone are refused:
    * without them nothing is left to look for, and every descriptor contains nothing.
-   *
-   * Nor any other mark that isn't part of a letter. Folding drops marks, so a text could match
-   * with a message in them that no descriptor has, and Explain would show it to the model.
    */
   text: z
     .string()
@@ -83,7 +80,6 @@ export const FiltersSchema = z.strictObject({
     .regex(/^\S(?:[\s\S]*\S)?$/)
     .regex(/^[^\p{Cc}\p{Cf}]*$/u)
     .refine((text) => foldCase(text).trim() !== '', 'Nothing to look for')
-    .refine((text) => !/\p{M}/u.test(text.normalize('NFC')), 'A mark that is not part of a letter')
     .optional(),
   includeTransfers: z.boolean().optional(),
 });

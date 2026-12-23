@@ -29,7 +29,7 @@ export type LoggedResult =
   | ParseResult['kind']
   | 'verified'
   | 'unverified'
-  | Exclude<AiFailure['error'], 'ai_disabled' | 'bot_check_failed' | 'rate_limited'>;
+  | Exclude<AiFailure['error'], 'ai_disabled' | 'no_data' | 'bot_check_failed' | 'rate_limited'>;
 
 /** In the order of the table: answers first, then what went wrong. */
 export const RESULTS: Record<LoggedResult, number> = {
