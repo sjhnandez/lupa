@@ -1,19 +1,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { formatCount, formatMoney, type FormatDataset } from '@/core/format';
-import type { Change, Stats } from '@/core/result';
+import { isEmpty, type Change, type Stats } from '@/core/result';
 import type { QueryAnswer } from '@/server/answer-query';
 
 import { changePercent, type Tone } from '../charts/change';
 
 import { formatMeasure } from './measure';
-
-/** Nothing to show. A comparison can have something on its other side only. */
-export function isEmpty({ result: { stats, view } }: QueryAnswer): boolean {
-  return (
-    stats.count === 0 && !(view.kind === 'compare' && view.current.count + view.previous.count > 0)
-  );
-}
 
 export type Total = {
   label: string;
@@ -74,7 +67,7 @@ export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: Format
   const totals = useTotals(answer, dataset);
   if (!answer) return '';
   const { sentence } = answer.interpretation;
-  if (isEmpty(answer)) return `${sentence} ${t('empty')}`;
+  if (isEmpty(answer.result)) return `${sentence} ${t('empty')}`;
   const { view } = answer.result;
   const parts =
     view.kind === 'compare'

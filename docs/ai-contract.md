@@ -69,6 +69,11 @@ whatever `verified` says, and the interface hides a text that isn't verified. Se
 the contract tests fail a `done` that is verified with an unknown number, and one that isn't verified
 when every number is known.
 
+What `explain` gets is ours, not the visitor's. The one place in a spec for their words is `filters.text`,
+which is also in `facts.question`. The route answers 400 when nothing matches, before it calls the module, so
+a text that gets here is part of a transaction's description, accents and capitals aside. `parse` has no such
+protection: `question` is whatever somebody typed.
+
 **The trace** lists every API call, the failed ones included, with the model that answered. The budget
 is settled from it with [`pricing.ts`](../src/core/pricing.ts): `inputTokens` is the uncached input, as
 the API counts it, apart from cache reads and writes. A call whose `model` isn't in the price table (a

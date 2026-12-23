@@ -106,6 +106,10 @@ export type QueryResult = {
   view: ViewResult;
 };
 
+/** Nothing matches. A comparison can have something on its other side only. */
+export const isEmpty = ({ stats, view }: QueryResult): boolean =>
+  stats.count === 0 && !(view.kind === 'compare' && view.current.count + view.previous.count > 0);
+
 const OTHER: Record<Locale, string> = { en: 'Other', es: 'Otros' };
 
 /** The change between two values, or null when either side has none. */
