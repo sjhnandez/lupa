@@ -75,17 +75,17 @@
   locale: es
   dataset: co
   today: 2026-06-30
-  question: ¿Cuál fue mi compra más grande de este año, sin contar el arriendo?
+  question: ¿Cuál fue mi compra más grande del mes pasado, sin contar el arriendo?
   expect:
     kind: query
     spec:
       v: 1
       filters:
-        period: { type: relative, unit: year, offset: 0, toDate: true }
+        period: { type: relative, unit: month, offset: -1 }
         categories: { exclude: [rent] }
         kinds: [purchase]
       view: { kind: list, sort: { by: amount, dir: desc }, limit: 1 }
-  why: 'One biggest purchase is a list of one, sorted by amount.'
+  why: 'One biggest purchase is a list of one, sorted by amount. That month it would be the rent.'
 
 - id: es-co-cuantas-veces-transmetro
   split: test

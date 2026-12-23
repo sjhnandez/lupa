@@ -7,6 +7,30 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-22 · PR #145 (M4.1), partly found in M4.3 · Eval cases that a wrong answer would pass
+
+- **What was wrong:** four of the 120 parse cases didn't test what their `why` says, because the data gives
+  the wrong query the same answer:
+  - `en-co-lookup-d1-and-ara` and `es-co-bares-fines-de-semana` passed with half of their list missing. Ara
+    had no purchase that month, and both visits to bars were on a Saturday.
+  - `es-co-compra-mas-grande` passed without "sin contar el arriendo" and without its period: the biggest
+    purchase was the same either way, and it wasn't the rent.
+  - `es-us-gastos-entre-200-y-500` wants the newest first, and found one transaction.
+
+  #145 said that a test makes sure every filter matters. For the third case that was false: the test
+  compared the engine's whole result, which counts everything that matched, while a grader sees only the
+  one purchase listed. Nothing looked at sorts at all.
+
+- **How it was caught:** the first two by `/code-review` on #145. The other two by the mutant fakes of M4.3
+  that drop exclusions and flip sorts: they gave those answers and passed.
+- **Fix:** 2071327 and d74a6c0. The four cases ask about other periods or amounts, and the checks on the
+  cases use `sameResult`, the graders' own comparison.
+- **Lesson:** a check that a test case is sharp has to compare what the grader compares, and only a wrong
+  answer that fails shows that it is.
+- **Enforced by:** "changes when a filter is missing" and "changes when any one value of a list is missing" in
+  `evals/cases.test.ts`, and `evals/mutants.test.ts`, where every changed answer that still passes is listed
+  by name or, for sorts, allowed by plan 9.3.
+
 ### 2026-12-22 · PR #143 (M3.5) · A stand-in for Cloudflare that took tokens Cloudflare refuses
 
 - **What was wrong:** so that no test calls Cloudflare, `passesBotCheck` answered Cloudflare's test

@@ -3,9 +3,10 @@ description: Run every local gate (pnpm check) and fix what fails
 ---
 
 Run `pnpm check`. It runs, in order: types, lint, formatting, the message catalogues, unit tests
-with coverage, component tests, the authorship check, Storybook tests, integration tests
-(Docker), the production build, the bundle budget, end-to-end tests in every browser, visual
-tests (Docker), Lighthouse, and the secrets and dependency audit. It stops at the first failure.
+with coverage, component tests, the contract tests and the evals on the fake AI, the authorship
+check, Storybook tests, integration tests (Docker), the production build, the bundle budget,
+end-to-end tests in every browser, visual tests (Docker), Lighthouse, and the secrets and
+dependency audit. It stops at the first failure.
 
 When a gate fails:
 

@@ -52,7 +52,8 @@ jobs:
         run: pnpm test:storybook
       - name: Contract tests, on the fake AI
         run: pnpm test:contract
-      # M4 adds the evals (fake) to this job.
+      - name: Evals, on the fake AI, which has to be right about everything
+        run: pnpm eval
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

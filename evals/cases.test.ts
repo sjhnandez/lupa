@@ -16,6 +16,7 @@ import { PARSE_TAGS, SPLITS, type ParseTag } from '@/server/eval-report';
 import { answer, generated } from '../test/helpers/answers';
 
 import { loadExplainCases, loadParseCases, ParseCaseSchema, TODAYS } from './cases';
+import { sameResult } from './graders/same-result';
 
 const parse = loadParseCases();
 const explain = loadExplainCases();
@@ -196,27 +197,40 @@ describe('what the parse cases find in the data', () => {
    */
   const IMPLIED = ['direction', 'kinds', 'includeTransfers'];
 
-  it('changes when a filter is missing', () => {
-    const untested = specs.flatMap(({ id, spec, ...about }) => {
-      const right = canonicalJson(run(spec, about));
-      return Object.keys(spec.filters)
-        .filter((key) => !IMPLIED.includes(key))
-        .filter((key) => {
-          const filters: Filters = { ...spec.filters, [key]: undefined };
-          return canonicalJson(run({ ...spec, filters }, about)) === right;
-        })
-        .map((key) => `${id}: ${key}`);
+  /** The filters once without each of them. Both ends of an amount count, and so do include and exclude. */
+  function withoutOneFilter(filters: Filters): { name: string; filters: Filters }[] {
+    return Object.entries(filters).flatMap(([key, value]) => {
+      const rest = { ...filters, [key]: undefined };
+      if (!['categories', 'merchants', 'amount'].includes(key))
+        return [{ name: key, filters: rest }];
+      return Object.keys(value).map((side) => {
+        const others = Object.entries(value).filter(([other]) => other !== side);
+        return {
+          name: `${key}.${side}`,
+          filters: others.length > 0 ? { ...rest, [key]: Object.fromEntries(others) } : rest,
+        };
+      });
     });
+  }
+
+  // With the graders' own comparison: a difference that they don't look at tests nothing.
+  it('changes when a filter is missing', () => {
+    const finding = specs.filter(({ id }) => !FINDS_NOTHING.includes(id));
+    const untested = finding.flatMap(({ id, spec, ...about }) =>
+      withoutOneFilter(spec.filters)
+        .filter(({ name }) => !IMPLIED.includes(name))
+        .filter(({ filters }) => sameResult(spec, { ...spec, filters }, about))
+        .map(({ name }) => `${id}: ${name}`),
+    );
     expect(untested).toEqual([]);
   });
 
   it('changes when any one value of a list is missing', () => {
-    const untested = specs.flatMap(({ id, spec, ...about }) => {
-      const right = canonicalJson(run(spec, about));
-      return withoutOneValue(spec.filters)
-        .filter(({ filters }) => canonicalJson(run({ ...spec, filters }, about)) === right)
-        .map(({ value }) => `${id}: ${value}`);
-    });
+    const untested = specs.flatMap(({ id, spec, ...about }) =>
+      withoutOneValue(spec.filters)
+        .filter(({ filters }) => sameResult(spec, { ...spec, filters }, about))
+        .map(({ value }) => `${id}: ${value}`),
+    );
     expect(untested).toEqual([]);
   });
 
@@ -225,7 +239,7 @@ describe('what the parse cases find in the data', () => {
       specs.filter(({ spec, ...about }) => {
         if (spec.filters[key] === undefined) return false;
         const without = { ...spec, filters: { ...spec.filters, [key]: undefined } };
-        return canonicalJson(run(without, about)) !== canonicalJson(run(spec, about));
+        return !sameResult(spec, without, about);
       }).length;
     expect(matters('direction')).toBeGreaterThanOrEqual(15);
     expect(matters('kinds')).toBeGreaterThanOrEqual(8);

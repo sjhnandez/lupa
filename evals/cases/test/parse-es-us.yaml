@@ -35,13 +35,13 @@
       view: { kind: total, metric: sum }
   why: "'Ingresos' is money in of kind income, so refunds and interest are left out."
 
-- id: es-us-gastos-entre-200-y-500
+- id: es-us-gastos-entre-100-y-500
   split: test
   tags: [amount, period]
   locale: es
   dataset: us
   today: 2026-06-30
-  question: Muéstrame los gastos entre 200 y 500 dólares de este año
+  question: Muéstrame los gastos entre 100 y 500 dólares de este año
   expect:
     kind: query
     spec:
@@ -49,7 +49,7 @@
       filters:
         period: { type: relative, unit: year, offset: 0, toDate: true }
         direction: out
-        amount: { min: 200, max: 500 }
+        amount: { min: 100, max: 500 }
       view: { kind: list, sort: { by: date, dir: desc } }
   why: "'Entre' sets both bounds, and 'gastos' is money out. 'Muéstrame' is a list, newest first."
 
