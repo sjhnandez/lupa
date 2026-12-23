@@ -7,6 +7,23 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-22 · PR #138 (M3.4), found in M5.1 · Screenshot baselines of a page that was still loading
+
+- **What was wrong:** 45 of the 71 baselines were taken before the page had finished. In 24, every comparison,
+  day, month and list view on a phone among them, "Loading…" stood where the chart or the list belongs. The
+  other 21 lacked "How this was answered". Playwright takes a baseline once two frames in a row are alike,
+  which a page waiting for its code also gives. When it checks, it retries until a frame matches, so the
+  loading page matched on every run, and a broken chart would have passed on a phone from #138 to now.
+- **How it was caught:** regenerating the baselines for `/stats` rewrote 17 pictures that the change couldn't
+  have touched, and they differed in height. No gate noticed, and neither did the review of #138, where the
+  charts vanished from the pictures.
+- **Fix:** every screenshot goes through `comparePage` (`e2e/visual/compare.ts`), which waits until nothing is
+  loading and the late parts are there. All 45 were taken again from main's code, and a second run matched.
+- **Lesson:** a baseline is a claim that the page looks right, so look at each new or changed one before
+  committing it. Wait for what the page should show, not for it to hold still.
+- **Enforced by:** "goes through comparePage, the only place that takes a picture" in
+  `test/visual-tolerance.test.ts`, and `comparePage` itself, which fails while "Loading…" is on the page.
+
 ### 2026-12-22 · PR #150 (M4.5) · A concurrency group that could cancel the run it was meant to protect
 
 - **What was wrong:** `evals.yml` put all the runs of a pull request in one concurrency group, so that two
