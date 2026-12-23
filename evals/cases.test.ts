@@ -62,6 +62,36 @@ function rowsIn(result: EngineResult): number {
   }
 }
 
+/** The filters once for each value of a list with several, without that value. */
+function withoutOneValue(filters: Filters): { value: string; filters: Filters }[] {
+  const drop = <T extends string>(list: T[] | undefined, put: (rest: T[]) => Filters) =>
+    list && list.length > 1
+      ? list.map((value) => ({ value, filters: put(list.filter((other) => other !== value)) }))
+      : [];
+  const { categories, merchants, accounts, kinds, weekdays } = filters;
+  return [
+    ...drop(categories?.include, (include) => ({
+      ...filters,
+      categories: { ...categories, include },
+    })),
+    ...drop(categories?.exclude, (exclude) => ({
+      ...filters,
+      categories: { ...categories, exclude },
+    })),
+    ...drop(merchants?.include, (include) => ({
+      ...filters,
+      merchants: { ...merchants, include },
+    })),
+    ...drop(merchants?.exclude, (exclude) => ({
+      ...filters,
+      merchants: { ...merchants, exclude },
+    })),
+    ...drop(accounts, (rest) => ({ ...filters, accounts: rest })),
+    ...drop(kinds, (rest) => ({ ...filters, kinds: rest })),
+    ...drop(weekdays, (rest) => ({ ...filters, weekdays: rest })),
+  ];
+}
+
 describe('the parse cases (plan 9.1)', () => {
   it('are 120, half in each language and on each dataset, two thirds to work with', () => {
     expect(parse).toHaveLength(120);
@@ -132,6 +162,16 @@ describe('the parse cases (plan 9.1)', () => {
     }
   });
 
+  it('write amounts in every way the plan names, in questions that have an answer', () => {
+    const answered = specs.map(({ question }) => question);
+    for (const format of [/\d mil\b/, /\d lucas\b/, /\bun palo\b/, /\dk\b/, /\d\.\d{3}\.\d{3}/]) {
+      expect(
+        answered.some((question) => format.test(question)),
+        String(format),
+      ).toBe(true);
+    }
+  });
+
   it('expect queries that are valid', () => {
     for (const { id, dataset, spec } of specs) {
       expect(validateSpec(spec, specCatalog(dataset)), id).toMatchObject({ ok: true });
@@ -173,6 +213,16 @@ describe('what the parse cases find in the data', () => {
           return canonicalJson(run({ ...spec, filters }, about)) === right;
         })
         .map((key) => `${id}: ${key}`);
+    });
+    expect(untested).toEqual([]);
+  });
+
+  it('changes when any one value of a list is missing', () => {
+    const untested = specs.flatMap(({ id, spec, ...about }) => {
+      const right = canonicalJson(run(spec, about));
+      return withoutOneValue(spec.filters)
+        .filter(({ filters }) => canonicalJson(run({ ...spec, filters }, about)) === right)
+        .map(({ value }) => `${id}: ${value}`);
     });
     expect(untested).toEqual([]);
   });

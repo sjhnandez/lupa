@@ -4,18 +4,18 @@
   locale: es
   dataset: co
   today: 2026-01-03
-  question: ¿Cuánto gasté en bares los fines de semana de diciembre?
+  question: ¿Cuánto he gastado en bares los fines de semana desde octubre?
   expect:
     kind: query
     spec:
       v: 1
       filters:
-        period: { type: range, from: 2025-12-01, to: 2025-12-31 }
+        period: { type: range, from: 2025-10-01 }
         categories: { include: [bars] }
         direction: out
         weekdays: [sat, sun]
       view: { kind: total, metric: sum }
-  why: "'Los fines de semana' is Saturday and Sunday, and December is the one just finished."
+  why: "'Los fines de semana' is Saturday and Sunday. In January, the last October to start is 2025's."
 
 - id: es-co-gimnasio-desde-julio
   split: test
@@ -35,22 +35,22 @@
       view: { kind: list, sort: { by: date, dir: desc } }
   why: "'Muéstrame' is a list, newest first, and 'pagado' is spending. 'Desde' leaves the range open."
 
-- id: es-co-mas-de-1200000
+- id: es-co-mas-de-500-mil
   split: test
   tags: [amount, period]
   locale: es
   dataset: co
   today: 2026-11-18
-  question: Movimientos de más de 1.200.000 en los últimos 3 meses
+  question: Movimientos de más de 500 mil en los últimos 3 meses
   expect:
     kind: query
     spec:
       v: 1
       filters:
         period: { type: relative, unit: month, offset: -2, span: 3, toDate: true }
-        amount: { min: 1200000 }
+        amount: { min: 500000 }
       view: { kind: list }
-  why: "Points group thousands. 'Movimientos' covers both directions, so the salary is in."
+  why: "'500 mil' is 500,000. 'Movimientos' covers both directions, so the salary is in."
 
 - id: es-co-del-1-al-15-de-octubre
   split: test

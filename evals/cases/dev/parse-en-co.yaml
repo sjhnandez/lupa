@@ -257,14 +257,14 @@
   locale: en
   dataset: co
   today: 2026-11-18
-  question: How much did I spend at D1 and Ara last month?
+  question: How much have I spent at D1 and Ara this year?
   mentions: [D1, Ara]
   expect:
     kind: query
     spec:
       v: 1
       filters:
-        period: { type: relative, unit: month, offset: -1 }
+        period: { type: relative, unit: year, offset: 0, toDate: true }
         merchants: { include: [co_d1, co_ara] }
         direction: out
       view: { kind: total, metric: sum }
