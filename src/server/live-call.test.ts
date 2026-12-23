@@ -60,7 +60,11 @@ describe('untilStopped', () => {
       if (when === 'before') controller.abort();
       const work = new Promise<never>(() => undefined);
       const result = untilStopped(work, controller.signal, 100);
-      const gaveUp = expect(result).rejects.toMatchObject({ name: 'AiError', code: 'aborted' });
+      const gaveUp = expect(result).rejects.toMatchObject({
+        name: 'AiError',
+        code: 'aborted',
+        message: 'still running 100 ms after its signal',
+      });
       controller.abort();
       await vi.advanceTimersByTimeAsync(100);
       await gaveUp;
@@ -94,6 +98,39 @@ describe('patience', () => {
     end();
     expect(vi.getTimerCount()).toBe(0);
   });
+});
+
+it('waits as long as it takes while the signal has not fired', async () => {
+  const { wait, end } = patience(never, 100);
+  const work = Promise.withResolvers<string>();
+  const result = wait(work.promise);
+  await vi.advanceTimersByTimeAsync(1000);
+  work.resolve('slow, and nobody stopped it');
+  await expect(result).resolves.toBe('slow, and nobody stopped it');
+  end();
+});
+
+it('may run out while nobody waits, which is no fault', async () => {
+  const unhandled = vi.fn();
+  process.on('unhandledRejection', unhandled);
+  const { end } = patience(AbortSignal.abort(), 100);
+  await vi.advanceTimersByTimeAsync(100);
+  vi.useRealTimers();
+  // Node tells of a rejection that nobody caught before the next turn of its loop.
+  await new Promise((done) => setImmediate(done));
+  process.off('unhandledRejection', unhandled);
+  expect(unhandled).not.toHaveBeenCalled();
+  end();
+});
+
+it('leaves nothing behind on a signal that never fired', () => {
+  const { signal } = new AbortController();
+  const remove = vi.spyOn(signal, 'removeEventListener');
+  const add = vi.spyOn(signal, 'addEventListener');
+  const { end } = patience(signal, 100);
+  end();
+  const [type, listener] = add.mock.calls[0] ?? [];
+  expect(remove).toHaveBeenCalledExactlyOnceWith(type, listener);
 });
 
 describe('callLimit', () => {

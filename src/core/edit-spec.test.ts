@@ -22,6 +22,7 @@ import {
   withView,
 } from './edit-spec';
 import { resolvePeriod } from './period';
+import { LIMITS } from './spec-values';
 import type { Period, QuerySpec, View } from './spec';
 import { validateSpec } from './validate';
 
@@ -130,6 +131,18 @@ describe('comparisonFor', () => {
       '2025-01-01 to 2025-02-28',
     ],
     [
+      'four months, across two years',
+      range('2025-11-01', '2026-02-28'),
+      '2025-07-01 to 2025-10-31',
+      '2024-11-01 to 2025-02-28',
+    ],
+    [
+      'the start of a month',
+      range('2026-10-01', '2026-10-15'),
+      '2026-09-16 to 2026-09-30',
+      '2025-10-01 to 2025-10-15',
+    ],
+    [
       'ten days',
       range('2026-10-06', '2026-10-15'),
       '2026-09-26 to 2026-10-05',
@@ -154,6 +167,15 @@ describe('comparisonFor', () => {
 
   it('writes last month as the preset does, so the URL is the same', () => {
     expect(comparisonFor(thisMonth, 'before', ctx)).toEqual(lastMonth);
+  });
+
+  it('stays relative up to the oldest month a spec can name', () => {
+    const month = (offset: number): Period => ({ type: 'relative', unit: 'month', offset });
+    const { min } = LIMITS.offset;
+    expect(comparisonFor(month(min + 1), 'before', ctx)).toEqual(month(min));
+    expect(comparisonFor(month(min), 'before', ctx).type).toBe('range');
+    expect(comparisonFor(month(min + 12), 'yearBefore', ctx)).toEqual(month(min));
+    expect(comparisonFor(month(min + 11), 'yearBefore', ctx).type).toBe('range');
   });
 
   it('is recognized by comparisonKind', () => {
@@ -226,6 +248,10 @@ describe('widened', () => {
     expect(widened(spec({ text: 'x' }), ctx)).toBeNull();
     expect(widened(spec({ period: { type: 'range', from: '2020-01-01' } }), ctx)).toBeNull();
     expect(widened(spec({ period: range('2020-01-01', '2026-11-16') }), ctx)).not.toBeNull();
+    // Exactly the days with data, and one day less at either end.
+    expect(widened(spec({ period: range('2025-06-16', '2026-12-15') }), ctx)).toBeNull();
+    expect(widened(spec({ period: range('2025-06-17', '2026-12-15') }), ctx)).not.toBeNull();
+    expect(widened(spec({ period: range('2025-06-16', '2026-12-14') }), ctx)).not.toBeNull();
   });
 
   it('gives a comparison the last 90 days and the 90 before', () => {
@@ -371,6 +397,10 @@ describe('withSort', () => {
   it('writes the usual order as none, and keeps the limit', () => {
     const oldest = list({ sort: { by: 'date', dir: 'asc' }, limit: 25 });
     expect(sorted(oldest, 'date')).toEqual({ kind: 'list', limit: 25 });
+    // Nothing is left behind as undefined.
+    expect(sorted(list({ sort: { by: 'date', dir: 'asc' } }), 'date')).toStrictEqual({
+      kind: 'list',
+    });
   });
 
   it('leaves other views alone', () => {

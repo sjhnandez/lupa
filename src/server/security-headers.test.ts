@@ -43,6 +43,12 @@ describe('the policy of a page', () => {
     expect(policy['form-action']).toEqual(["'self'"]);
   });
 
+  it('loads the rest from here, and images from the page itself too', () => {
+    for (const name of ['default-src', 'style-src', 'font-src', 'connect-src'])
+      expect(policy[name], name).toEqual(["'self'"]);
+    expect(policy['img-src']).toEqual(["'self'", 'data:']);
+  });
+
   it('asks nothing of other hosts than Turnstile', () => {
     const hosts = Object.values(policy)
       .flat()
@@ -61,13 +67,14 @@ describe('the headers of every response', () => {
   const sent = Object.fromEntries(SECURITY_HEADERS.map(({ key, value }) => [key, value]));
 
   it('are the ones of plan 10.4', () => {
-    expect(sent).toMatchObject({
+    expect(sent).toEqual({
       'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'X-Frame-Options': 'DENY',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+      'Cross-Origin-Opener-Policy': 'same-origin',
     });
-    expect(sent['Permissions-Policy']).toContain('camera=()');
   });
 
   it('go with every path, and the API gets a policy under which nothing loads', async () => {

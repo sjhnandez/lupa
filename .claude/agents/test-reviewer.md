@@ -58,9 +58,10 @@ the evidence in its description; you never delete or edit one. Leave `src/ai/` o
    - code in `src/core/` or `src/server/` whose mutants survive:
      `nice -n 10 pnpm mutation --mutate <one file> --concurrency 2`, one named file at a time and
      never the whole suite at full concurrency, which froze this server once. Stryker runs only
-     the Node unit tests (`vitest.stryker.config.ts`: `src/**/*.test.ts`), not the component,
-     integration, contract or end-to-end tests, so a survivor means nothing until you've checked
-     that none of those covers it. Don't use it on other directories.
+     the Node unit tests, and the integration tests with `MUTATION_PART=database` for the files of
+     that part (`stryker.config.mjs`; it needs Docker), but no component, contract or end-to-end
+     tests. So a survivor means nothing until you've checked that none of those covers it, and that
+     `docs/mutation-testing.md` doesn't explain it. Don't use it on other directories.
 2. **Read the evidence** for each lead, at most 30 files: the whole test, the code it exercises,
    that code's other callers, the tests that overlap it, and its history
    (`git log --follow --format='%h %s' -- <file>`), which says why it was written.

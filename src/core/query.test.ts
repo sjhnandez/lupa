@@ -8,6 +8,7 @@ import {
   comparedRanges,
   coveredRange,
   groupSort,
+  MAX_PAGE,
   measure,
   pageBounds,
   statRanges,
@@ -77,6 +78,15 @@ describe('comparedRanges', () => {
       comparison: { from: '2026-12-01', to: '2026-12-15' },
       inProgress: true,
     });
+  });
+
+  it('is in progress from the first day of the other period to its last', () => {
+    const inProgress = (from: string, to: string) =>
+      comparedRanges(undefined, { type: 'range', from, to }, ctx).inProgress;
+    expect(inProgress('2026-12-16', '2026-12-20')).toBe(true);
+    expect(inProgress('2026-12-17', '2026-12-20')).toBe(false);
+    expect(inProgress('2026-12-10', '2026-12-16')).toBe(true);
+    expect(inProgress('2026-12-10', '2026-12-15')).toBe(false);
   });
 
   it('has no ranges on the first day of the period in progress', () => {
@@ -205,6 +215,8 @@ describe('views', () => {
     expect(pageBounds(10, 0)).toEqual({ offset: 0, size: 10 });
     expect(pageBounds(60, 1)).toEqual({ offset: 50, size: 10 });
     expect(pageBounds(60, 2)).toEqual({ offset: 100, size: 0 });
-    for (const page of [-1, 0.5, NaN, 1e20]) expect(() => pageBounds(10, page)).toThrow(RangeError);
+    expect(pageBounds(undefined, MAX_PAGE)).toEqual({ offset: MAX_PAGE * 50, size: 50 });
+    for (const page of [-1, 0.5, NaN, MAX_PAGE + 1, 1e20])
+      expect(() => pageBounds(10, page)).toThrow(RangeError(`Not a page: ${String(page)}`));
   });
 });

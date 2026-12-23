@@ -48,6 +48,12 @@ describe('logAiRequest', () => {
   const stored = () => values.mock.lastCall?.[0];
   const line = () => String(vi.mocked(console.info).mock.calls[0]?.[0]);
 
+  it('keeps no row when there is no room for it, but still writes the line', async () => {
+    await logAiRequest(db, request, () => Promise.resolve(false));
+    expect(values).not.toHaveBeenCalled();
+    expect(line()).toContain('"requestId":"req-1"');
+  });
+
   it('adds up the calls and what they cost', async () => {
     await logAiRequest(db, request);
     expect(values).toHaveBeenCalledOnce();

@@ -44,6 +44,7 @@ describe('readExplorerUrl', () => {
     ],
     ['an empty query', { s: '', utm: 'x' }, 'utm=x'],
     ['a question of spaces', { q: '  ' }, ''],
+    ['two of them at once', { ds: 'mx', q: '  ', utm: 'x' }, 'utm=x'],
     ['a question over 300 characters', { ds: 'co', q: 'x'.repeat(301) }, 'ds=co'],
   ])('drops %s and keeps the rest', (_, params, corrected) => {
     const url = readExplorerUrl(params, 'en');

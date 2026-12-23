@@ -55,6 +55,8 @@ describe('passesBotCheck', () => {
     expect(await passesBotCheck({ token: 't', ip: null }, { secret: SECRET, fetcher })).toBe(true);
     const body = fetcher.mock.calls[0]?.[1]?.body as URLSearchParams;
     expect(body.has('remoteip')).toBe(false);
+    // An answer without error codes has none to log.
+    expect(logged()).toEqual([]);
   });
 
   it.each(['invalid-input-response', 'timeout-or-duplicate', 'missing-input-response'])(
@@ -170,5 +172,8 @@ describe('turnstileSecret', () => {
     expect(production(TEST_SECRET)).toBeNull();
     expect(production('3x0000000000000000000000000000000AA')).toBeNull();
     expect(production(SECRET)).toBe(SECRET);
+    // Only the whole secret makes a test one.
+    expect(production(`${TEST_SECRET}x`)).toBe(`${TEST_SECRET}x`);
+    expect(production(`0${TEST_SECRET}`)).toBe(`0${TEST_SECRET}`);
   });
 });

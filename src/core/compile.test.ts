@@ -138,6 +138,17 @@ describe('compile: what reaches the SQL', () => {
     expect(params).toContain('%50\\%\\_off\\\\cafe%');
   });
 
+  it('orders groups with the same name by id, as the engine does', () => {
+    const ids = us.accounts.map(({ id }) => id).sort();
+    expect(ids.length).toBeGreaterThan(1);
+    const byLabel = spec({}, { kind: 'breakdown', metric: 'sum', by: 'account', sort: 'label' });
+    const named = us.accounts.map((account) => ({ ...account, nameEn: 'Card' }));
+    for (const accounts of [named, named.toReversed()]) {
+      const { params } = compile(byLabel, { ...us, accounts });
+      expect(params.flat().filter((p) => ids.some((id) => id === p))).toEqual(ids);
+    }
+  });
+
   it('expands parent categories to the children transactions carry', () => {
     const { params } = compile(
       spec({ categories: { include: ['transport', 'coffee'] } }, { kind: 'list' }),
@@ -165,5 +176,33 @@ describe('compile: reading rows', () => {
     expect(decode([{ start: '2026-11-01', count: '2', sum: '7', max: '5' }])).toMatchObject({
       buckets: [{ start: '2026-11-01', value: 7, count: 2 }],
     });
+    const strays = ['2026-09-01', '2026-10-01'].map((start) => ({ start, count: '1', sum: '5' }));
+    expect(() => decode(strays)).toThrow('Buckets outside the range: 2026-09-01, 2026-10-01');
+    expect(() => decode([{ start: null, count: '1', sum: '5', max: '5' }])).toThrow(/\bstart\b/);
+  });
+
+  it('names the column that is not what it should be', () => {
+    const list = compile(spec({}, { kind: 'list' }), us);
+    const row = {
+      id: 'txn_us_20261201_01',
+      account_id: 'us_credit',
+      posted_on: '2026-12-01',
+      merchant_id: 'us_heb',
+      descriptor: 'H-E-B',
+      amount_minor: '-100',
+      category_id: 'groceries',
+      kind: 'purchase',
+      ref_txn_id: null,
+      count: '1',
+      money_out: '-100',
+      money_in: '0',
+    };
+    expect(list.decode([row])).toMatchObject({ rows: [{ id: row.id, amountMinor: -100 }] });
+    const texts = ['id', 'account_id', 'posted_on', 'merchant_id', 'descriptor', 'category_id'];
+    for (const column of [...texts, 'kind', 'ref_txn_id']) {
+      expect(() => list.decode([{ ...row, [column]: 7 }])).toThrow(new RegExp(`\\b${column}\\b`));
+    }
+    const groups = compile(spec({}, { kind: 'breakdown', metric: 'sum', by: 'merchant' }), us);
+    expect(() => groups.decode([{ key: 7, count: '1', sum: '5', max: '5' }])).toThrow(/\bkey\b/);
   });
 });

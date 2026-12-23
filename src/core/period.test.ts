@@ -409,6 +409,47 @@ describe('alignComparison (plan 5, 7.4)', () => {
     });
   });
 
+  it('gives the period in progress its one day, on the second', () => {
+    expect(alignComparison(thisMonth, lastMonth, us('2026-12-02'))).toMatchObject({
+      main: { from: '2026-12-01', to: '2026-12-01' },
+      comparison: { from: '2026-11-01', to: '2026-11-01' },
+    });
+  });
+
+  it('counts months across two years', () => {
+    const winter: Period = { type: 'range', from: '2026-11-01', to: '2027-02-28' };
+    const autumn: Period = { type: 'range', from: '2026-07-01', to: '2026-10-31' };
+    expect(alignComparison(winter, autumn, us('2027-02-11'))).toMatchObject({
+      main: { from: '2026-11-01', to: '2027-02-10' },
+      comparison: { from: '2026-07-01', to: '2026-10-10' },
+    });
+  });
+
+  it('counts days when only one of them starts on a 1st', () => {
+    const midMonth: Period = { type: 'range', from: '2026-10-15', to: '2026-11-30' };
+    // The 13th day of each, where the calendar would say October 28 or November 13.
+    expect(alignComparison(thisMonth, midMonth, us(MID)).comparison).toEqual({
+      from: '2026-10-15',
+      to: '2026-10-27',
+    });
+    const sinceMid: Period = { type: 'range', from: '2026-11-15', to: '2026-12-31' };
+    const october: Period = { type: 'range', from: '2026-10-01', to: '2026-11-14' };
+    expect(alignComparison(sinceMid, october, us(MID)).comparison).toEqual({
+      from: '2026-10-01',
+      to: '2026-10-29',
+    });
+  });
+
+  it('leaves a period that has not begun as it is', () => {
+    const nextYear: Period = { type: 'range', from: '2027-01-01', to: '2027-01-31' };
+    expect(alignComparison(nextYear, lastMonth, us(MID))).toEqual({
+      main: { from: '2027-01-01', to: '2027-01-31' },
+      comparison: { from: '2026-11-01', to: '2026-11-30' },
+      inProgress: false,
+      shortened: null,
+    });
+  });
+
   it('leaves two finished periods as they are', () => {
     expect(alignComparison(lastMonth, twoMonthsAgo, us(MID))).toEqual({
       main: { from: '2026-11-01', to: '2026-11-30' },

@@ -55,6 +55,16 @@ describe('recordedAnswer', () => {
     expect(ask('Average purchase at Costco', { datasetId: 'co' })).toBeNull();
   });
 
+  it('goes by the id and the language of the recording, not by its question alone', () => {
+    const right = ask(MOST.question);
+    if (!right) throw new Error('not recorded');
+    const from = (change: Partial<Recording>) =>
+      recordedAnswer({ ...MOST, today: DAY }, [{ ...right, ...change }]);
+    expect(from({})).not.toBeNull();
+    expect(from({ id: 'compare-groceries' })).toBeNull();
+    expect(from({ locale: 'es' })).toBeNull();
+  });
+
   it('has none for an example that was not recorded', () => {
     expect(recordedAnswer({ ...MOST, today: DAY }, [])).toBeNull();
   });

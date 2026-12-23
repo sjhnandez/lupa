@@ -11,7 +11,7 @@ vi.mock('@/data/materialize', async (original) => ({
 }));
 vi.mock('@/db/run-query', () => ({ runQuery: mocks.runQuery }));
 
-const { answerQuery, DAYS_TIMEOUT_MS } = await import('./answer-query');
+const { answerQuery, DAYS_TIMEOUT_MS, merchantNames } = await import('./answer-query');
 
 // What reaches the database, and when. The answers themselves are checked against the reference
 // engine on a real one, in src/app/api/api.int.test.ts.
@@ -109,5 +109,17 @@ describe('answerQuery', () => {
     await expect(answerQuery(db, { datasetId: 'us', spec, locale: 'en' }, clock)).rejects.toThrow(
       'no such table',
     );
+  });
+});
+
+describe('merchantNames', () => {
+  const dataset = { merchantName: (id: string) => (id === 'us_heb' ? 'H-E-B' : undefined) };
+  const names = (merchants?: NonNullable<QuerySpec['filters']['merchants']>) =>
+    merchantNames({ ...spec, filters: merchants ? { merchants } : {} }, dataset);
+
+  it('names what a spec includes and excludes, and gives the id of one without a name', () => {
+    expect(names({ include: ['us_heb'] })).toEqual({ us_heb: 'H-E-B' });
+    expect(names({ exclude: ['us_heb', 'us_new'] })).toEqual({ us_heb: 'H-E-B', us_new: 'us_new' });
+    expect(names()).toEqual({});
   });
 });

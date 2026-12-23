@@ -48,3 +48,17 @@ it('gives up on a load that never ends, and loads again for the next one who ask
   await first;
   expect((await read()).value).toBe('back');
 });
+
+it('keeps the newer value when an older load fails late', async () => {
+  const slow = Promise.withResolvers<string>();
+  const load = vi.fn<() => Promise<string>>();
+  load.mockReturnValueOnce(slow.promise).mockResolvedValueOnce('newer');
+  const read = keepFor(1000, load, 5000);
+  const first = expect(read()).rejects.toThrow('too late');
+  vi.advanceTimersByTime(1000);
+  expect((await read()).value).toBe('newer');
+  slow.reject(new Error('too late'));
+  await first;
+  expect((await read()).value).toBe('newer');
+  expect(load).toHaveBeenCalledTimes(2);
+});

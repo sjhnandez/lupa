@@ -106,6 +106,14 @@ describe('execute: filters', () => {
   });
 });
 
+it('takes an amount of zero for neither money out nor money in', () => {
+  const count = (filters: Filters) => {
+    const result = execute({ v: 1, filters, view: { kind: 'list' } }, us, [txn('2026-12-01', 0)]);
+    return result.kind === 'list' ? result.count : null;
+  };
+  expect([count({}), count({ direction: 'out' }), count({ direction: 'in' })]).toEqual([1, 0, 0]);
+});
+
 describe('execute: list', () => {
   it('sorts by date, amount or merchant name, newest first within ties', () => {
     expect(list({ kinds: ['purchase'] }, { sort: { by: 'date', dir: 'asc' } })).toEqual([
@@ -283,6 +291,44 @@ describe('execute: breakdown', () => {
     expect(keys('es')).toEqual(['us_savings', 'us_checking', 'us_credit']);
   });
 
+  it('sorts merchants and categories by name, not by id', () => {
+    const keys = (by: 'merchant' | 'category', rows: Change[]) => {
+      const view: View = { kind: 'breakdown', metric: 'sum', by, sort: 'label' };
+      const result = execute(
+        { v: 1, filters: {}, view },
+        us,
+        rows.map((row, i) => txn('2026-12-01', -100 * (i + 1), row)),
+      );
+      return result.kind === 'breakdown' ? result.items.map((item) => item.key) : [];
+    };
+    const merchants = ['us_aldi', 'us_ranch_99', 'us_salt_lick', 'us_shake_shack'];
+    // 99 Ranch Market, Aldi, Shake Shack, The Salt Lick.
+    expect(
+      keys(
+        'merchant',
+        merchants.map((merchantId) => ({ merchantId })),
+      ),
+    ).toEqual(['us_ranch_99', 'us_aldi', 'us_shake_shack', 'us_salt_lick']);
+    const categories = ['delivery', 'doctor', 'coffee'];
+    // Coffee, Doctors, Food delivery.
+    expect(
+      keys(
+        'category',
+        categories.map((categoryId) => ({ categoryId })),
+      ),
+    ).toEqual(['coffee', 'doctor', 'delivery']);
+  });
+
+  it('puts weekdays with the same value in the order of the week', () => {
+    const rows = ['2026-12-06', '2026-12-04', '2026-12-02', '2026-12-05'].map((day) =>
+      txn(day, -100),
+    );
+    const view: View = { kind: 'breakdown', metric: 'sum', by: 'weekday', limit: 7 };
+    expect(execute({ v: 1, filters: {}, view }, us, rows)).toMatchObject({
+      items: [{ key: 'wed' }, { key: 'fri' }, { key: 'sat' }, { key: 'sun' }],
+    });
+  });
+
   it('merges the groups past the limit into one, measured over their transactions', () => {
     expect(run({}, { kind: 'breakdown', metric: 'avg', by: 'category', limit: 2 })).toMatchObject({
       items: [
@@ -361,6 +407,21 @@ describe('execute: compare', () => {
         { key: 'coffee', current: { value: 1300 }, previous: { value: 500 } },
       ],
     });
+  });
+
+  it('has no group for what is in neither period, and ranks by the change, not the size', () => {
+    const rows = [
+      txn('2026-12-01', -10000), // groceries: large, and almost the same
+      txn('2026-11-01', -9900),
+      txn('2026-12-02', -700, coffee),
+      txn('2026-09-01', -50000, { merchantId: 'us_cvs', categoryId: 'pharmacy' }),
+    ];
+    const view: View = { kind: 'compare', metric: 'sum', with: lastMonth, by: 'category' };
+    const result = execute({ v: 1, filters, view }, us, rows);
+    expect(result.kind === 'compare' && result.items?.map((item) => item.key)).toEqual([
+      'coffee',
+      'groceries',
+    ]);
   });
 
   it('keeps groups that exist on one side only, and merges the rest', () => {

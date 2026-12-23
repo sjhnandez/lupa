@@ -111,6 +111,8 @@ describe('buildResult', () => {
       other: { label: 'Otros', groups: 1, value: 4000 },
       total: { value: 22900, count: 6 },
     });
+    const view: View = { kind: 'breakdown', metric: 'sum', by: 'category', limit: 1 };
+    expect(viewOf('breakdown', out, view, 'en').other?.label).toBe('Other');
     expect(sum.items[0]?.share).toBeCloseTo(18900 / 22900);
     expect(sum.other?.share).toBeCloseTo(4000 / 22900);
     const count = viewOf('breakdown', out, { kind: 'breakdown', metric: 'count', by: 'weekday' });

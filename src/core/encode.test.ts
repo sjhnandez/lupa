@@ -110,6 +110,7 @@ describe('decodeSpecText', () => {
     ['an impossible length', 'abcde'],
     ['not JSON', toBase64Url('{"v":1,')],
     ['not UTF-8', 'gA'],
+    ['a string that is not UTF-8', 'Iv8i'],
     ['empty', ''],
   ])('says invalid_spec for %s', (_, text) => {
     expect(decodeSpecText(text)).toEqual({ ok: false, code: 'invalid_spec' });

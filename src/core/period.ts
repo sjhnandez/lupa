@@ -112,7 +112,8 @@ export function resolvePeriod(period: Period, ctx: PeriodContext): DateRange {
   const current = unitStart(ctx.today, period.unit, ctx.weekStart);
   const from = shiftUnit(current, period.unit, period.offset);
   const end = addDays(shiftUnit(current, period.unit, period.offset + span), -1);
-  const clip = period.toDate === true && lastUnit === 0 && end > ctx.today;
+  // The current unit has today in it, so it never ends before.
+  const clip = period.toDate === true && lastUnit === 0;
   return { from, to: clip ? ctx.today : end };
 }
 
@@ -140,10 +141,10 @@ export type Alignment = {
 
 const contains = (range: DateRange, day: string) => range.from <= day && day <= range.to;
 
-function throughYesterday(range: DateRange, today: string): DateRange | null {
-  const lastDataDay = addDays(today, -1);
-  if (lastDataDay < range.from) return null;
-  return { from: range.from, to: range.to < lastDataDay ? range.to : lastDataDay };
+/** A range that contains today, cut back to yesterday, which has data. */
+function throughYesterday({ from }: DateRange, today: string): DateRange | null {
+  const to = addDays(today, -1);
+  return to < from ? null : { from, to };
 }
 
 /** The day in a period starting at `otherStart` at the position `day` has from `start`. */

@@ -128,6 +128,57 @@ describe('buildFacts (plan 7.6)', () => {
     );
   });
 
+  it('has the same labels and notes in Spanish', () => {
+    const spanish = (filters: QuerySpec['filters'], view: View) => facts({ filters, view }, 'es');
+    const total: View = { kind: 'total', metric: 'sum' };
+    expect(spanish({ period: thisMonth }, total).numbers.map((n) => n.label)).toEqual(
+      expect.arrayContaining(['Dinero que salió', 'Dinero que entró', 'Movimientos']),
+    );
+    const weekly = (metric: 'avg' | 'max'): View => ({ kind: 'trend', metric, bucket: 'week' });
+    expect(spanish({ period: lastMonth }, weekly('avg')).numbers[0]?.label).toBe(
+      'Promedio de los promedios semanales',
+    );
+    expect(spanish({ period: lastMonth }, weekly('max')).numbers[0]?.label).toBe(
+      'Promedio del movimiento más grande de cada semana',
+    );
+    expect(facts({ filters: { period: lastMonth }, view: weekly('max') }).numbers[0]?.label).toBe(
+      'Average of the largest transaction of each week',
+    );
+    expect(spanish({ period: lastYear }, total).notes).toEqual([
+      'Solo hay datos desde el 16 jun 2025: el periodo está incompleto.',
+    ]);
+    const week: Period = { type: 'relative', unit: 'week', offset: 0, toDate: true };
+    const today: Period = { type: 'last_n_days', n: 1 };
+    const compare: View = { kind: 'compare', metric: 'sum', with: thisMonth };
+    expect(spanish({ period: week }, compare).notes).toEqual([
+      'Uno de los periodos no ha terminado: solo cuentan sus días hasta ahora.',
+    ]);
+    const before = { type: 'range' as const, from: '2025-04-01', to: '2025-04-30' };
+    expect(spanish({ period: today }, { ...compare, with: before }).notes).toEqual([
+      'Todavía no hay datos para comparar.',
+    ]);
+  });
+
+  it('says that a direction has nothing now when it had something before', () => {
+    // A salary comes every other week.
+    const week = (offset: number): Period => ({ type: 'relative', unit: 'week', offset });
+    const f = facts({
+      filters: { kinds: ['income'], period: week(-1) },
+      view: { kind: 'total', metric: 'sum' },
+    });
+    expect(written(f, 'Money in')).toBe('$0.00');
+    expect(f.numbers.find((n) => n.label === 'Money in, previous period')?.raw).toBeGreaterThan(0);
+  });
+
+  it('counts no transactions when there are none', () => {
+    const f = facts({
+      filters: { text: 'nothing like it', period: thisMonth },
+      view: { kind: 'total', metric: 'sum' },
+    });
+    expect(f.numbers.map((n) => [n.label, n.formatted])).toContainEqual(['Transactions', '0']);
+    expect(f.numbers.map((n) => n.label)).not.toContain('Money out');
+  });
+
   it('has one previous period in a comparison: the one compared', () => {
     const yearAgo: Period = { type: 'relative', unit: 'month', offset: -12 };
     const f = facts({
