@@ -130,9 +130,9 @@ export const TrendByDay: Story = {
   args: us(daily),
   play: async (context) => {
     await hasChart(/^Line/)(context);
-    // The newest day is the tab stop; only it and its neighbours are in the page.
+    // Every day is in the page, and the newest is the tab stop.
     const days = within(context.canvasElement).getAllByRole('img');
-    await expect(days.length).toBeLessThanOrEqual(3);
+    await expect(days).toHaveLength(17);
     const last = days.at(-1);
     await expect(last).toHaveAccessibleName(/^Nov 17: /);
     last?.focus();
