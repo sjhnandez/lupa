@@ -1,0 +1,223 @@
+- id: en-us-coffee-last-month
+  split: dev
+  locale: en
+  dataset: us
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: -1 }
+      categories: { include: [coffee] }
+      direction: out
+    view: { kind: total, metric: sum }
+  why: 'One total, with the month before to set it against. The total must be there.'
+
+- id: en-us-by-category-this-month
+  split: dev
+  locale: en
+  dataset: us
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: 0, toDate: true }
+      direction: out
+    view: { kind: breakdown, metric: sum, by: parent_category }
+  why: 'Many groups and shares to choose from, and room for only a few in 60 words.'
+
+- id: en-us-restaurants-this-month-vs-last
+  split: dev
+  locale: en
+  dataset: us
+  today: 2026-06-30
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: 0, toDate: true }
+      categories: { include: [restaurants] }
+      direction: out
+    view:
+      kind: compare
+      metric: sum
+      with: { type: relative, unit: month, offset: -1 }
+  why: "A signed change in money and in percent: 'more' and 'less' have to go with the right numbers."
+
+- id: en-us-biggest-purchases-but-rent
+  split: dev
+  locale: en
+  dataset: us
+  today: 2026-12-31
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      categories: { exclude: [rent] }
+      kinds: [purchase]
+    view: { kind: list, sort: { by: amount, dir: desc }, limit: 10 }
+  why: "A list's main number is how many match, which is far more than the ten it shows."
+
+- id: es-us-supermercados-este-ano
+  split: dev
+  locale: es
+  dataset: us
+  today: 2026-06-30
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      categories: { include: [groceries] }
+      direction: out
+    view: { kind: total, metric: sum }
+  why: 'Dollars written for a reader in Spanish, with a point for the decimals.'
+
+- id: es-us-donde-gasto-mas
+  split: dev
+  locale: es
+  dataset: us
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: last_n_days, n: 90 }
+      direction: out
+    view: { kind: breakdown, metric: sum, by: merchant, sort: value_desc, limit: 10 }
+  why: "English merchant names inside a Spanish text, and 'the past 90 days' as its period."
+
+- id: es-us-gasto-por-semana
+  split: dev
+  locale: es
+  dataset: us
+  today: 2026-03-01
+  spec:
+    v: 1
+    filters:
+      period: { type: last_n_days, n: 60 }
+      direction: out
+    view: { kind: trend, metric: sum, bucket: week }
+  why: "A trend's main number is its average, and its first and last weeks are cut short."
+
+- id: es-us-reembolsos
+  split: dev
+  locale: es
+  dataset: us
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: last_n_days, n: 180 }
+      kinds: [refund]
+    view: { kind: list }
+  why: 'A short list of money in, which must not be told as spending.'
+
+- id: en-co-this-year-vs-last-year
+  split: dev
+  locale: en
+  dataset: co
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      direction: out
+    view:
+      kind: compare
+      metric: sum
+      with: { type: relative, unit: year, offset: -1 }
+  why: "Last year's data starts in May, so the notes say that the comparison is incomplete."
+
+- id: en-co-how-many-coffees
+  split: dev
+  locale: en
+  dataset: co
+  today: 2026-12-31
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: -1 }
+      categories: { include: [coffee] }
+    view: { kind: total, metric: count }
+  why: 'The main number is a count, so it has no currency.'
+
+- id: en-co-food-by-category
+  split: dev
+  locale: en
+  dataset: co
+  today: 2026-06-30
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      categories: { include: [food] }
+      direction: out
+    view: { kind: breakdown, metric: sum, by: category }
+  why: 'Amounts in pesos for a reader in English, in the millions.'
+
+- id: en-co-list-of-cabify-rides
+  split: dev
+  locale: en
+  dataset: co
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      merchants: { include: [co_cabify] }
+      amount: { min: 20000 }
+    view: { kind: list }
+  why: "The filter's own amount can be said, and it isn't a result."
+
+- id: es-co-total-en-mercado
+  split: dev
+  locale: es
+  dataset: co
+  today: 2026-01-03
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: -1 }
+      categories: { include: [groceries] }
+      direction: out
+    view: { kind: total, metric: sum }
+  why: 'Pesos in Spanish, with points for the thousands, in a period that ended last year.'
+
+- id: es-co-cafe-por-mes
+  split: dev
+  locale: es
+  dataset: co
+  today: 2026-12-31
+  spec:
+    v: 1
+    filters:
+      categories: { include: [coffee] }
+      direction: out
+    view: { kind: trend, metric: sum, bucket: month }
+  why: 'A year and a half of months: the highest, the lowest and the average are what to say.'
+
+- id: es-co-domicilios-vs-mes-pasado
+  split: dev
+  locale: es
+  dataset: co
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: 0, toDate: true }
+      categories: { include: [delivery] }
+    view:
+      kind: compare
+      metric: sum
+      with: { type: relative, unit: month, offset: -1 }
+  why: "Both sides are cut to 17 days, so 'last month' alone would claim more than was compared."
+
+- id: es-co-gastos-por-categoria
+  split: dev
+  locale: es
+  dataset: co
+  today: 2026-06-30
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: 0, toDate: true }
+      direction: out
+    view: { kind: breakdown, metric: sum, by: parent_category }
+  why: 'Shares with a comma for the decimals, beside amounts with points for the thousands.'

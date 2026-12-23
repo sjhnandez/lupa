@@ -10,8 +10,8 @@ page has no prompt text, on purpose (plan 8.5).
 
 ## Where to start
 
-1. Read this page, [the interpretation rules](interpretation-rules.md) and, once M4.1 has written them,
-   the eval cases in `evals/cases/dev`.
+1. Read this page, [the interpretation rules](interpretation-rules.md) and the eval cases in
+   [`evals/cases/dev`](../evals/cases/dev).
 2. Add `@anthropic-ai/sdk` with an exact version, and replace the stub in `src/ai/index.ts` with S1
    (parse) without the tool. Run `pnpm test:contract --real`.
 3. Add S2 (`findMerchants` as a tool), then S3 (Explain). Iterate on the dev split of the evals only.
