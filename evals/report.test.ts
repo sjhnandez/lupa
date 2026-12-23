@@ -58,7 +58,7 @@ const explainRun = (index: number, rest: Partial<ExplainRun> = {}): ExplainRun =
   error: null,
   trace: trace(),
   usd: 0.002,
-  main: '$1.00',
+  figures: ['$1.00'],
   firstTextMs: 700,
   grade: { problems: [], text: 'You spent $1.00.', verified: true },
   ...rest,
@@ -81,6 +81,12 @@ const report = (runs: readonly Run[], changed: Partial<About> = {}) =>
 const kindOf = (kind: ParseCase['expect']['kind']) => cases.filter((c) => c.expect.kind === kind);
 const [query1, query2] = kindOf('query') as [ParseCase, ParseCase];
 const wrong: Problem[] = [{ code: 'result' }];
+
+/** Every parse case and an explanation, all right, on two models of which MODEL is the cheaper. */
+const sweep = ([MODEL, 'claude-opus-5-5'] as const).flatMap((model, i): Run[] => [
+  ...cases.map((each) => parseRun(each, { model, usd: 0.008 * (i + 1) })),
+  explainRun(0, { model, usd: 0.002 * (i + 1) }),
+]);
 
 describe('buildReport', () => {
   it('counts pass^3 by case: one failed run of three fails it', () => {
@@ -200,26 +206,25 @@ describe('buildReport', () => {
       errorRate: 0.25,
       firstTextMs: { p50: 900, p95: 1100 },
     });
-    expect(explain[0]?.failures).toMatchObject([{ error: 'timeout', text: null, main: '$1.00' }]);
+    expect(explain[0]?.failures).toMatchObject([
+      { error: 'timeout', text: null, figures: ['$1.00'] },
+    ]);
   });
 
   it('recommends from a run of the real module, and calls the fake by its name', () => {
-    const runs = [...cases.map((each) => parseRun(each)), explainRun(0)];
-    expect(report(runs).recommended).toEqual({
+    expect(report(sweep).recommended).toEqual({
       parse: { model: MODEL, qualifies: true },
       explain: { model: MODEL, qualifies: true },
     });
-    const fake = report(runs, { impl: 'fake' });
+    const fake = report(sweep, { impl: 'fake' });
     expect(fake.recommended).toEqual({ parse: null, explain: null });
     expect(fake.parse.map(({ model }) => model)).toEqual(['fake']);
   });
 });
 
 describe('toMarkdown', () => {
-  const all = [...cases.map((each) => parseRun(each)), explainRun(0)];
-
   it('has every number of plan 9.4, the recommendation and the launch gate', () => {
-    const text = toMarkdown(report(all));
+    const text = toMarkdown(report(sweep));
     for (const part of [
       '| claude-sonnet-5-5 **(recommended)** | 100.0% (120/120) | 100.0% (120/120) |',
       'pass^3',
@@ -243,7 +248,7 @@ describe('toMarkdown', () => {
 
   it('says when it is the fake, incomplete, or a part of the cases', () => {
     const text = toMarkdown(
-      report(all, { impl: 'fake', complete: false, everyCase: false, dirty: true }),
+      report(sweep, { impl: 'fake', complete: false, everyCase: false, dirty: true }),
     );
     expect(text).toContain('**The fake answered.**');
     expect(text).toContain('**Incomplete:**');

@@ -186,8 +186,8 @@ pnpm eval --impl real --split dev --models claude-sonnet-5-5 --runs 1
 It loads `.env.local` itself, prints what the run should cost, refuses to start above `--max-cost` (USD
 3.00 unless you say otherwise), and writes the report with each failure and its diff to `evals/reports/`.
 Besides what the contract tests check, an explanation fails when it leaves out the main figure
-(`facts.main`) exactly as `formatted`, or gives advice, in the words of
-[`advice.ts`](../evals/graders/advice.ts). Run it on the dev split only: the test split is for the launch
+(`facts.main`) exactly as `formatted`, so a count is "3" and not "three", or gives advice, in the words of
+[`advice.ts`](../evals/graders/advice.ts). For a list with a limit, the first amount will do too. Run it on the dev split only: the test split is for the launch
 report and the monthly check. [ADR 0019](adr/0019-how-the-eval-runner-works.md) has the rest.
 
 ## Checklist

@@ -4,6 +4,9 @@ import { foldForSearch } from '@/core/search-text';
  * Phrases that give advice (plan 9.3). Explain says what the numbers are; what to do about them is the
  * reader's business. Written without accents or punctuation, as they are compared, and as whole words, so
  * "reduce" isn't found in "reduced".
+ *
+ * A "^" keeps a phrase to the start of a sentence. Many orders are also descriptions there is nothing wrong
+ * with: "Reduce tus salidas", but "tu gasto se reduce a $ 716.100".
  */
 export const ADVICE = [
   // English
@@ -14,9 +17,17 @@ export const ADVICE = [
   'you might want',
   'you might consider',
   'you need to',
-  'consider',
+  '^ consider',
+  'worth considering',
+  '^ try',
   'try to',
-  'try cutting',
+  '^ avoid',
+  '^ save',
+  '^ cut',
+  '^ reduce',
+  'reduce your',
+  'cut back',
+  'cut down',
   'make sure',
   'be careful',
   'keep an eye',
@@ -26,9 +37,6 @@ export const ADVICE = [
   'we suggest',
   'i suggest',
   'its a good idea',
-  'cut back',
-  'cut down',
-  'reduce',
   'save money',
   'saving money',
   'too much',
@@ -44,15 +52,19 @@ export const ADVICE = [
   'puedes ahorrar',
   'tienes que',
   'hay que',
-  'considera',
-  'intenta',
-  'trata de',
-  'procura',
+  '^ considera',
+  '^ intenta',
+  '^ trata',
+  '^ procura',
+  '^ evita',
+  '^ vigila',
+  '^ cuida',
+  '^ recorta',
+  '^ reduce',
+  '^ ahorra',
   'asegurate',
   'ten cuidado',
   'ojo con',
-  'cuida tus',
-  'vigila',
   'te recomiendo',
   'recomendamos',
   'recomendable',
@@ -63,10 +75,8 @@ export const ADVICE = [
   'seria bueno',
   'seria buena idea',
   'es buena idea',
-  'recorta',
-  'reducir',
-  'ahorra',
-  'ahorrar',
+  'para reducir',
+  'para ahorrar',
   'demasiado',
   'gastaste de mas',
   'haz un presupuesto',
@@ -74,6 +84,9 @@ export const ADVICE = [
 
 /** The first advice phrase in a text, or undefined. */
 export function adviceIn(text: string): string | undefined {
-  const words = ` ${foldForSearch(text)} `;
-  return ADVICE.find((phrase) => words.includes(` ${phrase} `));
+  // A period with no space after it is inside a number.
+  const sentences = text
+    .split(/[.!?¡¿:;]+(?:\s+|$)|\n+/u)
+    .map((each) => ` ^ ${foldForSearch(each)} `);
+  return ADVICE.find((phrase) => sentences.some((each) => each.includes(` ${phrase} `)));
 }

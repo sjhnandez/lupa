@@ -170,8 +170,8 @@ export type ParseFailure = z.infer<typeof ParseFailureSchema>;
 const ExplainFailureSchema = z.strictObject({
   ...failed,
   spec: QuerySpecSchema,
-  /** The figure the text has to give, as written. */
-  main: z.string().nullable(),
+  /** The figures of which the text has to give one, as written. */
+  figures: z.array(z.string()),
   text: z.string().nullable(),
 });
 export type ExplainFailure = z.infer<typeof ExplainFailureSchema>;

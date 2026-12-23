@@ -19,7 +19,7 @@ it('runs the real mode on Postgres and writes a report that recommends', async (
   const searched: string[] = [];
   try {
     const options = readOptions(
-      ['--impl', 'real', '--split', 'test', '--models', 'recommended'],
+      ['--impl', 'real', '--split', 'test', '--models', 'claude-opus-5-5,claude-haiku-5-5'],
       [],
     );
     const code = await main(options, {

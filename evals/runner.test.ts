@@ -67,14 +67,14 @@ describe('runJobs', () => {
     expect(options).toMatchObject({ model, requestId: `eval-${named.id}` });
   });
 
-  it('times the first text of an explanation, and keeps the figure it had to give', async () => {
+  it('times the first text of an explanation, and keeps the figures it had to give', async () => {
     const { runs } = await run({
       jobs: [{ suite: 'explain', model, case: must(explain[0], 'case'), usd: 0.01 }],
     });
     const [first] = runs;
     if (first?.suite !== 'explain') throw new Error('No explanation.');
     expect(first.grade).toMatchObject({ problems: [], verified: true });
-    expect(first.main).toMatch(/\d/);
+    expect(first.figures).toEqual([expect.stringMatching(/\d/)]);
     expect(first.firstTextMs).toBeGreaterThanOrEqual(0);
     expect(first.firstTextMs).toBeLessThanOrEqual(first.ms);
   });

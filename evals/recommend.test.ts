@@ -110,6 +110,13 @@ describe('recommendParse', () => {
     });
   });
 
+  it('says nothing when no model passed anything', () => {
+    // As with a key that no longer works: every call fails, and fast.
+    expect(
+      recommendParse([parse(HAIKU, { passed: 0, p95: 200 }), parse(OPUS, { passed: 0, p95: 200 })]),
+    ).toBeNull();
+  });
+
   it('says nothing without the test split', () => {
     expect(recommendParse([{ ...parse(OPUS, { passed: 40 }), test: null }])).toBeNull();
     expect(recommendParse([])).toBeNull();
@@ -140,7 +147,7 @@ describe('recommendExplain', () => {
         explain(OPUS, { ...slow, passed: 23, usd: 0.008 }),
       ]),
     ).toEqual({ model: SONNET, qualifies: false });
-    expect(recommendExplain([explain(HAIKU, { first: null, verified: 0 })])?.qualifies).toBe(false);
+    expect(recommendExplain([explain(HAIKU, { first: null, verified: 0, passed: 0 })])).toBeNull();
   });
 });
 
@@ -156,8 +163,8 @@ const report: EvalReport = {
   everyCase: true,
   complete: true,
   totalUsd: 9,
-  parse: [parse(SONNET, { passed: 38 })],
-  explain: [explain(HAIKU, {})],
+  parse: [parse(SONNET, { passed: 38 }), parse(OPUS, { passed: 38, usd: 0.016 })],
+  explain: [explain(HAIKU, {}), explain(OPUS, { usd: 0.008 })],
   recommended: {
     parse: { model: SONNET, qualifies: true },
     explain: { model: HAIKU, qualifies: true },
@@ -178,6 +185,20 @@ describe('recommend', () => {
     ['a run that stopped at the cap', { complete: false }],
   ])('is silent after %s', (_, change) => {
     expect(recommend({ ...report, ...change })).toEqual({ parse: null, explain: null });
+  });
+});
+
+describe('a run of one model', () => {
+  const alone = { parse: [parse(HAIKU, { passed: 28 })], explain: [explain(HAIKU, {})] };
+
+  it('recommends nothing: it is always within 3 points of itself', () => {
+    expect(recommend({ ...report, ...alone })).toEqual({ parse: null, explain: null });
+  });
+
+  it('is still held to the launch gate, as the monthly check needs', () => {
+    const checked = { ...report, ...alone, recommended: { parse: null, explain: null } };
+    expect(launchGate(checked)?.filter(({ ok }) => !ok)).toMatchObject([{ what: 'Parse pass^3' }]);
+    expect(launchGate({ ...checked, impl: 'fake' })).toBeNull();
   });
 });
 

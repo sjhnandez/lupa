@@ -10,7 +10,7 @@ import { traceIn, untilStopped } from '@/server/live-call';
 import { answer } from '../test/helpers/answers';
 
 import type { ExplainCase, ParseCase } from './cases';
-import { gradeExplain, type ExplainGrade } from './graders/explain';
+import { gradeExplain, mainFigures, type ExplainGrade } from './graders/explain';
 import { gradeParse, type ParseGrade } from './graders/parse';
 
 /** Asks the module every case as many times as it was told to, and grades each answer (plan 9.4). */
@@ -40,8 +40,8 @@ export type ExplainRun = Ran & {
   suite: 'explain';
   case: ExplainCase;
   grade: ExplainGrade;
-  /** The figure the text has to give. */
-  main: string | null;
+  /** The figures of which the text has to give one, as written. */
+  figures: string[];
   firstTextMs: number | null;
 };
 export type Run = ParseRun | ExplainRun;
@@ -126,7 +126,8 @@ async function runExplain(
   { model, case: each, usd }: Extract<Job, { suite: 'explain' }>,
 ): Promise<ExplainRun> {
   const { locale, dataset, today, spec, id } = each;
-  const { facts } = answer(dataset, today, locale, spec);
+  const { facts, result } = answer(dataset, today, locale, spec);
+  const figures = mainFigures(spec, facts, result);
   const events: ExplainEvent[] = [];
   let firstTextMs: number | null = null;
   const { ms, error, trace } = await settle(async (signal) => {
@@ -148,11 +149,11 @@ async function runExplain(
     error,
     trace: used,
     usd: cost(used, usd),
-    main: facts.main?.formatted ?? null,
+    figures: figures.map(({ formatted }) => formatted),
     firstTextMs,
     grade: error
       ? { problems: [{ code: 'error', detail: error }], text: null, verified: false }
-      : gradeExplain(each, facts, events, ms),
+      : gradeExplain({ locale, facts, figures }, events, ms),
   };
 }
 

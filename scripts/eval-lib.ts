@@ -23,6 +23,7 @@ import { EvalReportSchema, PARSE_TAGS, type EvalReport } from '@/server/eval-rep
 import { loadExplainCases, loadParseCases, type ExplainCase, type ParseCase } from '../evals/cases';
 import { usdPerQuestion, type Suite } from '../evals/estimate';
 import { oracleAi } from '../evals/oracle';
+import { isFullComparison, silentModels } from '../evals/recommend';
 import { buildReport, toMarkdown } from '../evals/report';
 import { runJobs, type FindMerchants, type Job } from '../evals/runner';
 import { searchMerchants } from '../test/helpers/merchants';
@@ -132,8 +133,17 @@ export async function lastReport(folder: string): Promise<EvalReport | null> {
 }
 
 /**
+ * Whether a report takes the place of the last one. A full comparison gives way only to another, so that a run
+ * on the dev split doesn't lose what the last sweep recommends; and a real run, only to a real one.
+ */
+function replaces(next: EvalReport, last: EvalReport | null): boolean {
+  if (last === null || isFullComparison(next)) return true;
+  return !isFullComparison(last) && (next.impl === 'real' || last.impl === 'fake');
+}
+
+/**
  * Writes the report as `<date>-<sha>.json` and `.md`, with a number after it when that day's commit already
- * has one, and as `latest.json`. The fake never takes the place of a real `latest.json`. Returns the files.
+ * has one, and as `latest.json` if it may. Returns the files.
  */
 export async function writeReport(report: EvalReport, folder: string): Promise<string[]> {
   await mkdir(folder, { recursive: true });
@@ -146,7 +156,7 @@ export async function writeReport(report: EvalReport, folder: string): Promise<s
     [`${name}.md`, toMarkdown(report)],
   ];
   const last = await lastReport(folder);
-  if (report.impl === 'real' || last?.impl !== 'real') files.push(['latest.json', json]);
+  if (replaces(report, last)) files.push(['latest.json', json]);
   for (const [file = '', text = ''] of files) await writeFile(join(folder, file), text);
   return files.map(([file = '']) => join(folder, file));
 }
@@ -159,35 +169,32 @@ function commit(): { sha: string; dirty: boolean } {
   };
 }
 
-/**
- * Runs `work` with a merchant search: Postgres's, as the app has it, for the real module; the one in memory
- * for the fake, which needs no Docker.
- */
-async function withSearch<T>(
-  impl: EvalOptions['impl'],
-  work: (find: FindMerchants) => Promise<T>,
-): Promise<T> {
-  if (impl === 'fake') {
-    return work((dataset, query, limit) => Promise.resolve(searchMerchants(dataset, query, limit)));
-  }
+// The merchant search: Postgres's, as the app has it, for the real module; the one in memory for the fake,
+// which needs no Docker.
+const inMemory: EvalDeps['search'] = (work) =>
+  work((dataset, query, limit) => Promise.resolve(searchMerchants(dataset, query, limit)));
+
+const inPostgres: EvalDeps['search'] = async (work) => {
   const database = await startPostgres();
   try {
     await runMigrations(database.url);
     const { db, pool } = createDb(database.url);
     try {
       await seedCatalog(db);
-      return await work((dataset, query, limit) => findMerchants(pool, dataset, query, limit));
+      await work((dataset, query, limit) => findMerchants(pool, dataset, query, limit));
     } finally {
       await pool.end();
     }
   } finally {
     await database.stop();
   }
-}
+};
 
 export type EvalDeps = {
   /** The module to ask. Called only once the cost is known to fit. */
   load: (cases: Cases) => AiModule;
+  /** Runs `work` with a merchant search. */
+  search: (work: (find: FindMerchants) => Promise<void>) => Promise<void>;
   folder: string;
   print: (text: string) => void;
 };
@@ -198,6 +205,7 @@ const usdText = (amount: number) => `USD ${amount.toFixed(2)}`;
 export async function main(options: EvalOptions, deps: Partial<EvalDeps> = {}): Promise<number> {
   const {
     load = (cases: Cases) => (options.impl === 'real' ? moduleToAsk(true) : oracleAi(cases.parse)),
+    search = options.impl === 'real' ? inPostgres : inMemory,
     folder = REPORTS,
     print = console.log,
   } = deps;
@@ -228,37 +236,53 @@ export async function main(options: EvalOptions, deps: Partial<EvalDeps> = {}): 
   const ai = load(cases);
   // Now, and not once it is over: files may change while it runs.
   const from = { ...commit(), createdAt: new Date().toISOString() };
-  const { runs: done, complete } = await withSearch(impl, (find) =>
-    runJobs({ ai, jobs, concurrency: options.concurrency, maxUsd, find }),
-  );
-  if (done.length === 0) {
-    print('Nothing was asked: the first question alone may go over the cap.');
-    return 1;
-  }
-  const report = buildReport(done, {
-    ...from,
-    impl,
-    aiVersion: ai.version,
-    split,
-    runs,
-    everyCase: options.tags.length === 0 && options.sample === null,
-    complete,
+  let code = 1;
+  // The report is written before the database stops: if that fails, the answers are paid for already.
+  await search(async (find) => {
+    const { runs: done, complete } = await runJobs({
+      ai,
+      jobs,
+      concurrency: options.concurrency,
+      maxUsd,
+      find,
+    });
+    if (done.length === 0) {
+      print('Nothing was asked: the first question alone may go over the cap.');
+      return;
+    }
+    const report = buildReport(done, {
+      ...from,
+      impl,
+      aiVersion: ai.version,
+      split,
+      runs,
+      everyCase: options.tags.length === 0 && options.sample === null,
+      complete,
+    });
+    const wrong = [...report.parse, ...report.explain].reduce(
+      (sum, { failures }) => sum + failures.length,
+      0,
+    );
+    print(
+      impl === 'fake' && wrong === 0
+        ? `✓ Every answer is right: ${String(cases.parse.length)} parse and ${String(cases.explain.length)} explain cases.`
+        : `\n${toMarkdown(report)}`,
+    );
+    if (options.write) {
+      const files = await writeReport(report, folder);
+      print(`Written: ${files.map((file) => relative(ROOT, file)).join(', ')}.`);
+    }
+    // The fake has to be right about everything; a model, to have been asked everything and to answer.
+    const silent = silentModels(report);
+    if (impl === 'real' && silent.length > 0) {
+      print(
+        `${silent.join(', ')} answered nothing: every question ended in an error. Is the key right?`,
+      );
+    }
+    const good = impl === 'fake' ? wrong === 0 : complete && silent.length === 0;
+    code = good ? 0 : 1;
   });
-
-  const wrong = [...report.parse, ...report.explain].reduce(
-    (sum, { failures }) => sum + failures.length,
-    0,
-  );
-  print(
-    impl === 'fake' && wrong === 0
-      ? `✓ Every answer is right: ${String(cases.parse.length)} parse and ${String(cases.explain.length)} explain cases.`
-      : `\n${toMarkdown(report)}`,
-  );
-  if (options.write) {
-    const files = await writeReport(report, folder);
-    print(`Written: ${files.map((file) => relative(ROOT, file)).join(', ')}.`);
-  }
-  return impl === 'fake' ? (wrong > 0 ? 1 : 0) : complete ? 0 : 1;
+  return code;
 }
 
 /** The whole command, from its flags. */

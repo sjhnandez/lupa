@@ -146,7 +146,7 @@ const parseFailures = (runs: readonly ParseRun[]): ParseFailure[] =>
   }));
 
 const explainFailures = (runs: readonly ExplainRun[]): ExplainFailure[] =>
-  failures(runs, ({ case: { spec }, main, grade: { text } }) => ({ spec, main, text }));
+  failures(runs, ({ case: { spec }, figures, grade: { text } }) => ({ spec, figures, text }));
 
 function perModel<R extends Run, Metrics, Failure>(
   runs: readonly R[],

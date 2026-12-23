@@ -5,13 +5,15 @@ import { join } from 'node:path';
 import { runnerImport } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ParseResult } from '@/ai-contract/types';
+import { AiError } from '@/ai-contract/errors';
+import type { AiModule, ParseResult } from '@/ai-contract/types';
 import { must } from '@/core/must';
 import { EvalReportSchema, type EvalReport } from '@/server/eval-report';
 
 import { loadExplainCases, loadParseCases } from '../evals/cases';
 import { usdPerQuestion } from '../evals/estimate';
 import { oracleAi } from '../evals/oracle';
+import { searchMerchants } from '../test/helpers/merchants';
 
 import {
   command,
@@ -21,6 +23,7 @@ import {
   planJobs,
   selectCases,
   writeReport,
+  type EvalDeps,
 } from './eval-lib';
 import type { EvalOptions } from './eval-options';
 
@@ -38,6 +41,9 @@ const fake: EvalOptions = {
   write: false,
 };
 const real: EvalOptions = { ...fake, impl: 'real', runs: 3, write: true };
+
+const inMemory: EvalDeps['search'] = (work) =>
+  work((dataset, query, limit) => Promise.resolve(searchMerchants(dataset, query, limit)));
 
 let folder = '';
 let printed: string[] = [];
@@ -199,6 +205,33 @@ describe('main', () => {
     expect(printed[1]).toContain(bad.id);
   });
 
+  it('fails when a model answered nothing, which says nothing of the model', async () => {
+    const dead: AiModule = {
+      ...oracleAi([]),
+      version: 'dead-key',
+      parse: () => Promise.reject(new AiError('upstream', 'invalid x-api-key')),
+    };
+    const code = await main(
+      { ...real, suite: 'parse', sample: 5, models: ['claude-haiku-5-5'], runs: 1 },
+      { folder, print, load: () => dead, search: inMemory },
+    );
+    expect(code).toBe(1);
+    expect(printed.at(-1)).toContain('claude-haiku-5-5 answered nothing');
+  });
+
+  it('keeps the report of a run whose database would not stop', async () => {
+    const stuck: EvalDeps['search'] = async (work) => {
+      await inMemory(work);
+      throw new Error('the container is gone');
+    };
+    const run = main(
+      { ...real, suite: 'parse', sample: 5, runs: 1 },
+      { folder, print, load: () => ({ ...oracleAi(cases.parse), version: 's3-1' }), search: stuck },
+    );
+    await expect(run).rejects.toThrow('the container is gone');
+    expect(await lastReport(folder)).toMatchObject({ impl: 'real', aiVersion: 's3-1' });
+  });
+
   it('says so when nothing matches', async () => {
     const options = { ...fake, suite: 'explain', tags: ['safety'] } as const;
     expect(await main({ ...options, tags: ['safety'] }, { folder, print })).toBe(1);
@@ -232,14 +265,41 @@ describe('writeReport', () => {
     expect((await lastReport(folder))?.aiVersion).toBe('fake-again');
   });
 
-  it('never puts the fake in the place of a real report', async () => {
-    const last = await realReport();
-    await writeReport(last, folder);
-    await writeReport(await reportedElsewhere(), folder);
-    expect((await lastReport(folder))?.impl).toBe('real');
-    await writeReport({ ...last, aiVersion: 's3-2' }, folder);
+  it('keeps a full comparison as the latest until there is another', async () => {
+    const full = comparison(await realReport());
+    await writeReport(full, folder);
+    for (const lesser of [
+      await reportedElsewhere(),
+      { ...full, split: 'dev', recommended: { parse: null, explain: null } } as const,
+      { ...full, runs: 1 },
+      { ...full, complete: false },
+      { ...full, parse: full.parse.slice(0, 1) },
+    ]) {
+      await writeReport({ ...lesser, aiVersion: 'lesser' }, folder);
+      expect((await lastReport(folder))?.aiVersion).toBe('s3-1');
+    }
+    await writeReport({ ...full, aiVersion: 's3-2' }, folder);
     expect((await lastReport(folder))?.aiVersion).toBe('s3-2');
   });
+
+  it('takes any real report over the fake, until there is a full comparison', async () => {
+    await writeReport(await reportedElsewhere(), folder);
+    const part = { ...(await realReport()), runs: 1, aiVersion: 'part' };
+    await writeReport(await reportedElsewhere(), folder);
+    await writeReport(part, folder);
+    expect((await lastReport(folder))?.aiVersion).toBe('part');
+    await writeReport(await reportedElsewhere(), folder);
+    expect((await lastReport(folder))?.aiVersion).toBe('part');
+  });
+
+  /** The same with a second model, and three runs: what a sweep gives. */
+  function comparison(report: EvalReport): EvalReport {
+    const and = <T extends { model: string }>(models: T[]) => [
+      ...models,
+      ...models.map((each) => ({ ...each, model: 'claude-opus-5-5' })),
+    ];
+    return { ...report, runs: 3, parse: and(report.parse), explain: and(report.explain) };
+  }
 
   /** A fake's report, made in another folder: `reported` empties this one. */
   async function reportedElsewhere(): Promise<EvalReport> {

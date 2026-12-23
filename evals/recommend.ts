@@ -30,9 +30,13 @@ const best = <T extends { usd: number; solid: number }>(from: readonly T[]) =>
 
 type Candidate = { model: string; usd: number; solid: number; qualifies: boolean };
 
-/** The cheapest that qualifies or, when none does, the one that passes most, marked as a miss. */
+/**
+ * The cheapest that qualifies or, when none does, the one that passes most, marked as a miss. A model that
+ * passed nothing is never chosen: that is a key that doesn't work, not a model that is good enough.
+ */
 function choose(candidates: readonly Candidate[]): Recommendation | null {
-  const chosen = cheapest(candidates.filter((each) => each.qualifies)) ?? best(candidates);
+  const able = candidates.filter(({ solid }) => solid > 0);
+  const chosen = cheapest(able.filter(({ qualifies }) => qualifies)) ?? best(able);
   return chosen ? { model: chosen.model, qualifies: chosen.qualifies } : null;
 }
 
@@ -67,17 +71,37 @@ export function recommendExplain(models: readonly ExplainModel[]): Recommendatio
   );
 }
 
-/** A run that can tell: the real module, every case, the test split and enough runs. */
+/** The models that ended every question in an error, which says nothing about them. */
+export const silentModels = ({ parse, explain }: Pick<EvalReport, 'parse' | 'explain'>) => [
+  ...new Set(
+    [...parse, ...explain].filter(({ all }) => all.errorRate === 1).map(({ model }) => model),
+  ),
+];
+
+/** A run that can choose a model: the real module, every case, the test split and enough runs. */
+export const isConclusive = (report: Omit<EvalReport, 'recommended'>) =>
+  report.impl === 'real' &&
+  report.complete &&
+  report.everyCase &&
+  report.split !== 'dev' &&
+  report.runs >= MIN_RUNS &&
+  silentModels(report).length === 0;
+
+/** One model alone would always be within 3 points of the best, itself. */
+const compares = (models: readonly { model: string }[]) => models.length > 1;
+
 export function recommend(report: Omit<EvalReport, 'recommended'>): EvalReport['recommended'] {
-  const conclusive =
-    report.impl === 'real' &&
-    report.complete &&
-    report.everyCase &&
-    report.split !== 'dev' &&
-    report.runs >= MIN_RUNS;
-  if (!conclusive) return { parse: null, explain: null };
-  return { parse: recommendParse(report.parse), explain: recommendExplain(report.explain) };
+  const { parse, explain } = report;
+  const tells = isConclusive(report);
+  return {
+    parse: tells && compares(parse) ? recommendParse(parse) : null,
+    explain: tells && compares(explain) ? recommendExplain(explain) : null,
+  };
 }
+
+/** A run of every suite that chose between models: what production goes by. */
+export const isFullComparison = (report: Omit<EvalReport, 'recommended'>) =>
+  isConclusive(report) && compares(report.parse) && compares(report.explain);
 
 /** One line of the launch gate. */
 export type GateCheck = { what: string; value: string; needs: string; ok: boolean };
@@ -86,13 +110,18 @@ const percent = (share: number) => `${(share * 100).toFixed(1)}%`;
 const usd = (amount: number) => `USD ${amount.toFixed(4)}`;
 
 /**
- * The launch gate on the recommended models. Null when there is no recommendation. The contract tests in
- * real mode are part of the gate too, and no report can tell about them.
+ * The launch gate on the recommended models or, in a run of only one, on that one: the monthly check asks
+ * whether the model in production still holds. Null when there is nothing to hold to it. The contract tests
+ * in real mode are part of the gate too, and no report can tell about them.
  */
 export function launchGate(report: EvalReport): GateCheck[] | null {
-  const { recommended } = report;
-  const parse = report.parse.find(({ model }) => model === recommended.parse?.model)?.test;
-  const explain = report.explain.find(({ model }) => model === recommended.explain?.model)?.all;
+  if (!isConclusive(report)) return null;
+  const pick = <T extends { model: string }>(
+    models: readonly T[],
+    chosen: Recommendation | null,
+  ) => (models.length === 1 ? models[0] : models.find(({ model }) => model === chosen?.model));
+  const parse = pick(report.parse, report.recommended.parse)?.test;
+  const explain = pick(report.explain, report.recommended.explain)?.all;
   if (!parse || !explain) return null;
   const least = (what: string, value: number, limit: number): GateCheck => ({
     what,
