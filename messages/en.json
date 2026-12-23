@@ -536,6 +536,7 @@
       "tab": "Move to the next link or button",
       "shiftTab": "Move back",
       "enter": "Follow a link or press a button",
+      "arrowKeys": "Arrows",
       "arrows": "Move between the parts of a chart, the views and the options of a list",
       "ctrlK": "Go to the question box (⌘ + K on a Mac)",
       "escape": "Stop an explanation while it is being written",
@@ -564,6 +565,7 @@
     "limitations": {
       "title": "Known limitations",
       "dimmed": "While new results load, the old ones stay dimmed, with less contrast.",
+      "longCharts": "In a chart of more than 100 days, a screen reader finds only the days next to the current one. The chart's table has them all.",
       "screenReader": "Nobody has tested Lupa with a screen reader yet. That will happen before the launch.",
       "audit": "No independent expert has reviewed it."
     },

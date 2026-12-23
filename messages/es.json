@@ -536,6 +536,7 @@
       "tab": "Ir al siguiente enlace o botón",
       "shiftTab": "Volver atrás",
       "enter": "Abrir un enlace o presionar un botón",
+      "arrowKeys": "Flechas",
       "arrows": "Moverte entre las partes de un gráfico, las vistas y las opciones de una lista",
       "ctrlK": "Ir a la casilla de preguntas (⌘ + K en un Mac)",
       "escape": "Detener una explicación mientras se escribe",
@@ -564,6 +565,7 @@
     "limitations": {
       "title": "Limitaciones conocidas",
       "dimmed": "Mientras cargan resultados nuevos, los anteriores se ven atenuados, con menos contraste.",
+      "longCharts": "En un gráfico de más de 100 días, un lector de pantalla solo encuentra los días de al lado del actual. La tabla del gráfico los tiene todos.",
       "screenReader": "Nadie ha probado Lupa todavía con un lector de pantalla. Se hará antes del lanzamiento.",
       "audit": "Ninguna persona experta e independiente la ha revisado."
     },

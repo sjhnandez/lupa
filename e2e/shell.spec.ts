@@ -93,6 +93,44 @@ test.describe('language', () => {
   });
 });
 
+/** The spacing a reader may ask for (WCAG 1.4.12). A style sheet made by script: the policy allows it. */
+function spaceOut(): void {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(
+    `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
+     p { margin-bottom: 2em !important }`,
+  );
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+}
+
+/** Text that its own box cuts off or that leaves its button, and whether the page scrolls sideways. */
+function cutText(): string[] {
+  const root = document.documentElement;
+  const cut = root.scrollWidth > root.clientWidth ? ['the page scrolls sideways'] : [];
+  for (const element of document.body.querySelectorAll<HTMLElement>('*')) {
+    const hasText = [...element.childNodes].some(
+      (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+    );
+    const box = element.getBoundingClientRect();
+    // One pixel wide: text for screen readers only.
+    if (!hasText || box.width <= 1 || element.closest('.sr-only, svg, script, [hidden]')) continue;
+    const { overflowX, overflowY } = getComputedStyle(element);
+    const hides = [overflowX, overflowY].some((value) => value === 'hidden' || value === 'clip');
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    const { right, bottom } = text.getBoundingClientRect();
+    if (
+      (hides &&
+        (element.scrollWidth > element.clientWidth + 1 ||
+          element.scrollHeight > element.clientHeight + 1)) ||
+      (element.tagName === 'BUTTON' && (right > box.right + 1 || bottom > box.bottom + 1))
+    ) {
+      cut.push(element.textContent.trim().slice(0, 60));
+    }
+  }
+  return cut;
+}
+
 test.describe('layout', () => {
   test.skip(({ isMobile }) => isMobile, 'These set their own window sizes');
 
@@ -105,6 +143,21 @@ test.describe('layout', () => {
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         expect(overflow, path).toBe(0);
+      }
+    });
+
+    test(`/${locale} pages keep their text with more space around it`, async ({ page }) => {
+      test.slow();
+      for (const width of [320, 640, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const path of PAGES) {
+          await page.goto(`/${locale}${path}`);
+          await page.evaluate(spaceOut);
+          expect(
+            await page.evaluate(cutText),
+            `/${locale}${path} at ${width.toString()} px`,
+          ).toEqual([]);
+        }
       }
     });
 

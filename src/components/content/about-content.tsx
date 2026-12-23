@@ -70,7 +70,7 @@ export function AboutContent() {
           </dt>
           <dd>{t('keyboard.enter')}</dd>
           <dt>
-            <kbd className={keyClass}>← →</kbd>
+            <kbd className={keyClass}>{t('keyboard.arrowKeys')}</kbd>
           </dt>
           <dd>{t('keyboard.arrows')}</dd>
           <dt>
