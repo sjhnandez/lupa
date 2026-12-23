@@ -30,6 +30,12 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       AI_IMPL: 'fake',
+      // The ask interface on, under the fake (e2e/ask.spec.ts). The budget is high enough that tests
+      // running side by side never use it up, and the fake writes slowly enough for Stop to be pressed.
+      AI_ENABLED: 'true',
+      AI_BUDGET_DAILY_USD: '100',
+      AI_BUDGET_MONTHLY_USD: '1000',
+      AI_FAKE_WORD_MS: '500',
       LUPA_TODAY: '2026-11-18',
       LUPA_ALLOW_TODAY_OVERRIDE: '1',
       NEXT_TELEMETRY_DISABLED: '1',

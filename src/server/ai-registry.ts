@@ -26,7 +26,7 @@ export function registeredAi(env: Env = process.env, create: CreateAi = createAi
   if (!wantsFake && apiKey === '') return { off: 'no_key' };
   let ai: AiModule;
   try {
-    ai = wantsFake ? createFakeAi({ apiKey: '' }) : create({ apiKey });
+    ai = wantsFake ? createFakeAi({ apiKey: '' }, { wordMs: fakeWordMs(env) }) : create({ apiKey });
   } catch (error) {
     // The explorer works without the AI, so this only switches the AI off.
     console.error(`The AI module can't be created: ${reasonFor(error)}`);
@@ -34,6 +34,12 @@ export function registeredAi(env: Env = process.env, create: CreateAi = createAi
   }
   const isFake = ai.version.startsWith('fake');
   return isFake && env.VERCEL_ENV === 'production' ? { off: 'fake' } : { ai };
+}
+
+/** `AI_FAKE_WORD_MS`: how slowly the fake writes an explanation, in whole milliseconds (e2e tests set it). */
+function fakeWordMs(env: Env): number | undefined {
+  const value = env.AI_FAKE_WORD_MS;
+  return value && /^\d{1,4}$/.test(value) ? Number(value) : undefined;
 }
 
 let current: Registered | undefined;

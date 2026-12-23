@@ -93,11 +93,12 @@ beforeEach(async () => {
     'AI_BUDGET_MONTHLY_USD',
     'AI_MODEL_PARSE',
     'AI_MODEL_EXPLAIN',
-    'TURNSTILE_SECRET_KEY',
     'IP_HASH_SECRET',
   ]) {
     vi.stubEnv(name, undefined);
   }
+  // Not one of Cloudflare's test secrets, which are answered without asking: these tests make up the answer.
+  vi.stubEnv('TURNSTILE_SECRET_KEY', '0x4-a-real-secret');
   siteverify
     .mockReset()
     .mockImplementation(() => Promise.resolve(Response.json({ success: true })));

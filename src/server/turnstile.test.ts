@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  DUMMY_TOKEN,
   MAX_TOKEN,
   passesBotCheck,
   TEST_SECRET,
@@ -126,6 +127,29 @@ describe('passesBotCheck', () => {
     expect(await passesBotCheck({ token: 't', ip: null }, { secret: null, fetcher })).toBe(false);
     expect(fetcher).not.toHaveBeenCalled();
     expect(logged()).toEqual([expect.stringContaining('TURNSTILE_SECRET_KEY')]);
+  });
+});
+
+describe('passesBotCheck with a test secret', () => {
+  const fetcher = vi.fn<typeof fetch>();
+  const visitor = { token: DUMMY_TOKEN, ip: '192.0.2.7' };
+
+  it.each([
+    [TEST_SECRET, true],
+    ['2x0000000000000000000000000000000AA', false],
+    ['3x0000000000000000000000000000000AA', false],
+  ])('answers for %s as Cloudflare would (%s), without asking it', async (secret, passes) => {
+    expect(await passesBotCheck(visitor, { secret, fetcher })).toBe(passes);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('still wants a token, and only the dummy one, as Cloudflare does', async () => {
+    for (const token of [undefined, 'a-real-token', 'XXXX.DUMMY.TOKEN.XXXY']) {
+      expect(await passesBotCheck({ token, ip: null }, { secret: TEST_SECRET, fetcher })).toBe(
+        false,
+      );
+    }
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });
 

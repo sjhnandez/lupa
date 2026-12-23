@@ -15,6 +15,7 @@ import type { AskAnswer } from '@/server/ask';
 import { explorerCatalog } from '@/server/explorer-catalog';
 
 import { queryAnswer } from '../../../test/helpers/answers';
+import { answerMeta, explanation } from '../../../test/helpers/ask';
 import en from '../../../messages/en.json';
 import { openUrl } from '../../../test/helpers/navigation';
 import { renderWithIntl } from '../../../test/render';
@@ -42,21 +43,11 @@ const restaurants: QuerySpec = {
   view: { kind: 'total', metric: 'sum' },
 };
 
-const meta = (about: Partial<AnswerMeta> = {}): AnswerMeta => ({
-  source: 'live',
-  model: 'claude-haiku-5-5',
-  aiVersion: 'test-1',
-  tokens: { input: 1234, output: 56, cacheRead: 0, cacheWrite: 0 },
-  costUsd: 0.0012,
-  latencyMs: 2345,
-  toolCalls: [],
-  ...about,
-});
 const answer = (outcome: AskAnswer['outcome'], about?: Partial<AnswerMeta>): AskAnswer => ({
   outcome,
   labels:
     outcome.kind === 'clarify' ? outcome.options.map((_, index) => `Option ${index + 1}`) : [],
-  meta: meta(about),
+  meta: answerMeta(about),
 });
 
 type Posted = { path: string; body: Record<string, unknown> };
@@ -66,30 +57,6 @@ let replies: (Response | TypeError)[] = [];
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const failure = (body: AiFailure, status: number) => json(body, status);
-
-/** An explanation that comes word by word, as the test says, and can be held back. */
-function stream() {
-  const encoder = new TextEncoder();
-  let controller!: ReadableStreamDefaultController<Uint8Array>;
-  const body = new ReadableStream<Uint8Array>({
-    start(c) {
-      controller = c;
-    },
-  });
-  const send = (event: string, data: unknown) => {
-    controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
-  };
-  return {
-    response: new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }),
-    word: (text: string) => {
-      send('delta', { text });
-    },
-    done: (text: string, verified: boolean) => {
-      send('done', { text, verified, meta: meta() });
-      controller.close();
-    },
-  };
-}
 
 beforeAll(() =>
   Promise.all([
@@ -526,7 +493,7 @@ describe('the explanation', () => {
 
   it('streams, then announces only the finished text', async () => {
     open();
-    const words = stream();
+    const words = explanation();
     replies.push(words.response);
     await userEvent.click(await explainButton());
     expect(posted[0]).toMatchObject({
@@ -552,7 +519,7 @@ describe('the explanation', () => {
 
   it('hides a text whose numbers could not be checked', async () => {
     open();
-    const words = stream();
+    const words = explanation();
     replies.push(words.response);
     await userEvent.click(await explainButton());
     act(() => {
@@ -572,7 +539,7 @@ describe('the explanation', () => {
     ['Escape', () => userEvent.keyboard('{Escape}')],
   ])('stops with %s, and keeps none of the text', async (_, press) => {
     open();
-    const words = stream();
+    const words = explanation();
     replies.push(words.response);
     const button = await explainButton();
     await userEvent.click(button);
@@ -589,7 +556,7 @@ describe('the explanation', () => {
 
   it('leaves an explanation going when Escape closes a filter panel', async () => {
     open();
-    const words = stream();
+    const words = explanation();
     replies.push(words.response);
     await userEvent.click(await explainButton());
     act(() => {
