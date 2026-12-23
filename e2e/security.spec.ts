@@ -16,7 +16,7 @@ const FIXED = {
 const nonceIn = (policy = '') => /'nonce-([^']+)'/.exec(policy)?.[1];
 
 for (const path of [...PAGES, '/no-such-page', '/no-such.page']) {
-  test(`${path || '/'} has a nonce of its own on every script`, async ({ request }) => {
+  test(`${path || '/'} has a nonce of its own on every script`, async ({ page, request }) => {
     const nonces: (string | undefined)[] = [];
     for (let visit = 0; visit < 2; visit++) {
       const response = await request.get(`/en${path}`);
@@ -27,9 +27,16 @@ for (const path of [...PAGES, '/no-such-page', '/no-such.page']) {
       expect(nonce).toBeTruthy();
       nonces.push(nonce);
 
-      const scripts = (await response.text()).match(/<script\b[^>]*>/g) ?? [];
-      expect(scripts.length).toBeGreaterThan(1);
-      expect(scripts.filter((tag) => !tag.includes(` nonce="${nonce ?? ''}"`))).toEqual([]);
+      // The browser's own parser reads the server's HTML. In a page that is open, it would hide the nonces.
+      const onScripts = await page.evaluate(
+        (html) =>
+          [...new DOMParser().parseFromString(html, 'text/html').scripts].map((script) =>
+            script.getAttribute('nonce'),
+          ),
+        await response.text(),
+      );
+      expect(onScripts.length).toBeGreaterThan(1);
+      expect(new Set(onScripts)).toEqual(new Set([nonce]));
     }
     expect(nonces[0]).not.toBe(nonces[1]);
   });
