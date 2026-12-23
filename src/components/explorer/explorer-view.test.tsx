@@ -96,6 +96,14 @@ function open({ spec, initial }: { spec?: QuerySpec; initial?: ExplorerProps['in
   return { steps };
 }
 
+/** The element that says what came last. There are others, for asking and for an explanation. */
+const announced = () => {
+  const [last, ...others] = screen
+    .getAllByRole('status')
+    .filter((region) => region.textContent !== '');
+  if (!last || others.length > 0) throw new Error('not one announcement');
+  return last;
+};
 const results = () => screen.getByRole('region', { name: 'Results' });
 const moneyOut = () => within(results()).getByText('Money out').nextSibling?.textContent;
 const filter = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name} `) });
@@ -141,7 +149,7 @@ describe('ExplorerView', () => {
     expect(moneyOut()).not.toBe(before);
     expect(results()).toHaveAttribute('aria-busy', 'false');
     expect(screen.getByRole('tabpanel').firstElementChild).not.toHaveClass('opacity-60');
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(announced()).toHaveTextContent(
       `Updated. Spending by category last month. Money out: ${shownFor(lastMonth)}. Transactions: ${String(answerTo(lastMonth).result.stats.count)}`,
     );
   });
@@ -294,6 +302,8 @@ describe('ExplorerView', () => {
     calls[0]?.answer({ ...answerTo(list), result: { ...answerTo(list).result, view: second } });
     expect(await screen.findByText('51–85, page 2 of 2')).toBeInTheDocument();
     expect(group).toHaveFocus();
+    // The totals are those of the first page, so the page has to be said.
+    expect(announced().textContent).toMatch(/^Updated\. Expenses .+ 51–85, page 2 of 2$/);
 
     // Another order starts again from the first page.
     await userEvent.click(screen.getByRole('button', { name: 'Amount' }));
@@ -301,6 +311,26 @@ describe('ExplorerView', () => {
     expect(steps.at(-1)?.query.has('page')).toBe(false);
     expect(calls.at(-1)?.spec).toEqual(byAmount);
     expect(calls.at(-1)?.params.has('page')).toBe(false);
+  });
+
+  it('announces an answer that reads like the last one', async () => {
+    open();
+    const text = announced().textContent;
+    const before = announced().firstElementChild;
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Order' }), 'By name');
+    // Nothing is said while the old answer stands in for the new one.
+    expect(screen.getAllByRole('status').map((region) => region.textContent)).not.toContain(text);
+    const [call] = calls;
+    if (!call) throw new Error('nothing was asked');
+    call.answer({
+      ...answerTo(call.spec),
+      interpretation: answerTo(opening).interpretation,
+    });
+    await waitFor(() => {
+      expect(announced().textContent).toBe(text);
+    });
+    // A screen reader hears new elements, not a text that stays.
+    expect(announced().firstElementChild).not.toBe(before);
   });
 
   it('says both sides of a comparison, even with nothing on this one', async () => {
@@ -318,7 +348,7 @@ describe('ExplorerView', () => {
     open({ spec: compare, initial: null });
     calls[0]?.answer(answer);
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent.replace(/\s/g, ' ')).toBe(
+      expect(announced().textContent.replace(/\s/g, ' ')).toBe(
         'Updated. Spending this month, compared with last month. Nov 1 – 17, 2026: $0.00. Oct 1 – 17, 2026: $120.00',
       );
     });
@@ -328,7 +358,7 @@ describe('ExplorerView', () => {
     open({ spec: { ...opening, filters: { ...opening.filters, text: 'nothing like this' } } });
     expect(within(results()).getByText('No transactions match.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(announced()).toHaveTextContent(
       'Updated. Spending with “nothing like this” in the description by category this month. No transactions match.',
     );
   });
@@ -361,9 +391,7 @@ describe('ExplorerView', () => {
       expect(clear).not.toHaveClass('invisible');
     });
     // Both answers are empty, and the second still says something new.
-    expect(screen.getByRole('status').textContent).toMatch(
-      /across all dates\. No transactions match\.$/,
-    );
+    expect(announced().textContent).toMatch(/across all dates\. No transactions match\.$/);
     await userEvent.click(clear);
     const noFilters = { ...rent, filters: {} };
     expect(calls[1]?.spec).toEqual(noFilters);

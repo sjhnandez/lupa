@@ -149,7 +149,7 @@ test.describe('with the keyboard alone', () => {
     await press(back, 'Space');
     await expect(results(page).getByRole('table')).toBeVisible();
     await press(tab);
-    await expect(results(page).getByRole('region', { name: 'Trend by day' })).toBeFocused();
+    await expect(results(page).getByRole('group', { name: 'Trend by day' })).toBeFocused();
 
     await reach(tabTo('Trend'), back);
     await press('Home', 'Enter');

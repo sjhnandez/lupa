@@ -15,8 +15,9 @@ const options = (): WidgetOptions => {
   if (!last) throw new Error('no widget');
   return last;
 };
+const onInteractive = vi.fn<(isWaiting: boolean) => void>();
 const ask = (signal = new AbortController().signal) =>
-  botToken(container, { locale: 'es', signal });
+  botToken(container, { locale: 'es', signal, onInteractive });
 
 const scriptLoads = () => {
   window.turnstile = { render, remove };
@@ -29,6 +30,7 @@ beforeEach(async () => {
   ({ botToken, SCRIPT_TIMEOUT_MS } = await import('./turnstile'));
   render.mockReset().mockReturnValue('widget-1');
   remove.mockReset();
+  onInteractive.mockReset();
 });
 afterEach(() => {
   delete window.turnstile;
@@ -70,6 +72,21 @@ describe('botToken', () => {
     });
     options().callback('a-token');
     await token;
+  });
+
+  it('says when it starts and stops waiting for the visitor', async () => {
+    window.turnstile = { render, remove };
+    const token = ask();
+    await vi.waitFor(() => {
+      expect(render).toHaveBeenCalled();
+    });
+    expect(onInteractive).not.toHaveBeenCalled();
+    options()['before-interactive-callback']();
+    expect(onInteractive).toHaveBeenLastCalledWith(true);
+    options()['after-interactive-callback']();
+    expect(onInteractive).toHaveBeenLastCalledWith(false);
+    options().callback('a-token');
+    expect(await token).toBe('a-token');
   });
 
   it.each(['error-callback', 'unsupported-callback'] as const)(

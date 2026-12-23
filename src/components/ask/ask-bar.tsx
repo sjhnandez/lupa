@@ -22,10 +22,10 @@ const KEYS_ID = 'ask-keys';
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
-/** Where there is room for the hint on the keys. A phone seldom has any. */
-const WIDE = '(min-width: 40rem)';
+/** Where the hint on the keys has no room, below Tailwind's `sm`. Few phones have any keys. */
+const NARROW = '(width < 40rem)';
 const onWidth = (change: () => void) => {
-  const media = matchMedia(WIDE);
+  const media = matchMedia(NARROW);
   media.addEventListener('change', change);
   return () => {
     media.removeEventListener('change', change);
@@ -77,7 +77,7 @@ export function AskBar({
   }
   const keys = useSyncExternalStore(
     onWidth,
-    () => (matchMedia(WIDE).matches ? (isMac() ? '⌘K' : 'Ctrl K') : null),
+    () => (matchMedia(NARROW).matches ? null : isMac() ? '⌘K' : 'Ctrl K'),
     () => 'Ctrl K',
   );
 
