@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { describeSpec, type Locale } from '@/core/describe';
@@ -23,7 +23,11 @@ beforeAll(() => import('./filter-panels'));
 /** The filters and the view's controls over a spec held in state. Every spec they make must be valid. */
 function open(
   start: QuerySpec,
-  { datasetId = 'us', locale = 'en' }: { datasetId?: DatasetId; locale?: Locale } = {},
+  {
+    datasetId = 'us',
+    locale = 'en',
+    updated = null,
+  }: { datasetId?: DatasetId; locale?: Locale; updated?: ReactNode } = {},
 ) {
   let current = start;
   const catalog = explorerCatalog(datasetId, locale);
@@ -49,6 +53,7 @@ function open(
           ctx={ctx}
           labels={labels}
           merchantNames={names}
+          updated={updated}
           onMerchantNames={(more) => {
             setNames({ ...names, ...more });
           }}
@@ -112,6 +117,19 @@ describe('filter menus', () => {
     await user.tab();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Direction' })).toHaveFocus();
+  });
+});
+
+describe('the sheet on a phone', () => {
+  it('says what changed, since nothing outside it is heard', async () => {
+    // jsdom has the dialog element, and none of its methods.
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.open = true;
+    };
+    open(spec(), { updated: 'Updated. All transactions.' });
+    await user.click(screen.getByRole('button', { name: 'Filters (0)' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+    expect(within(sheet).getByRole('status')).toHaveTextContent('Updated. All transactions.');
   });
 });
 
@@ -188,7 +206,7 @@ describe('category', () => {
   it('offers both levels, and a parent stands for its children', async () => {
     const { spec: now } = open(spec({ categories: { exclude: ['rent'] } }));
     await user.click(menu('Category'));
-    const field = await screen.findByRole('combobox', { name: 'Category' });
+    const field = await screen.findByRole('combobox', { name: 'Search categories' });
     expect(field).toHaveFocus();
     expect(inList().length).toBe(53);
 
@@ -214,7 +232,7 @@ describe('category', () => {
   it('searches by the start of words, without accents', async () => {
     open(spec(), { datasetId: 'co', locale: 'es' });
     await user.click(menu('Categoría'));
-    const field = await screen.findByRole('combobox', { name: 'Categoría' });
+    const field = await screen.findByRole('combobox', { name: 'Buscar categorías' });
     await user.type(field, 'cafe');
     expect(inList().map((o) => o.textContent)).toEqual(['Comida y bebida', 'Café']);
     await user.clear(field);
@@ -251,7 +269,7 @@ describe('merchant', () => {
   it('searches once the visitor stops typing, and adds several', async () => {
     const { spec: now } = open(spec());
     await user.click(menu('Merchant'));
-    const field = await screen.findByRole('combobox', { name: 'Merchant' });
+    const field = await screen.findByRole('combobox', { name: 'Search merchants' });
     expect(screen.getByText(/Type a name/)).toBeInTheDocument();
 
     await user.type(field, 'starbux');
@@ -278,11 +296,11 @@ describe('merchant', () => {
     open(spec());
     await user.click(menu('Merchant'));
     const said = new Set<string | null>();
-    const status = (await screen.findByRole('combobox', { name: 'Merchant' })).parentElement
+    const status = (await screen.findByRole('combobox', { name: 'Search merchants' })).parentElement
       ?.lastElementChild;
     const watch = new MutationObserver(() => said.add(status?.textContent ?? null));
     if (status) watch.observe(status, { childList: true, characterData: true, subtree: true });
-    await user.type(screen.getByRole('combobox', { name: 'Merchant' }), 'starbux');
+    await user.type(screen.getByRole('combobox', { name: 'Search merchants' }), 'starbux');
     await user.click(await option('Starbucks'));
     await new Promise((resolve) => setTimeout(resolve, 400));
     watch.disconnect();
@@ -293,7 +311,7 @@ describe('merchant', () => {
   it('keeps the highlight on its merchant when new results arrive', async () => {
     open(spec());
     await user.click(menu('Merchant'));
-    const field = await screen.findByRole('combobox', { name: 'Merchant' });
+    const field = await screen.findByRole('combobox', { name: 'Search merchants' });
     await user.type(field, 'uber');
     const eats = await option('Uber Eats');
     await user.keyboard('{ArrowDown}{ArrowDown}');
@@ -308,7 +326,7 @@ describe('merchant', () => {
   it('says when nothing is found, and when the search fails', async () => {
     open(spec());
     await user.click(menu('Merchant'));
-    const field = await screen.findByRole('combobox', { name: 'Merchant' });
+    const field = await screen.findByRole('combobox', { name: 'Search merchants' });
     await user.type(field, 'zzz');
     expect(await screen.findByText('Nothing matches.')).toBeInTheDocument();
     await user.clear(field);
@@ -320,7 +338,7 @@ describe('merchant', () => {
     const full = [...specCatalog('us').merchants].slice(0, 50);
     open(spec({ merchants: { include: full } }));
     await user.click(menu('Merchant'));
-    await user.type(await screen.findByRole('combobox', { name: 'Merchant' }), 'uber');
+    await user.type(await screen.findByRole('combobox', { name: 'Search merchants' }), 'uber');
     await waitFor(() => {
       expect(asked).toEqual(['us uber']);
     });
@@ -354,16 +372,26 @@ describe('amount', () => {
   });
 
   it.each([
-    ['abc', '', 'Write amounts as numbers'],
-    ['1.250,50', '', 'Write amounts as numbers'],
-    ['-5', '', 'Write amounts as numbers'],
-    ['20', '10', 'The first amount has to be the smaller one'],
-    ['9999999999999', '', 'Write amounts as numbers'],
-  ])('refuses %j to %j', async (min, max, message) => {
+    ['abc', '', 'Write “At least” as a number', ['At least']],
+    ['1.250,50', '', 'Write “At least” as a number', ['At least']],
+    ['-5', '', 'Write “At least” as a number', ['At least']],
+    ['9999999999999', '', 'Write “At least” as a number', ['At least']],
+    ['5', 'abc', 'Write “At most” as a number', ['At most']],
+    ['abc', 'def', 'Write both amounts as numbers', ['At least', 'At most']],
+    ['20', '10', 'The first amount has to be the smaller one', ['At least', 'At most']],
+  ])('refuses %j to %j, and says which is wrong', async (min, max, message, wrong) => {
     const { spec: now } = open(spec());
     await fill(min, max);
     expect(screen.getByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByLabelText('At least')).toHaveAttribute('aria-invalid', 'true');
+    for (const name of ['At least', 'At most']) {
+      const field = screen.getByLabelText(name);
+      expect(field).toHaveAttribute('aria-invalid', String(wrong.includes(name)));
+      // The hint is about both, and the problem only about its own.
+      expect(field).toHaveAccessibleDescription(
+        `${wrong.includes(name) ? `${screen.getByRole('alert').textContent} ` : ''}In USD. Leave one empty for no limit.`,
+      );
+    }
+    expect(screen.getByLabelText(wrong[0] ?? '')).toHaveFocus();
     expect(now().filters).toEqual({});
   });
 
@@ -466,6 +494,18 @@ describe('other conditions', () => {
     expect(screen.queryByRole('list', { name: 'More filters' })).toBeNull();
   });
 
+  it('hand the focus to the next one, and the last to the filters', async () => {
+    open(spec({ kinds: ['refund'], weekdays: ['sat', 'sun'], text: 'TST' }));
+    const remove = (name: string) => screen.getByRole('button', { name: `Remove: ${name}` });
+    await user.click(remove('Refunds'));
+    expect(remove('Weekends')).toHaveFocus();
+    // Nothing comes after the last one, so it is the one before.
+    await user.click(remove('Contains “TST”'));
+    expect(remove('Weekends')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('group', { name: 'Filters' })).toHaveFocus();
+  });
+
   it('go with "Clear filters", which keeps the view', async () => {
     const total: View = { kind: 'total', metric: 'avg' };
     const { spec: now } = open(spec({ text: 'x', direction: 'out' }, total));
@@ -543,8 +583,19 @@ describe('view', () => {
       by: 'merchant',
       sort: 'value_asc',
     });
-    await select('Group by', 'Day of the week');
-    expect(screen.queryByRole('combobox', { name: 'How many' })).toBeNull();
+  });
+
+  it('keeps the number of days of the week in its place, whatever is chosen', async () => {
+    const { spec: now } = open(spec({}, { kind: 'breakdown', metric: 'sum', by: 'weekday' }));
+    const many = screen.getByRole('combobox', { name: 'How many' });
+    expect(many).toHaveDisplayValue('All');
+    await select('How many', 'Top 3');
+    expect(now().view).toMatchObject({ by: 'weekday', limit: 3 });
+    // It used to go away with this, and the focus with it.
+    await select('How many', 'All');
+    expect(now().view).not.toHaveProperty('limit');
+    expect(many).toBeInTheDocument();
+    expect(many).toHaveFocus();
   });
 
   it('a week keeps its order until asked otherwise', () => {

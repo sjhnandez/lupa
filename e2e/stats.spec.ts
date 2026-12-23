@@ -14,8 +14,8 @@ const TEXT = {
     total: 'Questions in the last 30 days',
     unanswered: `${unanswered} got no answer`,
     asTable: 'Show as table',
-    last: /^Nov 18: 8 answers\./,
-    lastLatency: /^Nov 18: half took up to 1\.8/,
+    last: /^Nov 18 \(today, so far\): 8 answers\./,
+    lastLatency: /^Nov 18 \(today, so far\): half took up to 1\.8/,
   },
   es: {
     answers: 'Respuestas por día',
@@ -23,8 +23,8 @@ const TEXT = {
     total: 'Preguntas en los últimos 30 días',
     unanswered: `${unanswered} sin respuesta`,
     asTable: 'Ver como tabla',
-    last: /^18 de nov: 8 respuestas\./,
-    lastLatency: /^18 de nov: la mitad tardó hasta 1,8/,
+    last: /^18 de nov \(hoy, hasta ahora\): 8 respuestas\./,
+    lastLatency: /^18 de nov \(hoy, hasta ahora\): la mitad tardó hasta 1,8/,
   },
 } as const;
 

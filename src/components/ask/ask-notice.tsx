@@ -29,6 +29,16 @@ export function Unsupported({ reason, dataset }: { reason: UnsupportedReason; da
   );
 }
 
+/** Above the bot check when it needs the visitor: its box appears without a word (WCAG 4.1.3). */
+export function BotCheckNote() {
+  const t = useTranslations('Ask');
+  return (
+    <p role="alert" className="mt-3">
+      {t('botCheck')}
+    </p>
+  );
+}
+
 /** Failures that asking the same again can get past. */
 const PASSING: readonly AskFailure['error'][] = [
   'bot_check_failed',

@@ -15,7 +15,8 @@ export type AskFailure = Failure | { error: 'stale' };
 
 export type AskState =
   | { status: 'idle' }
-  | { status: 'asking'; question: string }
+  /** `needsVisitor`: the bot check is waiting for a click. */
+  | { status: 'asking'; question: string; needsVisitor: boolean }
   | { status: 'failed'; question: string; failure: AskFailure }
   | { status: 'answered'; question: string; answer: AskAnswer };
 
@@ -62,7 +63,7 @@ export function useAsk(
     const show = (state: AskState) => {
       setAsked({ datasetId, state });
     };
-    show({ status: 'asking', question });
+    show({ status: 'asking', question, needsVisitor: false });
     try {
       const client = await loadAsking().catch(() => null);
       const answer = client
@@ -70,6 +71,9 @@ export function useAsk(
             { question, isExample, datasetId, locale },
             botCheck.current,
             controller.signal,
+            (needsVisitor) => {
+              if (!controller.signal.aborted) show({ status: 'asking', question, needsVisitor });
+            },
           )
         : ({ failure: { error: 'stale' } } as const);
       if (controller.signal.aborted) return;

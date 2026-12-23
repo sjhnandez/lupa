@@ -130,7 +130,7 @@ export function Dumbbells({ view, dataset }: { view: Compare; dataset: FormatDat
                 {...mark(index)}
                 className="grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-md py-1.5 text-sm hover:bg-page sm:grid-cols-[11rem_1fr_7rem]"
               >
-                <span className="truncate">{row.label}</span>
+                <span className="wrap-anywhere">{row.label}</span>
                 <span className="relative order-last col-span-2 mx-1.5 h-6 sm:order-none sm:col-span-1">
                   {current.value !== null && previous.value !== null && (
                     <span

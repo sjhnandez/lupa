@@ -15,7 +15,7 @@ const show = (report: EvalReport, locale: 'en' | 'es' = 'en') =>
 
 /** A table's rows as text, with plain spaces. */
 const rows = (name: string) =>
-  within(screen.getByRole('region', { name }))
+  within(screen.getByRole('group', { name }))
     .getAllByRole('row')
     .map((row) =>
       [...row.children].map((cell) => cell.textContent.replace(/\s/g, ' ')).join(' | '),
@@ -123,7 +123,7 @@ describe('the tables by group', () => {
     });
     expect(rows('By kind of question')).toEqual([
       'Kind of question | Questions | claude-haiku-5-5 | claude-sonnet-5-5 | claude-opus-5-5',
-      'Amounts, in many ways of writing them | 18 | 77.8% | – | –',
+      'Amounts, in many ways of writing them | 18 | 77.8% | –No data | –No data',
       'Could mean two things | 10 | 60% | 60% | 60%',
     ]);
     expect(rows('By language and data').map((row) => row.split(' | ')[0])).toEqual([

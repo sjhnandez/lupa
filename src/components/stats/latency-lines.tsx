@@ -76,18 +76,20 @@ export function LatencyLines({ days }: { days: UsageDay[] }) {
       }
       marks={days.map(({ day: date, latency }, index) => {
         const day = shortDay(date, range);
+        const isToday = index === count - 1;
+        const named = isToday ? `${day} (${t('soFar')})` : day;
         return {
           key: date,
           tick: day,
           name: () =>
             latency
               ? t('latency.mark', {
-                  day,
+                  day: named,
                   p50: seconds(latency.p50),
                   p95: seconds(latency.p95),
                   count: latency.answers,
                 })
-              : t('latency.markEmpty', { day }),
+              : t('latency.markEmpty', { day: named }),
           tooltip: () => ({
             value: t('latency.count', { count: latency?.answers ?? 0 }),
             label: day,
@@ -98,7 +100,7 @@ export function LatencyLines({ days }: { days: UsageDay[] }) {
                   line,
                 }))
               : [],
-            details: index === count - 1 ? [t('soFar')] : [],
+            details: isToday ? [t('soFar')] : [],
           }),
         };
       })}

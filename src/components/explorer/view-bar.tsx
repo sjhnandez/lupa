@@ -143,8 +143,9 @@ function ViewControls({
     offered: readonly number[],
     onLimit: (limit: number | undefined) => void,
   ) => {
-    // Groups stop at 10 unless told otherwise; lists don't stop.
-    const usual = view.kind === 'list' ? undefined : DEFAULT_GROUPS;
+    // Groups stop at 10 unless told otherwise. Lists don't stop, and there are only 7 days of the week.
+    const isWhole = view.kind === 'list' || (view.kind === 'breakdown' && view.by === 'weekday');
+    const usual = isWhole ? undefined : DEFAULT_GROUPS;
     const numbers = [...new Set([...offered, ...(limit === undefined ? [] : [limit])])];
     return (
       <SelectField
@@ -236,10 +237,9 @@ function ViewControls({
               set({ ...view, sort });
             }}
           />
-          {(view.by !== 'weekday' || view.limit !== undefined) &&
-            limitField(view.limit, [5, 10, 20], (limit) => {
-              set(withLimit(view, limit));
-            })}
+          {limitField(view.limit, view.by === 'weekday' ? [3, 5] : [5, 10, 20], (limit) => {
+            set(withLimit(view, limit));
+          })}
         </>
       )}
       {view.kind === 'trend' && (

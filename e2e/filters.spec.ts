@@ -12,7 +12,7 @@ test('each filter narrows the answer and reads back in the sentence', async ({ p
   await page.goto('/en');
   await inFilters(page, async (filters) => {
     await menu(filters, 'Category').click();
-    const field = filters.getByRole('combobox', { name: 'Category' });
+    const field = filters.getByRole('combobox', { name: 'Search categories' });
     await field.fill('coff');
     await filters.getByRole('option', { name: 'Coffee' }).click();
     await field.press('Escape');
@@ -20,7 +20,7 @@ test('each filter narrows the answer and reads back in the sentence', async ({ p
     await expect(menu(filters, 'Category')).toHaveText('Coffee');
 
     await menu(filters, 'Merchant').click();
-    await filters.getByRole('combobox', { name: 'Merchant' }).fill('starbux');
+    await filters.getByRole('combobox', { name: 'Search merchants' }).fill('starbux');
     await filters.getByRole('option', { name: 'Starbucks' }).click();
     await page.keyboard.press('Escape');
 
@@ -112,7 +112,7 @@ test.describe('with the keyboard', () => {
 
     await menu(page, 'Category').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('combobox', { name: 'Category' })).toBeFocused();
+    await expect(page.getByRole('combobox', { name: 'Search categories' })).toBeFocused();
     await page.keyboard.type('trans');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');

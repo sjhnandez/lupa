@@ -25,7 +25,9 @@ test('nothing found: wider dates find it, and Back returns', async ({ page }) =>
   await expect(total(page, 'Transactions')).toHaveText(/^\d+$/);
   await expect(sentence(page)).toHaveText(/across all dates\.$/);
   await expect(results(page)).toBeFocused();
-  await expect(page.getByRole('status')).toContainText(/^Updated\. .+\. Money out: \$/);
+  await expect(page.getByRole('status').filter({ hasText: 'Updated.' })).toContainText(
+    /^Updated\. .+\. Money out: \$/,
+  );
   // The other filters stay.
   await inFilters(page, async (filters) => {
     await expect(menu(filters, 'Period')).toHaveText('All dates');

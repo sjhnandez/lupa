@@ -33,7 +33,9 @@ export const OnAPhone: Story = {
 /** The last day of each chart, as the pointer or the keyboard shows it. */
 export const WithATooltip: Story = {
   play: async ({ canvasElement }) => {
-    const mark = within(canvasElement).getByRole('img', { name: /^Nov 18: half took up to/ });
+    const mark = within(canvasElement).getByRole('img', {
+      name: /^Nov 18 \(today, so far\): half took up to/,
+    });
     mark.focus();
     await expect(await within(canvasElement).findByText('today, so far')).toBeVisible();
   },
@@ -45,7 +47,7 @@ export const AsTables: Story = {
     for (const toggle of canvas.getAllByRole('button', { name: 'Show as table' })) {
       await userEvent.click(toggle);
     }
-    await expect(canvas.getByRole('region', { name: 'Time to a new answer' })).toBeVisible();
+    await expect(canvas.getByRole('group', { name: 'Time to a new answer' })).toBeVisible();
   },
 };
 

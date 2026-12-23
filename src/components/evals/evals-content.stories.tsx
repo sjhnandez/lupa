@@ -60,7 +60,7 @@ export const AsTables: Story = {
       await userEvent.click(toggle);
     }
     await expect(
-      canvas.getByRole('region', { name: 'All questions, right every time' }),
+      canvas.getByRole('group', { name: 'All questions, right every time' }),
     ).toBeVisible();
   },
 };

@@ -1,7 +1,19 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 /** One row: its name first, then a cell for each other column. */
 export type Row = { key: string; cells: ReactNode[] };
+
+/** A dash for the eyes. Many screen readers skip it, so they get the words. */
+export function NoValue() {
+  const t = useTranslations('Charts');
+  return (
+    <>
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">{t('noData')}</span>
+    </>
+  );
+}
 
 /** A table of values with the names on the left, for a chart's values or on its own. */
 export function DataTable({
@@ -20,7 +32,7 @@ export function DataTable({
     // Wide tables scroll inside their own box, which the keyboard can reach.
     <div
       className={`overflow-auto ${className}`}
-      role="region"
+      role="group"
       aria-label={caption}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
@@ -48,7 +60,7 @@ export function DataTable({
               </th>
               {others.map((cell, i) => (
                 <td key={columns[i + 1]} className="py-2 ps-4 text-end whitespace-nowrap">
-                  {cell}
+                  {cell === '–' ? <NoValue /> : cell}
                 </td>
               ))}
             </tr>

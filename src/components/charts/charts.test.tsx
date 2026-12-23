@@ -187,6 +187,7 @@ describe('Trend', () => {
     renderWithIntl(<Trend view={days} dataset={us} />);
     expect(days.buckets.length).toBeGreaterThan(500);
     expect(marks()).toHaveLength(2);
+    expect(screen.getByRole('group')).toHaveAccessibleName(/“Show as table” has all of them\.$/);
     const user = userEvent.setup();
     await user.tab();
     expect(document.activeElement).toHaveAccessibleName(
@@ -203,9 +204,22 @@ describe('Trend', () => {
     );
   });
 
+  it('has every mark in the page when they are few, to be read one after another', () => {
+    renderWithIntl(<Trend view={months} dataset={us} />);
+    expect(names()).toHaveLength(months.buckets.length);
+    expect(names()[0]).toMatch(/^January: /);
+    expect(screen.getByRole('group')).toHaveAccessibleName(
+      'Columns. Use the arrow keys to move between them.',
+    );
+    // One stop for the keyboard all the same.
+    expect(marks().filter((mark) => mark.tabIndex === 0)).toHaveLength(1);
+  });
+
   it('names the average beside a dashed line, and says which month is not over', async () => {
     renderWithIntl(<Trend view={months} dataset={us} />);
-    expect(screen.getByText(/^Average \$[\d,.]+$/)).toBeInTheDocument();
+    const average = screen.getByText(/^Average \$[\d,.]+$/);
+    expect(average.closest('[aria-hidden="true"]')).toBeNull();
+    expect(names().at(-1)).toMatch(/^November \(not the whole period\): /);
     expect(document.querySelector('svg line')).toHaveAttribute('stroke-dasharray');
     await userEvent.tab();
     expect(tooltip()?.textContent).toMatch(
@@ -256,7 +270,9 @@ describe('Trend', () => {
     const weeks = viewOf({ kind: 'trend', metric: 'count', bucket: 'week' });
     renderWithIntl(<Trend view={weeks} dataset={us} />);
     expect(screen.getByText('Nov 1')).toBeInTheDocument();
-    expect(plain(names().at(-1))).toMatch(/^Nov 15 – 21: \d+ transactions\.$/);
+    expect(plain(names().at(-1))).toMatch(
+      /^Nov 15 – 21 \(not the whole period\): \d+ transactions\.$/,
+    );
   });
 
   it('has round numbers on its axis, in pesos too', () => {
