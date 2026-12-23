@@ -81,6 +81,14 @@ screen-reader-accessible with a table view.
 - **The average line has a gap around it where it crosses a column,** in every theme. Its gray on the blue columns had a contrast of
   about 1.4 to 1, and in forced colours the two are the same colour.
 
+### As built (M5.1): the charts of /stats
+
+- **One frame for every chart over time,** `src/components/charts/plot.tsx`: axes, grid, marks, keyboard, pointer and
+  tooltip. The explorer's trend uses it too, and its screenshots didn't change by a pixel.
+- **The last values of the two latency lines are in the legend above the plot,** for the reason M2.4 gives: at the
+  ends of the lines they would cover each other.
+- **A day with new answers between two without is a dot.** A line needs two days, and wouldn't show it.
+
 ## Consequences
 
 - Full control of chart marks and accessibility, in a small bundle; but every chart behaviour
