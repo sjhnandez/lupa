@@ -147,7 +147,8 @@ The report decides, by a rule that was written before any result ([evals.md](eva
 1. **Ask both splits on every model,** 3 times: `pnpm eval --impl real --max-cost 10`. It costs about USD 10.
 2. **Commit the report,** so that `/evals` shows why.
 3. **Set the models it names** in `AI_MODEL_PARSE` (questions) and `AI_MODEL_EXPLAIN` (explanations), and redeploy.
-   A model without a price in `src/core/pricing.ts` is refused, because its cost couldn't be counted.
+   A model without a price in `src/core/pricing.ts` can't be counted, so with one every live question fails with a
+   500, and `/api/health` says that the budget is `unknown`.
 4. **Check** by asking something new: "How this was answered" names the model.
 
 Stored answers belong to the model that gave them, so the new one starts without any. The recorded examples keep
