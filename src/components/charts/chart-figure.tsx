@@ -38,6 +38,7 @@ export function ChartFigure({
         <button
           type="button"
           aria-pressed={asTable}
+          aria-describedby={id}
           onClick={() => {
             setAsTable(!asTable);
           }}

@@ -69,6 +69,10 @@ export function AboutContent() {
           </dt>
           <dd>{t('keyboard.enter')}</dd>
           <dt>
+            <kbd className={keyClass}>← →</kbd>
+          </dt>
+          <dd>{t('keyboard.arrows')}</dd>
+          <dt>
             <kbd className={keyClass}>Ctrl + K</kbd>
           </dt>
           <dd>{t('keyboard.ctrlK')}</dd>

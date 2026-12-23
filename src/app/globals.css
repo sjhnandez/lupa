@@ -45,6 +45,14 @@
     outline-offset: 2px;
   }
 
+  /* In forced colours everything has the text's colour, so what is switched off needs the system's gray. */
+  @media (forced-colors: active) {
+    :disabled {
+      border-color: GrayText !important;
+      color: GrayText !important;
+    }
+  }
+
   /* Plan 10.2: no motion beyond short fades, and none at all when the visitor asks for less. */
   @media (prefers-reduced-motion: reduce) {
     *,

@@ -86,7 +86,8 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
     ];
   };
   const marks = buckets.map((bucket, index) => {
-    const { label, value } = bucket;
+    const { value } = bucket;
+    const label = bucket.partial ? `${bucket.label} (${t('partial')})` : bucket.label;
     return {
       key: bucket.start,
       tick: names[index] ?? '',
@@ -97,7 +98,7 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
           ? t('markCount', { label, transactions })
           : t('mark', { label, value: format(value), transactions });
       },
-      tooltip: () => ({ value: format(value), label, details: details(index) }),
+      tooltip: () => ({ value: format(value), label: bucket.label, details: details(index) }),
     };
   });
 
@@ -106,9 +107,12 @@ export function Trend({ view, dataset }: { view: TrendView; dataset: FormatDatas
       label={isLine ? t('line') : t('columns')}
       ticks={ticks.map((tick) => ({ height: scale(tick), label: tickLabel(tick) }))}
       marks={marks}
-      // Above the plot, where they can't cover a mark. The table and the marks' names have both.
+      // Above the plot, where they can't cover a mark. The last day's value is also its mark's name.
       above={
-        <p aria-hidden="true" className="col-span-2 mb-3 flex items-center gap-2 text-sm text-ink">
+        <p
+          aria-hidden={isLine}
+          className="col-span-2 mb-3 flex items-center gap-2 text-sm text-ink"
+        >
           {isLine && last && (
             <>
               <span className="size-2.5 rounded-full bg-accent" />

@@ -24,6 +24,8 @@ export type WidgetOptions = {
   'refresh-expired': 'never';
   'response-field': false;
   callback: (token: string) => void;
+  'before-interactive-callback': () => void;
+  'after-interactive-callback': () => void;
   'error-callback': () => void;
   'unsupported-callback': () => void;
 };
@@ -66,7 +68,8 @@ function loadTurnstile(): Promise<Turnstile | null> {
 
 /**
  * A token for one request, since each can be checked only once. Nothing shows in `container` unless
- * Cloudflare wants the visitor to do something, and then there is no hurry.
+ * Cloudflare wants the visitor to do something. There is no hurry then. `onInteractive` hears when that
+ * starts and ends, since a box that appears is easy to miss.
  *
  * Undefined when there is no token to be had. The question is still worth sending: the examples and the
  * stored answers don't need one, and the server has the last word on the rest. Rejects only when `signal`
@@ -74,7 +77,11 @@ function loadTurnstile(): Promise<Turnstile | null> {
  */
 export async function botToken(
   container: HTMLElement,
-  { locale, signal }: { locale: Locale; signal: AbortSignal },
+  {
+    locale,
+    signal,
+    onInteractive,
+  }: { locale: Locale; signal: AbortSignal; onInteractive: (isWaiting: boolean) => void },
 ): Promise<string | undefined> {
   const turnstile = await loadTurnstile();
   signal.throwIfAborted();
@@ -103,6 +110,12 @@ export async function botToken(
           'refresh-expired': 'never',
           'response-field': false,
           callback: resolve,
+          'before-interactive-callback': () => {
+            onInteractive(true);
+          },
+          'after-interactive-callback': () => {
+            onInteractive(false);
+          },
           'error-callback': giveUp,
           'unsupported-callback': giveUp,
         });
