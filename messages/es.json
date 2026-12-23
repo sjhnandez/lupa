@@ -423,7 +423,76 @@
   },
   "Stats": {
     "title": "Uso y costo",
-    "intro": "Aquí aparecerán las preguntas por día, la latencia y el costo frente al presupuesto mensual."
+    "intro": "Qué le preguntaron los visitantes a Lupa, cuánto tardó la IA en responder y cuánto costó. Los días y los meses están en UTC, y los números pueden tener {minutes} minutos.",
+    "failed": "Estos números no se pueden leer en este momento. Intenta de nuevo en un momento.",
+    "none": "Nadie ha preguntado nada en los últimos {days} días.",
+    "byDay": "Día por día",
+    "soFar": "hoy, hasta ahora",
+    "tiles": {
+      "questions": "Preguntas en los últimos {days} días",
+      "free": "Respondidas sin volver a consultar a la IA",
+      "freeDetail": "{recorded, plural, one {# de un ejemplo} other {# de ejemplos}}, {cache} de respuestas anteriores",
+      "latency": "Tiempo mediano de una respuesta nueva",
+      "latencyDetail": "en {count, plural, one {# respuesta} other {# respuestas}}"
+    },
+    "budget": {
+      "title": "Presupuesto de IA de {month}",
+      "value": "{used} de {cap}",
+      "share": "{share} usado",
+      "available": "Cuando se acabe, los ejemplos y los filtros seguirán funcionando.",
+      "low": "Casi agotado. Después, los ejemplos y los filtros seguirán funcionando.",
+      "exhausted": "Agotado hasta el próximo mes. Los ejemplos y los filtros siguen funcionando."
+    },
+    "sources": {
+      "live": "Respuesta nueva de la IA",
+      "cache": "Respuesta anterior, guardada",
+      "recorded": "Ejemplo grabado"
+    },
+    "questions": {
+      "title": "Preguntas por día",
+      "count": "{count, plural, =0 {Ninguna pregunta} one {# pregunta} other {# preguntas}}",
+      "mark": "{day}: {count, plural, =0 {ninguna pregunta} one {# pregunta} other {# preguntas}}. Nuevas: {live}. Guardadas: {cache}. Grabadas: {recorded}.",
+      "busiest": "El día con más preguntas fue el {day}, con {count, plural, one {# pregunta} other {# preguntas}}.",
+      "most": "Lo máximo en un día fue {count, plural, one {# pregunta} other {# preguntas}}, en varios días."
+    },
+    "latency": {
+      "title": "Tiempo de una respuesta nueva",
+      "caption": "En los últimos {days} días, la mitad de las respuestas nuevas tardó hasta {p50}, y el 95%, hasta {p95}.",
+      "none": "La IA no dio respuestas nuevas en este tiempo, así que no hay espera que mostrar.",
+      "p50": "La mitad tarda hasta",
+      "p95": "El 95% tarda hasta",
+      "on": "el {day}",
+      "count": "{count, plural, =0 {Ninguna respuesta nueva} one {# respuesta nueva} other {# respuestas nuevas}}",
+      "mark": "{day}: la mitad tardó hasta {p50}, y el 95%, hasta {p95}, en {count, plural, one {# respuesta nueva} other {# respuestas nuevas}}.",
+      "markEmpty": "{day}: ninguna respuesta nueva."
+    },
+    "columns": {
+      "day": "Día",
+      "questions": "Preguntas",
+      "answers": "Respuestas nuevas",
+      "explanations": "Explicaciones",
+      "result": "Resultado"
+    },
+    "outcomes": {
+      "title": "En qué terminaron",
+      "body": "Todas las preguntas, y todas las explicaciones de una vista, según cómo terminaron. No se cuentan las que rechazó la verificación contra bots o un límite.",
+      "unknown": "De otra versión",
+      "table": "Resultados de preguntas y explicaciones"
+    },
+    "results": {
+      "query": "Respondida con una vista",
+      "clarify": "Se preguntó cuál de varias opciones era",
+      "unsupported": "Rechazada: Lupa no puede responder eso",
+      "verified": "Explicada, con todos los números revisados",
+      "unverified": "Explicada con un número equivocado, y ocultada",
+      "aborted": "El visitante la detuvo o se fue",
+      "ai_busy": "La IA estaba ocupada",
+      "ai_timeout": "La IA tardó demasiado",
+      "ai_refused": "La IA no quiso responder",
+      "invalid_output": "La respuesta de la IA no se pudo usar",
+      "ai_failed": "La IA falló",
+      "budget_exhausted": "El presupuesto se había agotado"
+    }
   },
   "About": {
     "title": "Cómo funciona",

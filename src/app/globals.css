@@ -16,6 +16,9 @@
   --color-muted: var(--chart-muted);
   --color-previous: var(--chart-previous);
   --color-current-period: var(--chart-current);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-warning: var(--status-warning);
   --color-critical: var(--status-critical);
   --color-success: var(--success);
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;

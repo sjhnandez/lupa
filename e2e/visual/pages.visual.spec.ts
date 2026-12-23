@@ -91,8 +91,8 @@ for (const [name, view] of [
   });
 }
 
-// The explorer as it opens, in both languages and both themes, and the two content pages. Not /evals: every
-// new report would change its picture. Its stories cover it, on a made-up report.
+// The explorer as it opens, in both languages and both themes, the two content pages, and /stats on made-up
+// usage. Not /evals: every new report would change its picture. Its stories cover it, on a made-up report.
 for (const locale of ['en', 'es'] as const) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`explorer, ${locale}, ${colorScheme}`, async ({ page }) => {
@@ -110,6 +110,8 @@ for (const locale of ['en', 'es'] as const) {
 for (const [path, locale, colorScheme] of [
   ['about', 'en', 'light'],
   ['accessibility', 'es', 'dark'],
+  ['stats', 'en', 'light'],
+  ['stats', 'es', 'dark'],
 ] as const) {
   test(`${path}, ${locale}, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
