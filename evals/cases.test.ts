@@ -11,18 +11,11 @@ import type { Filters, QuerySpec } from '@/core/spec';
 import { validateSpec } from '@/core/validate';
 import { DATASET_IDS, queryContext, specCatalog, type DatasetId } from '@/data/catalog';
 import { examples } from '@/data/examples';
+import { PARSE_TAGS, SPLITS, type ParseTag } from '@/server/eval-report';
 
 import { answer, generated } from '../test/helpers/answers';
 
-import {
-  loadExplainCases,
-  loadParseCases,
-  PARSE_TAGS,
-  ParseCaseSchema,
-  SPLITS,
-  TODAYS,
-  type ParseTag,
-} from './cases';
+import { loadExplainCases, loadParseCases, ParseCaseSchema, TODAYS } from './cases';
 
 const parse = loadParseCases();
 const explain = loadExplainCases();
@@ -271,7 +264,9 @@ describe('the explain cases (plan 9.1)', () => {
   it('are valid, and have a main number to say', () => {
     for (const { id, dataset, locale, today, spec } of explain) {
       expect(validateSpec(spec, specCatalog(dataset)), id).toMatchObject({ ok: true });
-      expect(answer(dataset, today, locale, spec).facts.main?.raw, id).toBeGreaterThan(0);
+      const { main } = answer(dataset, today, locale, spec).facts;
+      // Of a count of 1 the natural thing to say is "one", which isn't the figure as formatted.
+      expect(main?.raw, id).toBeGreaterThan(main?.kind === 'count' ? 1 : 0);
     }
   });
 });

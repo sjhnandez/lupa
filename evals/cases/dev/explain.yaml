@@ -162,7 +162,7 @@
     filters:
       period: { type: relative, unit: year, offset: 0, toDate: true }
       merchants: { include: [co_cabify] }
-      amount: { min: 20000 }
+      amount: { min: 12000 }
     view: { kind: list }
   why: "The filter's own amount can be said, and it isn't a result."
 

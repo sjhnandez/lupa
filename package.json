@@ -42,6 +42,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.ts",
     "db:seed": "node --env-file-if-exists=.env.local scripts/db-seed.ts",
     "db:materialize": "node --env-file-if-exists=.env.local scripts/db-materialize.ts",
+    "eval": "node scripts/eval.ts",
     "examples:record": "node scripts/with-test-db.ts node scripts/record-examples.ts",
     "bench:query": "node scripts/bench-query.ts",
     "retro": "node scripts/retro.ts",

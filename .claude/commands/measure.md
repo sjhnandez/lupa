@@ -6,7 +6,7 @@ argument-hint: <the claim, as you would write it in the pull request>
 Vet this claim before it goes in a pull request: $ARGUMENTS
 
 Numbers here come from `pnpm bench:query` (300 ms at p95, plan 10.3), `pnpm bundle:check`
-(175 KB), `pnpm lighthouse`, `pnpm mutation` and, from M4, `pnpm eval`. This server is shared,
+(175 KB), `pnpm lighthouse`, `pnpm mutation` and `pnpm eval`. This server is shared,
 and builds, test suites and Stryker load it, so a number taken at the wrong moment is noise.
 Answer each question with evidence from a run, not from reading the code.
 
