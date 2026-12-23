@@ -1,20 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { test } from '@playwright/test';
 
 import { encodeSpec } from '../../src/core/encode';
 import type { QuerySpec } from '../../src/core/spec';
 
-/**
- * The footer shows the app version, which every release pull request changes. A mask isn't
- * enough: a longer or wider version moves the links beside it. So the screenshots replace the
- * version with 0.0.0 first; the e2e and Storybook tests cover the real footer text.
- */
-async function normalizeVersion(page: Page): Promise<void> {
-  const link = page.getByRole('contentinfo').getByRole('link', { name: /^(Version|Versión) / });
-  await expect(link).toBeVisible();
-  await link.evaluate((element) => {
-    element.textContent = element.textContent.replace(/\d+\.\d+\.\d+\S*/, '0.0.0');
-  });
-}
+import { comparePage } from './compare';
 
 const thisMonth = { type: 'relative', unit: 'month', offset: 0, toDate: true } as const;
 const lastMonth = { type: 'relative', unit: 'month', offset: -1 } as const;
@@ -59,11 +48,7 @@ for (const [name, spec] of Object.entries(VIEWS)) {
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
         const ds = locale === 'es' ? 'co' : 'us';
         await page.goto(`/${locale}?ds=${ds}&s=${encodeSpec({ v: 1, ...spec })}`);
-        await page.evaluate(() => document.fonts.ready);
-        await normalizeVersion(page);
-        await expect(page).toHaveScreenshot(`${name}-${locale}-${colorScheme}.png`, {
-          fullPage: true,
-        });
+        await comparePage(page, `${name}-${locale}-${colorScheme}`);
       });
     }
   }
@@ -85,9 +70,7 @@ for (const [name, view] of [
     });
     const filters = { period: name === 'months' ? thisYear : thisMonth, direction: 'out' } as const;
     await page.goto(`/en?s=${encodeSpec({ v: 1, filters, view })}`);
-    await page.evaluate(() => document.fonts.ready);
-    await normalizeVersion(page);
-    await expect(page).toHaveScreenshot(`${name}-forced-colors.png`, { fullPage: true });
+    await comparePage(page, `${name}-forced-colors`);
   });
 }
 
@@ -98,11 +81,7 @@ for (const locale of ['en', 'es'] as const) {
     test(`explorer, ${locale}, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await page.goto(`/${locale}`);
-      await page.evaluate(() => document.fonts.ready);
-      await normalizeVersion(page);
-      await expect(page).toHaveScreenshot(`explorer-${locale}-${colorScheme}.png`, {
-        fullPage: true,
-      });
+      await comparePage(page, `explorer-${locale}-${colorScheme}`);
     });
   }
 }
@@ -116,10 +95,6 @@ for (const [path, locale, colorScheme] of [
   test(`${path}, ${locale}, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(`/${locale}/${path}`);
-    await page.evaluate(() => document.fonts.ready);
-    await normalizeVersion(page);
-    await expect(page).toHaveScreenshot(`${path}-${locale}-${colorScheme}.png`, {
-      fullPage: true,
-    });
+    await comparePage(page, `${path}-${locale}-${colorScheme}`);
   });
 }
