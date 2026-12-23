@@ -60,7 +60,7 @@ export function BreakdownBars({ view, dataset }: { view: Breakdown; dataset: For
               {...mark(index)}
               className="grid gap-x-3 rounded-md py-1.5 hover:bg-page sm:grid-cols-[11rem_1fr] sm:items-center"
             >
-              <span className="truncate text-sm">{row.label}</span>
+              <span className="text-sm wrap-anywhere">{row.label}</span>
               <span className="flex min-h-5 items-center gap-2">
                 <span
                   className={`h-5 min-w-0.5 rounded-e-[4px] ${

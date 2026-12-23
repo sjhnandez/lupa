@@ -8,7 +8,7 @@ import type { Dataset } from '@/data/catalog/types';
 
 import { buttonClass } from '../explorer/field';
 
-import { Failed } from './ask-notice';
+import { BotCheckNote, Failed } from './ask-notice';
 import { loadAsking, type AskFailure } from './use-ask';
 
 /** What Escape closes before it stops an explanation: a filter's panel, the phone's sheet, a chart's tooltip. */
@@ -17,9 +17,12 @@ const ESCAPE_CLOSES =
 
 type State =
   | { status: 'idle' | 'stopped' | 'unverified' }
-  | { status: 'writing'; text: string }
+  /** `needsVisitor`: the bot check is waiting for a click. */
+  | { status: 'writing'; text: string; needsVisitor: boolean }
   | { status: 'done'; text: string }
   | { status: 'failed'; failure: AskFailure };
+
+const WRITING = { status: 'writing', text: '', needsVisitor: false } as const;
 
 /**
  * A short explanation of the view, written by the AI as the visitor watches (plan 4.2, 4.6). It is the only
@@ -64,13 +67,18 @@ export function ExplainPanel({ spec, dataset }: { spec: QuerySpec; dataset: Data
     if (!loaded) return { status: 'failed', failure: { error: 'stale' } };
     const { explainView, botToken } = loaded;
     const container = botCheck.current;
-    const token = container ? await botToken(container, { locale, signal }) : undefined;
+    const onInteractive = (needsVisitor: boolean) => {
+      if (!signal.aborted) setState({ ...WRITING, needsVisitor });
+    };
+    const token = container
+      ? await botToken(container, { locale, signal, onInteractive })
+      : undefined;
     let text = '';
     const last = await explainView(
       { spec, datasetId: dataset.id, locale, token },
       (more) => {
         text += more;
-        if (!signal.aborted) setState({ status: 'writing', text });
+        if (!signal.aborted) setState({ status: 'writing', text, needsVisitor: false });
       },
       signal,
     );
@@ -82,7 +90,7 @@ export function ExplainPanel({ spec, dataset }: { spec: QuerySpec; dataset: Data
     current.current?.abort();
     const controller = new AbortController();
     current.current = controller;
-    setState({ status: 'writing', text: '' });
+    setState(WRITING);
     try {
       const next = await run(controller.signal);
       if (!controller.signal.aborted) setState(next);
@@ -106,19 +114,21 @@ export function ExplainPanel({ spec, dataset }: { spec: QuerySpec; dataset: Data
       >
         {t(writing ? 'stop' : state.status === 'idle' ? 'start' : 'again')}
       </button>
+      {writing && state.needsVisitor && <BotCheckNote />}
       <div ref={botCheck} className="mt-2 empty:hidden" />
-      {writing && <p className="mt-3 max-w-prose">{state.text || t('working')}</p>}
       {/* i18n-keys: Ask.explain.start, Ask.explain.stop, Ask.explain.again */}
       {/* i18n-keys: Ask.explain.stopped, Ask.explain.unverified */}
-      {/* There from the first press on, while the words come, so that the finished text is announced. */}
-      {state.status !== 'idle' && (
-        <div role="status" aria-label={t('title')} className="mt-3 max-w-prose empty:hidden">
-          {state.status === 'done' && <p>{state.text}</p>}
-          {(state.status === 'stopped' || state.status === 'unverified') && (
-            <p>{t(state.status)}</p>
-          )}
-        </div>
-      )}
+      {/* Always there and never hidden: a screen reader announces only what changes in a place it knows. */}
+      <div role="status" aria-label={t('title')} className="max-w-prose">
+        {writing && !state.needsVisitor && (
+          <p className={state.text ? 'sr-only' : 'mt-3'}>{t('working')}</p>
+        )}
+        {state.status === 'done' && <p className="mt-3">{state.text}</p>}
+        {(state.status === 'stopped' || state.status === 'unverified') && (
+          <p className="mt-3">{t(state.status)}</p>
+        )}
+      </div>
+      {writing && state.text && <p className="mt-3 max-w-prose">{state.text}</p>}
       {state.status === 'failed' && <Failed failure={state.failure} />}
     </div>
   );

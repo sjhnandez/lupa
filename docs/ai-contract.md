@@ -69,6 +69,11 @@ whatever `verified` says, and the interface hides a text that isn't verified. Se
 the contract tests fail a `done` that is verified with an unknown number, and one that isn't verified
 when every number is known.
 
+What `explain` gets is ours, not the visitor's. The one place in a spec for their words is `filters.text`,
+which is also in `facts.question`. The route answers 404 `no_data` when nothing matches, before it calls the
+module, and passes the text as it was looked for, in lower case and without accents. So a text that gets here
+is part of a transaction's description. `parse` has no such protection: `question` is whatever somebody typed.
+
 **The trace** lists every API call, the failed ones included, with the model that answered. The budget
 is settled from it with [`pricing.ts`](../src/core/pricing.ts): `inputTokens` is the uncached input, as
 the API counts it, apart from cache reads and writes. A call whose `model` isn't in the price table (a
@@ -140,7 +145,7 @@ cases that name a merchant and at most 10% of those that don't. S3 adds a p50 ti
 
 Each code becomes one response (plan 7.8, [`ai-failure.ts`](../src/server/ai-failure.ts)), and the
 interface has a message for each (plan 4.6). The routes add their own failures before the module is
-called: `ai_disabled`, `bot_check_failed`, `rate_limited` and `budget_exhausted`.
+called: `ai_disabled`, `no_data` (only Explain), `bot_check_failed`, `rate_limited` and `budget_exhausted`.
 
 | AiError          | When                                                                              | Response             |
 | ---------------- | --------------------------------------------------------------------------------- | -------------------- |

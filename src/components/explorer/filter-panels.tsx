@@ -352,6 +352,7 @@ export function AmountPanel({
   const locale = useLocale();
   const id = useId();
   const first = useRef<HTMLInputElement>(null);
+  const second = useRef<HTMLInputElement>(null);
   const decimalComma = locale === 'es' && dataset.id === 'co';
   const write = (value: number | undefined) =>
     value === undefined
@@ -368,26 +369,32 @@ export function AmountPanel({
   };
   const [min, setMin] = useState(write(amount?.min));
   const [max, setMax] = useState(write(amount?.max));
-  const [wrong, setWrong] = useState<'number' | 'order' | null>(null);
+  const [wrong, setWrong] = useState<'min' | 'max' | 'both' | 'order' | null>(null);
 
   useEffect(() => {
     first.current?.focus();
   }, []);
 
+  const fail = (what: NonNullable<typeof wrong>) => {
+    setWrong(what);
+    (what === 'max' ? second : first).current?.focus();
+  };
+
+  const isWrong = (name: 'min' | 'max') => wrong === name || wrong === 'both' || wrong === 'order';
   const field = (name: 'min' | 'max', value: string, set: (value: string) => void) => (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <label htmlFor={`${id}-${name}`} className="text-sm">
         {t(name)}
       </label>
       <input
-        ref={name === 'min' ? first : undefined}
+        ref={name === 'min' ? first : second}
         id={`${id}-${name}`}
         type="text"
         inputMode="decimal"
         autoComplete="off"
         value={value}
-        aria-invalid={wrong !== null}
-        aria-describedby={wrong ? `${id}-wrong` : undefined}
+        aria-invalid={isWrong(name)}
+        aria-describedby={isWrong(name) ? `${id}-wrong ${id}-hint` : `${id}-hint`}
         onChange={(event) => {
           set(event.target.value);
           setWrong(null);
@@ -403,8 +410,9 @@ export function AmountPanel({
       onSubmit={(event) => {
         event.preventDefault();
         const [low, high] = [read(min), read(max)];
-        if (low === null || high === null) setWrong('number');
-        else if (low !== undefined && high !== undefined && low > high) setWrong('order');
+        if (low === null || high === null)
+          fail(low !== null ? 'max' : high !== null ? 'min' : 'both');
+        else if (low !== undefined && high !== undefined && low > high) fail('order');
         else {
           onApply({
             ...(low === undefined ? {} : { min: low }),
@@ -417,12 +425,14 @@ export function AmountPanel({
         {field('min', min, setMin)}
         {field('max', max, setMax)}
       </div>
-      <p className="mt-2 text-sm text-ink-secondary">
+      <p id={`${id}-hint`} className="mt-2 text-sm text-ink-secondary">
         {t('amountHint', { currency: dataset.currency })}
       </p>
       {wrong && (
         <p id={`${id}-wrong`} role="alert" className="mt-2 text-sm font-medium">
-          {wrong === 'number' ? t('wrongNumber', { example: write(1250.5) }) : t('wrongOrder')}
+          {wrong === 'order'
+            ? t('wrongOrder')
+            : t('wrongNumber', { field: wrong, example: write(1250.5) })}
         </p>
       )}
       <button type="submit" className={`${buttonClass} mt-3`}>

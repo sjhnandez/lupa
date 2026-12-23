@@ -4,6 +4,9 @@ How to deploy Lupa, undo a deployment, and deal with what goes wrong. It's for t
 their Vercel, Anthropic, Cloudflare or Neon account. What the platforms do was checked against their
 documentation on 2026-12-22.
 
+Until the launch (M6) the address below doesn't exist. Production is then at its Vercel address, behind
+Vercel's login.
+
 `vercel` below stands for `pnpm dlx vercel@69.6.0`, run in the repository's folder.
 
 ## Is it working?

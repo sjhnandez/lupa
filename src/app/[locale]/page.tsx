@@ -7,6 +7,7 @@ import type { ExplorerProps } from '@/components/explorer/explorer-view';
 import { AskExamples } from '@/components/ask/ask-examples';
 import type { AnswerRequest } from '@/components/explorer/fetch-answer';
 import { PageIntro } from '@/components/layout/page-intro';
+import { SkipLink } from '@/components/layout/skip-link';
 import { defaultSpec } from '@/core/default-spec';
 import { CATALOGS } from '@/data/catalog';
 import { examples } from '@/data/examples';
@@ -66,6 +67,7 @@ export default async function ExplorerPage({ searchParams }: PageProps<'/[locale
   return (
     <>
       <PageIntro title={t('title')} intro={t('intro')} />
+      <SkipLink to="results" />
       <Explorer
         defaultSpec={opening}
         initial={initial}

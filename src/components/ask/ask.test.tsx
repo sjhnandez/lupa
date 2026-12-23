@@ -103,6 +103,37 @@ afterEach(() => {
   delete window.turnstile;
 });
 
+/** A bot check that passes only when it is told to. */
+function holdBotCheck() {
+  let seen: Parameters<NonNullable<typeof window.turnstile>['render']> | undefined;
+  let show = (): void => undefined;
+  const shown = new Promise<void>((resolve) => {
+    show = resolve;
+  });
+  window.turnstile = {
+    render: (...args) => {
+      seen = args;
+      show();
+      return 'widget';
+    },
+    remove: () => undefined,
+  };
+  const widget = () => {
+    if (!seen) throw new Error('no bot check');
+    return { container: seen[0], options: seen[1] };
+  };
+  return {
+    shown,
+    container: () => widget().container,
+    pass: () => {
+      widget().options.callback('a-token');
+    },
+    wait: (isWaiting: boolean) => {
+      widget().options[`${isWaiting ? 'before' : 'after'}-interactive-callback`]();
+    },
+  };
+}
+
 function open({ enabled = true, demo = false }: Partial<AskSetup> & { demo?: boolean } = {}) {
   const steps = openUrl('/en');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -172,6 +203,20 @@ describe('the ask bar', () => {
     vi.restoreAllMocks();
   });
 
+  it('has no hint on keys where there is no room for it, so none is read out either', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        Object.assign(new EventTarget(), {
+          matches: query === '(width < 40rem)',
+          media: query,
+        }) as MediaQueryList,
+    );
+    open();
+    expect(screen.queryByText('Ctrl K to focus')).toBeNull();
+    expect(box()).toHaveAccessibleDescription('');
+    vi.restoreAllMocks();
+  });
+
   it('is switched off, and says so, when the AI is', () => {
     open({ enabled: false });
     expect(box()).toBeDisabled();
@@ -192,6 +237,7 @@ describe('the ask bar', () => {
           question={null}
           isAsking={false}
           onAsk={() => undefined}
+          submit={{ current: null }}
           botCheck={{ current: null }}
           below={<AskExamples examples={QUESTIONS} enabled demo={false} />}
         />
@@ -244,6 +290,69 @@ describe('an answer', () => {
     await userEvent.selectOptions(direction, 'Money in and out');
     expect(direction).not.toHaveAttribute('aria-describedby');
     expect(described(period)).toBe('Set from your question');
+  });
+
+  it.each([
+    ['the same question', 'restaurants last month'],
+    ['another question with the same answer', 'how much for restaurants last month'],
+  ])('is announced, and so is that it is on its way, also after %s', async (_, second) => {
+    open();
+    const said = () =>
+      screen
+        .getAllByRole('status')
+        .map((region) => region.textContent)
+        .filter(Boolean);
+    const update = () => screen.getByText(/^Updated\. /);
+    let release = (): void => undefined;
+    const ask = async (question: string) => {
+      const token = holdBotCheck();
+      replies.push(json(answer({ kind: 'query', spec: restaurants })));
+      await userEvent.clear(box());
+      await askTyped(question);
+      await token.shown;
+      expect(said()).toContain('Asking…');
+      release = token.pass;
+      release();
+      await waitFor(() => {
+        expect(said()).toEqual([expect.stringMatching(/^Updated\. Total spending on Restaurants/)]);
+      });
+    };
+    await ask('restaurants last month');
+    const first = update();
+    await ask(second);
+    expect(update().textContent).toBe(first.textContent);
+    expect(update()).not.toBe(first);
+  });
+
+  it.each([
+    ['a question', 'How much did I spend?'],
+    ['an explanation', null],
+  ])('says so when the bot check waits for a click, for %s', async (_, question) => {
+    open();
+    const token = holdBotCheck();
+    if (question === null) {
+      replies.push(explanation().response);
+      await userEvent.click(await screen.findByRole('button', { name: 'Explain' }));
+    } else {
+      replies.push(json(answer({ kind: 'query', spec: restaurants })));
+      await askTyped(question);
+    }
+    await token.shown;
+    act(() => {
+      token.wait(true);
+    });
+    const note = await screen.findByRole('alert');
+    expect(note.textContent).toMatch(/^Cloudflare needs you to confirm that you're not a bot\./);
+    // It is above the box it is about.
+    expect(note.compareDocumentPosition(token.container())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    act(() => {
+      token.wait(false);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    token.pass();
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
   });
 
   it('is asked with the Ask button too', async () => {
@@ -448,6 +557,16 @@ describe('the notices', () => {
     ]);
   });
 
+  it('keeps the place of the keyboard when Try again goes away', async () => {
+    open();
+    replies.push(failure({ error: 'ai_busy' }, 503), failure({ error: 'ai_busy' }, 503));
+    await askTyped('restaurants last month');
+    (await screen.findByRole('button', { name: 'Try again' })).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: /^Ask/ })).toHaveFocus();
+    await screen.findByRole('alert');
+  });
+
   it.each([
     [{ error: 'internal' }, 500],
     [{ error: 'invalid_request' }, 400],
@@ -493,6 +612,9 @@ describe('the explanation', () => {
 
   it('streams, then announces only the finished text', async () => {
     open();
+    await explainButton();
+    // There from the start: a region that comes with its text may not be announced.
+    expect(region()).toBeEmptyDOMElement();
     const words = explanation();
     replies.push(words.response);
     await userEvent.click(await explainButton());
@@ -504,8 +626,8 @@ describe('the explanation', () => {
       words.word('You spent ');
     });
     expect(await screen.findByText('You spent')).toBeVisible();
-    // The words as they come are outside the live region.
-    expect(region()).toBeEmptyDOMElement();
+    // The words as they come are outside the live region, which says only that they are coming.
+    expect(region().textContent).toBe('Writing…');
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
 
     act(() => {
@@ -573,6 +695,15 @@ describe('the explanation', () => {
     // Then Escape is the explanation's.
     await userEvent.keyboard('{Escape}');
     expect(region()).toHaveTextContent('Stopped.');
+  });
+
+  it('says so when nothing matches any more, as on a page left open past midnight', async () => {
+    open();
+    replies.push(failure({ error: 'no_data' }, 404));
+    await userEvent.click(await explainButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No transactions match this view any more. Reload the page to bring it up to date.',
+    );
   });
 
   it("isn't offered when the AI is off", () => {

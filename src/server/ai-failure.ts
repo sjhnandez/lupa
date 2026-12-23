@@ -4,12 +4,13 @@ import type { RateLimited } from './rate-limit';
 
 /**
  * Why /api/ask or /api/explain has no answer (plan 7.8). The interface has a fixed message for each
- * (plan 4.6). As JSON with a status, or as the last event of a stream that had already begun.
+ * (plan 4.6). `no_data`: no transactions match, so there is nothing to explain. As JSON with a status, or as the last event of a stream that had already begun.
  */
 export type AiFailure =
   | {
       error:
         | 'ai_disabled'
+        | 'no_data'
         | 'bot_check_failed'
         | 'ai_busy'
         | 'ai_timeout'
@@ -29,6 +30,7 @@ export type AiFailure =
 
 const STATUS: Record<AiFailure['error'], number> = {
   ai_disabled: 503,
+  no_data: 404,
   bot_check_failed: 403,
   rate_limited: 429,
   budget_exhausted: 503,

@@ -23,6 +23,7 @@ const OFFLINE: Failure = { error: 'offline' };
 /** Every failure the interface has a text for (plan 4.6). A record, so that a new one can't be left out. */
 const FAILURES: Record<AiFailure['error'], true> = {
   ai_disabled: true,
+  no_data: true,
   bot_check_failed: true,
   rate_limited: true,
   budget_exhausted: true,
@@ -78,7 +79,8 @@ export async function askQuestion(
 /**
  * Asks a question, with a token from the bot check. An example is first asked without one, since a recorded
  * answer needs none and comes at once; only if it isn't recorded is it asked again with a token. `botCheck` is
- * where the check shows if it needs the visitor. Rejects only when `signal` fires.
+ * where the check shows if it needs the visitor, and `onInteractive` hears when it starts and stops
+ * waiting for them. Rejects only when `signal` fires.
  */
 export async function askChecked(
   {
@@ -92,12 +94,13 @@ export async function askChecked(
   },
   botCheck: HTMLElement | null,
   signal: AbortSignal,
+  onInteractive: (isWaiting: boolean) => void,
 ): Promise<AskAnswer | { failure: Failure }> {
   const ask = (token: string | undefined) =>
     askQuestion({ question, datasetId, locale, token }, signal);
   const first = isExample ? await ask(undefined) : null;
   if (first && !('failure' in first && first.failure.error === 'bot_check_failed')) return first;
-  return ask(botCheck ? await botToken(botCheck, { locale, signal }) : undefined);
+  return ask(botCheck ? await botToken(botCheck, { locale, signal, onInteractive }) : undefined);
 }
 
 export type ServerEvent = { event: string; data: string };

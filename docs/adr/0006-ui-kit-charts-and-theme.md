@@ -89,6 +89,17 @@ screen-reader-accessible with a table view.
   ends of the lines they would cover each other.
 - **A day with new answers between two without is a dot.** A line needs two days, and wouldn't show it.
 
+### As built (M5.5): what the accessibility audit changed
+
+- **A chart over time has all its marks in the page, up to 100.** M2.4 kept three of any trend, which made sense
+  for 548 days and hid the rest of a 12-month chart from anyone who reads the page without its arrow keys. Past
+  100, the chart's name says that only the days nearby are there, and that the table has them all.
+- **What only the tooltip said is in the marks' names too:** "not the whole period" and "today, so far". The
+  average is text that can be read.
+- **The scrolling box around a table is a group,** not a region: one landmark for each table was too many.
+- **Announcements are new elements,** since a live region whose text stays the same says nothing. The regions are
+  there from the start and are never hidden, for the same reason.
+
 ## Consequences
 
 - Full control of chart marks and accessibility, in a small bundle; but every chart behaviour

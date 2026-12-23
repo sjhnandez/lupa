@@ -3,19 +3,13 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment, useId, useRef, useState } from 'react';
 
-import {
-  formatBucket,
-  formatCount,
-  formatMoney,
-  formatShortDate,
-  type FormatDataset,
-} from '@/core/format';
+import { formatBucket, formatMoney, formatShortDate, type FormatDataset } from '@/core/format';
 import type { DateRange } from '@/core/period';
-import { PAGE_SIZE } from '@/core/query';
 import type { ViewResult } from '@/core/result';
 import type { View } from '@/core/spec';
 
 import { buttonClass } from './field';
+import { pageRange } from './measure';
 
 export type ListView = Extract<ViewResult, { kind: 'list' }>;
 export type ListSort = NonNullable<Extract<View, { kind: 'list' }>['sort']>;
@@ -143,12 +137,15 @@ export function TransactionsTable({
                     </span>
                     <span className="hidden sm:inline">{date}</span>
                   </td>
-                  <td className="py-2 pe-3 wrap-anywhere sm:pe-4">
+                  <th
+                    scope="row"
+                    className="py-2 pe-3 text-start font-normal wrap-anywhere sm:pe-4"
+                  >
                     {row.merchant}
                     <span className="hidden text-xs text-ink-secondary sm:block">
                       {row.descriptor}
                     </span>
-                  </td>
+                  </th>
                   <td className="hidden py-2 pe-4 sm:table-cell">{row.category}</td>
                   <td className="hidden py-2 pe-4 sm:table-cell">{row.account}</td>
                   <td className="py-2 text-end whitespace-nowrap tabular-nums">
@@ -214,12 +211,7 @@ export function TransactionsTable({
             }}
           />
           <p className="text-sm text-ink-secondary">
-            {t('range', {
-              from: formatCount(page * PAGE_SIZE + 1, locale, dataset),
-              to: formatCount(page * PAGE_SIZE + rows.length, locale, dataset),
-              page: formatCount(page + 1, locale, dataset),
-              pages: formatCount(pages, locale, dataset),
-            })}
+            {t('range', pageRange(view, locale, dataset))}
           </p>
         </nav>
       )}

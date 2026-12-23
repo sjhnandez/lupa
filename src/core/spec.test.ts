@@ -140,7 +140,8 @@ describe('QuerySpecSchema (plan 7.3)', () => {
     ['trailing space', { text: 'x' }, { text: 'uber\n' }],
     ['control characters', { text: 'uber eats' }, { text: 'a\u0000b' }],
     ['accents alone', { text: 'é' }, { text: '\u0301' }],
-    ['format characters', { text: 'uber' }, { text: 'u\u200bber' }],
+    // Emoji are typed with a mark after them.
+    ['format characters', { text: 'luna \u2615\ufe0f' }, { text: 'u\u200bber' }],
     ['inner newlines', { text: 'uber eats' }, { text: 'uber\neats' }],
     ['repeated kinds', { kinds: ['fee', 'refund'] }, { kinds: ['fee', 'fee'] }],
     ['repeated weekdays', { weekdays: ['sat', 'sun'] }, { weekdays: ['sat', 'sat'] }],

@@ -9,9 +9,11 @@ import { routing } from '@/i18n/routing';
 import { languageHref } from './link-query';
 import { switchLinkClass } from './switch-link';
 
+/** Each language in its own words, for whoever can't read the other. */
+const OWN_NAMES = { en: 'English', es: 'Español' } as const;
+
 /** EN/ES links that keep the current page, dataset, query and question. */
 export function LocaleSwitch() {
-  // i18n-keys: LocaleSwitch.en, LocaleSwitch.es
   const t = useTranslations('LocaleSwitch');
   const current = useLocale();
   const href = languageHref(usePathname(), useSearchParams(), current);
@@ -28,7 +30,10 @@ export function LocaleSwitch() {
             className={switchLinkClass}
           >
             {locale.toUpperCase()}
-            <span className="sr-only"> · {t(locale)}</span>
+            <span lang={locale} className="sr-only">
+              {' '}
+              · {OWN_NAMES[locale]}
+            </span>
           </Link>
         </li>
       ))}

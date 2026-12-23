@@ -29,6 +29,16 @@ export function Unsupported({ reason, dataset }: { reason: UnsupportedReason; da
   );
 }
 
+/** Above the bot check when it needs the visitor: its box appears without a word (WCAG 4.1.3). */
+export function BotCheckNote() {
+  const t = useTranslations('Ask');
+  return (
+    <p role="alert" className="mt-3">
+      {t('botCheck')}
+    </p>
+  );
+}
+
 /** Failures that asking the same again can get past. */
 const PASSING: readonly AskFailure['error'][] = [
   'bot_check_failed',
@@ -48,7 +58,7 @@ export function Failed({
 }) {
   // i18n-keys: Ask.failure.ai_disabled, Ask.failure.bot_check_failed, Ask.failure.ai_busy
   // i18n-keys: Ask.failure.ai_refused, Ask.failure.invalid_output, Ask.failure.ai_failed
-  // i18n-keys: Ask.failure.offline
+  // i18n-keys: Ask.failure.offline, Ask.failure.no_data
   const t = useTranslations('Ask');
   const locale = useLocale();
   if (failure.error === 'stale') return <PanelStatus failed />;
@@ -75,6 +85,7 @@ export function Failed({
       case 'aborted':
         return t('failure.ai_failed');
       case 'ai_disabled':
+      case 'no_data':
       case 'bot_check_failed':
       case 'ai_refused':
       case 'invalid_output':

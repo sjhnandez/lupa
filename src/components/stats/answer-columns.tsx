@@ -57,12 +57,13 @@ export function AnswerColumns({ days }: { days: UsageDay[] }) {
       }
       marks={days.map((each, index) => {
         const day = shortDay(each.day, range);
+        const isToday = index === days.length - 1;
         return {
           key: each.day,
           tick: day,
           name: () =>
             t('answers.mark', {
-              day,
+              day: isToday ? `${day} (${t('soFar')})` : day,
               count: answersOf(each),
               live: count(each.live),
               cache: count(each.cache),
@@ -76,7 +77,7 @@ export function AnswerColumns({ days }: { days: UsageDay[] }) {
               value: count(each[key]),
               line,
             })),
-            details: index === days.length - 1 ? [t('soFar')] : [],
+            details: isToday ? [t('soFar')] : [],
           }),
         };
       })}

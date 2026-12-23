@@ -6,6 +6,7 @@ describe('failed', () => {
   // The table of plan 7.8.
   it.each<[AiFailure, number]>([
     [{ error: 'ai_disabled' }, 503],
+    [{ error: 'no_data' }, 404],
     [{ error: 'bot_check_failed' }, 403],
     [{ error: 'budget_exhausted', period: 'month' }, 503],
     [failureFor('timeout'), 504],

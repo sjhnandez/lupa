@@ -12,7 +12,8 @@ import {
   type Measure,
   type StatsResult,
 } from './query.ts';
-import { WEEKDAYS, type QuerySpec, type View } from './spec.ts';
+import { WEEKDAYS } from './spec-values.ts';
+import type { QuerySpec, View } from './spec.ts';
 
 /**
  * `buildResult` (plan 7.6): what the interface shows, from an engine's raw result. It adds names in
@@ -105,6 +106,10 @@ export type QueryResult = {
   stats: Stats;
   view: ViewResult;
 };
+
+/** Nothing matches. A comparison can have something on its other side only. */
+export const isEmpty = ({ stats, view }: QueryResult): boolean =>
+  stats.count === 0 && !(view.kind === 'compare' && view.current.count + view.previous.count > 0);
 
 const OTHER: Record<Locale, string> = { en: 'Other', es: 'Otros' };
 

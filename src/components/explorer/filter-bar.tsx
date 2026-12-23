@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import type { SpecLabels } from '@/core/describe';
 import { countFilters, withFilters, withoutFilters, withPeriod } from '@/core/edit-spec';
@@ -29,6 +29,8 @@ export type FilterBarProps = {
   labels: SpecLabels | null;
   merchantNames: Record<string, string>;
   onMerchantNames: (names: Record<string, string>) => void;
+  /** What a screen reader hears of the last answer. The sheet says it too: nothing outside it is heard. */
+  updated: ReactNode;
 };
 
 /**
@@ -40,10 +42,11 @@ export function FilterBar(props: FilterBarProps) {
   const [sheet, setSheet] = useState(false);
   const { panels, load } = usePanels();
   const count = countFilters(props.spec.filters);
+  const group = useRef<HTMLDivElement>(null);
   const Sheet = panels !== null && panels !== 'failed' ? panels.FilterSheet : null;
 
   return (
-    <div role="group" aria-label={t('title')}>
+    <div ref={group} role="group" aria-label={t('title')} tabIndex={-1}>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -61,7 +64,7 @@ export function FilterBar(props: FilterBarProps) {
         <FilterFields {...props} inline={false} />
         <ClearButton {...props} />
       </div>
-      <Conditions {...props} />
+      <Conditions {...props} group={group} />
       {sheet && !Sheet && (
         <div className="mt-2 sm:hidden">
           <PanelStatus failed={panels === 'failed'} />
@@ -75,6 +78,9 @@ export function FilterBar(props: FilterBarProps) {
         >
           <FilterFields {...props} inline />
           <ClearButton {...props} />
+          <p role="status" className="sr-only">
+            {props.updated}
+          </p>
         </Sheet>
       )}
     </div>
@@ -252,7 +258,14 @@ function FilterFields({
  * Filters that have no control of their own, such as "weekends" from a link or, later, from a question.
  * Each is named and can be removed, so that nothing narrows the results unseen.
  */
-function Conditions({ spec, onChange, catalog, labels, merchantNames }: FilterBarProps) {
+function Conditions({
+  spec,
+  onChange,
+  catalog,
+  labels,
+  merchantNames,
+  group,
+}: FilterBarProps & { group: RefObject<HTMLElement | null> }) {
   const t = useTranslations('Explorer.conditions');
   const marks = useContext(AiMarks);
   const { filters } = spec;
@@ -319,17 +332,30 @@ function Conditions({ spec, onChange, catalog, labels, merchantNames }: FilterBa
         ]
       : []),
   ];
-  if (conditions.length === 0) return null;
+
+  // Removing one takes its button away. The next one gets the focus, or the filters if it was the last.
+  const count = conditions.length;
+  const list = useRef<HTMLUListElement>(null);
+  const removed = useRef<number | null>(null);
+  useEffect(() => {
+    if (removed.current === null) return;
+    const left = list.current?.querySelectorAll('button');
+    const next = left?.[Math.min(removed.current, left.length - 1)];
+    removed.current = null;
+    (next ?? group.current)?.focus();
+  }, [count, group]);
+  if (count === 0) return null;
 
   return (
-    <ul aria-label={t('title')} className="mt-3 flex flex-wrap gap-2">
-      {conditions.map(({ key, part, label, change }) => (
+    <ul ref={list} aria-label={t('title')} className="mt-3 flex flex-wrap gap-2">
+      {conditions.map(({ key, part, label, change }, index) => (
         <li key={key}>
           <button
             type="button"
             aria-label={t('remove', { name: label })}
             aria-describedby={marks.has(part) ? AI_MARK_ID : undefined}
             onClick={() => {
+              removed.current = index;
               onChange(withFilters(spec, change));
             }}
             className="inline-flex min-h-8 items-center gap-2 rounded-full border border-control bg-card px-3 text-sm text-ink hover:underline"

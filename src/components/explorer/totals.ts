@@ -1,19 +1,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { formatCount, formatMoney, type FormatDataset } from '@/core/format';
-import type { Change, Stats } from '@/core/result';
+import { isEmpty, type Change, type Stats } from '@/core/result';
 import type { QueryAnswer } from '@/server/answer-query';
 
 import { changePercent, type Tone } from '../charts/change';
 
-import { formatMeasure } from './measure';
-
-/** Nothing to show. A comparison can have something on its other side only. */
-export function isEmpty({ result: { stats, view } }: QueryAnswer): boolean {
-  return (
-    stats.count === 0 && !(view.kind === 'compare' && view.current.count + view.previous.count > 0)
-  );
-}
+import { formatMeasure, pageRange } from './measure';
 
 export type Total = {
   label: string;
@@ -65,16 +58,16 @@ export function useTotals(answer: QueryAnswer | undefined, dataset: FormatDatase
 
 /**
  * What a screen reader hears of a new answer: what it is about, and the totals or a comparison's two
- * sides. Without the sentence, two answers with the same totals would read the same, and a text that
- * doesn't change isn't announced.
+ * sides. Of a list with several pages, also which one it is on.
  */
 export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: FormatDataset): string {
   const t = useTranslations('Explorer.summary');
+  const list = useTranslations('Explorer.list');
   const locale = useLocale();
   const totals = useTotals(answer, dataset);
   if (!answer) return '';
   const { sentence } = answer.interpretation;
-  if (isEmpty(answer)) return `${sentence} ${t('empty')}`;
+  if (isEmpty(answer.result)) return `${sentence} ${t('empty')}`;
   const { view } = answer.result;
   const parts =
     view.kind === 'compare'
@@ -87,5 +80,10 @@ export function useSpokenAnswer(answer: QueryAnswer | undefined, dataset: Format
             : [],
         )
       : totals;
-  return `${sentence} ${parts.map(({ label, value }) => `${label}: ${value}`).join('. ')}`;
+  const said = parts.map(({ label, value }) => `${label}: ${value}`);
+  if (view.kind === 'list' && view.pages > 1)
+    said.push(
+      view.rows.length === 0 ? list('noSuchPage') : list('range', pageRange(view, locale, dataset)),
+    );
+  return `${sentence} ${said.join('. ')}`;
 }
