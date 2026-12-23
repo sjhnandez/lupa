@@ -1,0 +1,111 @@
+- id: en-us-dining-by-month
+  split: test
+  locale: en
+  dataset: us
+  today: 2026-12-31
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      categories: { include: [restaurants] }
+      direction: out
+    view: { kind: trend, metric: sum, bucket: month }
+  why: 'Twelve months, the last of them unfinished, with their average as the main number.'
+
+- id: en-us-spent-last-year
+  split: test
+  locale: en
+  dataset: us
+  today: 2026-12-31
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: -1 }
+      direction: out
+    view: { kind: total, metric: sum }
+  why: 'Only the second half of 2025 has data, and the notes say so.'
+
+- id: es-us-comida-vs-mes-anterior
+  split: test
+  locale: es
+  dataset: us
+  today: 2026-06-30
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: month, offset: -1 }
+      categories: { include: [food] }
+      direction: out
+    view:
+      kind: compare
+      metric: sum
+      with: { type: relative, unit: month, offset: -2 }
+      by: category
+  why: 'Five categories with a change each, besides the change in the total.'
+
+- id: es-us-transporte-por-categoria
+  split: test
+  locale: es
+  dataset: us
+  today: 2026-11-18
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      categories: { include: [transport] }
+      direction: out
+    view: { kind: breakdown, metric: sum, by: category }
+  why: 'Four groups with their shares, in dollars for a reader in Spanish.'
+
+- id: en-co-spending-by-week
+  split: test
+  locale: en
+  dataset: co
+  today: 2026-06-30
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: quarter, offset: 0, toDate: true }
+      direction: out
+    view: { kind: trend, metric: sum, bucket: week }
+  why: 'A quarter by weeks, with their average as the main number and the first and last cut short.'
+
+- id: en-co-average-of-deliveries
+  split: test
+  locale: en
+  dataset: co
+  today: 2026-12-31
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      categories: { include: [delivery] }
+    view: { kind: total, metric: avg }
+  why: 'An average in pesos, which must not be told as a total.'
+
+- id: es-co-compras-mas-grandes
+  split: test
+  locale: es
+  dataset: co
+  today: 2026-03-01
+  spec:
+    v: 1
+    filters:
+      period: { type: last_n_days, n: 90 }
+      kinds: [purchase]
+    view: { kind: list, sort: { by: amount, dir: desc }, limit: 5 }
+  why: 'The rent comes three times among five, so the same amount belongs to several rows.'
+
+- id: es-co-ingresos-este-ano
+  split: test
+  locale: es
+  dataset: co
+  today: 2026-12-31
+  spec:
+    v: 1
+    filters:
+      period: { type: relative, unit: year, offset: 0, toDate: true }
+      direction: in
+      kinds: [income]
+    view: { kind: total, metric: sum }
+  why: 'Money in, and the largest amounts of all: tens of millions of pesos.'

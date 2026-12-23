@@ -158,6 +158,7 @@ matched ([ADR 0004](adr/0004-postgres-neon-drizzle.md)). Merchant ids come only 
 | smallest                  | más pequeños              | `{"kind":"list","sort":{"by":"amount","dir":"asc"},"limit":10}`                      |
 | top 5 purchases           | las 5 compras más grandes | `{"kind":"list","sort":{"by":"amount","dir":"desc"},"limit":5}`                      |
 | my biggest purchase †     | mi compra más grande      | `{"kind":"list","sort":{"by":"amount","dir":"desc"},"limit":1}`                      |
+| my last 5 purchases †     | mis últimas 5 compras     | `{"kind":"list","sort":{"by":"date","dir":"desc"},"limit":5}`                        |
 | by category               | por categoría             | `{"kind":"breakdown","metric":"sum","by":"parent_category"}`                         |
 | by merchant †             | por comercio              | `{"kind":"breakdown","metric":"sum","by":"merchant"}`                                |
 | where do I spend the most | dónde gasto más           | `{"kind":"breakdown","metric":"sum","by":"merchant","sort":"value_desc","limit":10}` |
@@ -170,6 +171,8 @@ matched ([ADR 0004](adr/0004-postgres-neon-drizzle.md)). Merchant ids come only 
 - **A trend with no unit** ("how has my spending changed?") uses days for periods of up to 31 days,
   weeks for up to 6 months, and months beyond that.
 - **A list with no sort** is newest first, so `{"kind":"list"}` is the same as the row for "show".
+- **More results than a view takes** † means the most it takes, which is 100 in a list and 20 groups. "My
+  5000 biggest purchases" is `{"kind":"list","sort":{"by":"amount","dir":"desc"},"limit":100}`.
 - **The metric can change in any view:** "how many coffees each month" is
   `{"kind":"trend","metric":"count","bucket":"month"}`.
 - **A question with no verb** † is a list when it names transactions ("Uber rides over $25", "refunds
@@ -180,7 +183,7 @@ matched ([ADR 0004](adr/0004-postgres-neon-drizzle.md)). Merchant ids come only 
 
 "X vs Y", "compare X with Y" and "compara X con Y" are a `compare` view. The first period is the
 question's own and goes in the filters. The other goes in `with`. "By category" adds
-`"by":"parent_category"`.
+`"by":"parent_category"`, and "by merchant" adds `"by":"merchant"` †.
 
 **The two sides cover the same stretch.** When one is still under way, it ends yesterday and the other
 is cut to match. The app shows both ranges.
@@ -481,5 +484,6 @@ These are marked † above. Each takes the reading closest to the rules the plan
 - **Merchants:** a name that isn't in the data becomes a text search, and so does text quoted from the
   statement.
 - **Accounts:** named by their kind, with a clarify when two fit.
-- **Views:** a single biggest purchase, "by merchant", single weekdays, and questions with no verb.
-- **Comparisons:** "the month before", and two categories or merchants against each other.
+- **Views:** a single biggest purchase, the last few, more results than a view takes, "by merchant",
+  single weekdays, and questions with no verb.
+- **Comparisons:** "the month before", "by merchant", and two categories or merchants against each other.

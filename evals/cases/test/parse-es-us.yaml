@@ -1,0 +1,175 @@
+- id: es-us-farmacias-con-tarjeta-de-credito
+  split: test
+  tags: [filter-basic, period]
+  locale: es
+  dataset: us
+  today: 2026-11-18
+  question: ¿Cuánto gasté en farmacias con la tarjeta de crédito en julio?
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: range, from: 2026-07-01, to: 2026-07-31 }
+        categories: { include: [pharmacy] }
+        accounts: [us_credit]
+        direction: out
+      view: { kind: total, metric: sum }
+  why: 'A category, an account named by its kind, and a month with no year: July 2026.'
+
+- id: es-us-ingresos-mes-pasado
+  split: test
+  tags: [filter-basic, period]
+  locale: es
+  dataset: us
+  today: 2026-03-01
+  question: ¿Cuánto sumaron mis ingresos el mes pasado?
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: relative, unit: month, offset: -1 }
+        direction: in
+        kinds: [income]
+      view: { kind: total, metric: sum }
+  why: "'Ingresos' is money in of kind income, so refunds and interest are left out."
+
+- id: es-us-gastos-entre-200-y-500
+  split: test
+  tags: [amount, period]
+  locale: es
+  dataset: us
+  today: 2026-06-30
+  question: Muéstrame los gastos entre 200 y 500 dólares de este año
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: relative, unit: year, offset: 0, toDate: true }
+        direction: out
+        amount: { min: 200, max: 500 }
+      view: { kind: list, sort: { by: date, dir: desc } }
+  why: "'Entre' sets both bounds, and 'gastos' is money out. 'Muéstrame' is a list, newest first."
+
+- id: es-us-mercado-desde-diciembre
+  split: test
+  tags: [period, filter-basic]
+  locale: es
+  dataset: us
+  today: 2026-01-03
+  question: ¿Cuánto he gastado en mercado desde diciembre?
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: range, from: 2025-12-01 }
+        categories: { include: [groceries] }
+        direction: out
+      view: { kind: total, metric: sum }
+  why: "The most recent December that has started is 2025's, and 'desde' leaves the range open."
+
+- id: es-us-gastos-por-comercio-en-octubre
+  split: test
+  tags: [aggregate, period]
+  locale: es
+  dataset: us
+  today: 2026-11-18
+  question: Gastos por comercio en octubre
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: range, from: 2026-10-01, to: 2026-10-31 }
+        direction: out
+      view: { kind: breakdown, metric: sum, by: merchant }
+  why: "'Por comercio' is a breakdown by merchant, which shows ten unless the question says how many."
+
+- id: es-us-viajes-en-lyft-cada-mes
+  split: test
+  tags: [aggregate, period, merchant-lookup]
+  locale: es
+  dataset: us
+  today: 2026-06-30
+  question: ¿Cuántas veces usé Lyft cada mes este año?
+  mentions: [Lyft]
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: relative, unit: year, offset: 0, toDate: true }
+        merchants: { include: [us_lyft] }
+      view: { kind: trend, metric: count, bucket: month }
+  why: "'Cada mes' is a trend, and 'cuántas' makes it count."
+
+- id: es-us-comparar-semanas
+  split: test
+  tags: [compare, period]
+  locale: es
+  dataset: us
+  today: 2026-12-31
+  question: Compara lo que gasté esta semana con la semana pasada
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: relative, unit: week, offset: 0, toDate: true }
+        direction: out
+      view:
+        kind: compare
+        metric: sum
+        with: { type: relative, unit: week, offset: -1 }
+  why: "'Lo que gasté' is money out. This week is under way, so code cuts both to the same days."
+
+- id: es-us-buscar-h-e-b
+  split: test
+  tags: [merchant-lookup]
+  locale: es
+  dataset: us
+  today: 2026-12-31
+  question: Mis últimas 10 compras en H E B
+  mentions: [H E B]
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        merchants: { include: [us_heb] }
+        kinds: [purchase]
+      view: { kind: list, sort: { by: date, dir: desc }, limit: 10 }
+  why: "'H E B' is an alias of H-E-B. 'Últimas 10' is the ten newest."
+
+- id: es-us-gastos-sin-vivienda-ni-comida
+  split: test
+  tags: [exclusion, aggregate]
+  locale: es
+  dataset: us
+  today: 2026-12-31
+  question: Todos mis gastos de agosto menos vivienda y comida, por categoría
+  expect:
+    kind: query
+    spec:
+      v: 1
+      filters:
+        period: { type: range, from: 2026-08-01, to: 2026-08-31 }
+        categories: { exclude: [housing, food] }
+        direction: out
+      view: { kind: breakdown, metric: sum, by: parent_category }
+  why: 'Whole groups are left out by their parents. What stays has many parents, so it breaks down by parent.'
+
+- id: es-us-no-en-pesos
+  split: test
+  tags: [unsupported, amount]
+  locale: es
+  dataset: us
+  today: 2026-11-18
+  question: Compras de más de 100 mil pesos este año
+  expect:
+    kind: unsupported
+    reasons: [other_currency]
+  why: "Pesos aren't the currency of us, and nothing is converted."
