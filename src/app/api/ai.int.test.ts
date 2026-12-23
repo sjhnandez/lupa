@@ -594,6 +594,68 @@ describe('POST /api/ask', () => {
     });
   });
 
+  describe('with 20 live questions at once', () => {
+    const PARALLEL = 20;
+    /** A connection for each question, or they would wait their turn in the pool and prove nothing. */
+    let crowd: ReturnType<typeof createDb>;
+    beforeAll(() => {
+      crowd = createDb(process.env.DATABASE_URL ?? '', { max: PARALLEL });
+    });
+    afterAll(() => crowd.pool.end());
+
+    /**
+     * Asks them all and holds every call to the module until the rest have been turned away, so that they
+     * overlap. Counts the calls, which are what costs money.
+     */
+    async function askAtOnce(ipOf: (i: number) => string, admitted: number) {
+      let calls = 0;
+      let open: () => void = () => undefined;
+      const door = new Promise<void>((resolve) => (open = resolve));
+      const deps = depsWith(
+        {
+          parse: async () => {
+            calls += 1;
+            await door;
+            return { result: { kind: 'unsupported', reason: 'off_topic' }, trace: usedUp(1000) };
+          },
+        },
+        { db: crowd.db },
+      );
+      let refused = 0;
+      const responses = await Promise.all(
+        Array.from({ length: PARALLEL }, async (_, i) => {
+          const response = await ask(
+            post(question(`Question ${String(i)}`), { ip: ipOf(i) }),
+            deps,
+          );
+          if (response.status !== 200 && ++refused === PARALLEL - admitted) open();
+          return response;
+        }),
+      );
+      const errors = await Promise.all(
+        responses
+          .filter((response) => response.status !== 200)
+          .map(async (response) => ((await response.json()) as { error: string }).error),
+      );
+      return { calls, errors };
+    }
+
+    it('never spends more than the cap, whoever asks', async () => {
+      vi.stubEnv('AI_BUDGET_DAILY_USD', '0.15'); // room for five
+      const { calls, errors } = await askAtOnce((i) => `192.0.2.${String(i + 1)}`, 5);
+      expect(calls).toBe(5);
+      expect(errors).toEqual(Array(15).fill('budget_exhausted'));
+      expect(await ledger()).toEqual([0, 5 * COST]);
+    });
+
+    it("lets one visitor's first ten through, and sets nothing aside for the rest", async () => {
+      const { calls, errors } = await askAtOnce(() => '192.0.2.1', 10);
+      expect(calls).toBe(10);
+      expect(errors).toEqual(Array(10).fill('rate_limited'));
+      expect(await ledger()).toEqual([0, 10 * COST]);
+    });
+  });
+
   it('gives the module the clean question, the catalog and the merchant search', async () => {
     let seen: ParseInput | undefined;
     let found: unknown;
