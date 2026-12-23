@@ -58,8 +58,8 @@ export type ExplorerProps = {
   askBelow: ReactNode;
 };
 
-/** A query that came from a question, what answering it took, and how many times it was asked. */
-type FromAi = { spec: QuerySpec; question: string; meta: AnswerMeta; times: number };
+/** A query that came from a question, what answering it took, and which of the page's answers it is, from 1. */
+type FromAi = { spec: QuerySpec; question: string; meta: AnswerMeta; number: number };
 /** Questions are kept by dataset, since one can be asked of each. */
 const askedKey = (datasetId: DatasetId, question: string) => `${datasetId}\n${question}`;
 
@@ -137,9 +137,13 @@ export function ExplorerView({
   const botCheck = useRef<HTMLDivElement>(null);
   const applyAi = (chosen: QuerySpec, question: string, meta: AnswerMeta) => {
     setAnswers((known) => {
-      const key = askedKey(datasetId, question);
-      const times = (known.get(key)?.times ?? 0) + 1;
-      return new Map(known).set(key, { spec: chosen, question, meta, times });
+      const number = 1 + Math.max(0, ...[...known.values()].map((answer) => answer.number));
+      return new Map(known).set(askedKey(datasetId, question), {
+        spec: chosen,
+        question,
+        meta,
+        number,
+      });
     });
     changedAt.current = 0;
     preloadView(chosen.view.kind);
@@ -154,7 +158,7 @@ export function ExplorerView({
    * one before it is announced only if it is new.
    */
   const updated = data && !isPlaceholderData && (
-    <span key={`${answerKey(request).join(' ')} ${answeredByAi?.times ?? 0}`}>
+    <span key={`${answerKey(request).join(' ')} ${answeredByAi?.number ?? 0}`}>
       {t('updated', { summary: spoken })}
     </span>
   );

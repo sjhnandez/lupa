@@ -292,7 +292,10 @@ describe('an answer', () => {
     expect(described(period)).toBe('Set from your question');
   });
 
-  it('is announced, and so is that it is on its way, also when it is the same as before', async () => {
+  it.each([
+    ['the same question', 'restaurants last month'],
+    ['another question with the same answer', 'how much for restaurants last month'],
+  ])('is announced, and so is that it is on its way, also after %s', async (_, second) => {
     open();
     const said = () =>
       screen
@@ -301,11 +304,11 @@ describe('an answer', () => {
         .filter(Boolean);
     const update = () => screen.getByText(/^Updated\. /);
     let release = (): void => undefined;
-    const ask = async () => {
+    const ask = async (question: string) => {
       const token = holdBotCheck();
       replies.push(json(answer({ kind: 'query', spec: restaurants })));
       await userEvent.clear(box());
-      await askTyped('restaurants last month');
+      await askTyped(question);
       await token.shown;
       expect(said()).toContain('Asking…');
       release = token.pass;
@@ -314,9 +317,9 @@ describe('an answer', () => {
         expect(said()).toEqual([expect.stringMatching(/^Updated\. Total spending on Restaurants/)]);
       });
     };
-    await ask();
+    await ask('restaurants last month');
     const first = update();
-    await ask();
+    await ask(second);
     expect(update().textContent).toBe(first.textContent);
     expect(update()).not.toBe(first);
   });

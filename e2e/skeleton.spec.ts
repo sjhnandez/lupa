@@ -163,6 +163,22 @@ test.describe('keyboard', () => {
     await expect(page.getByRole('region', { name: 'Results' })).toBeFocused();
   });
 
+  for (const name of ['Skip to main content', 'Skip to the results']) {
+    test(`Back still goes to the view before after "${name}"`, async ({ page }) => {
+      await page.goto('/en');
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('link', { name }).press('Enter');
+      const heading = page
+        .getByRole('region', { name: 'Results' })
+        .getByRole('heading', { level: 2 });
+      const opening = (await heading.textContent()) ?? '';
+      await page.getByRole('tab', { name: 'Trend' }).click();
+      await expect(heading).toHaveText('Spending by day this month.');
+      await page.goBack();
+      await expect(heading).toHaveText(opening);
+    });
+  }
+
   test('the header controls are reachable in order', async ({ page, browserName }) => {
     await page.goto('/en');
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';

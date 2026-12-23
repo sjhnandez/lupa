@@ -90,6 +90,12 @@ export async function botToken(
 
   const { theme } = document.documentElement.dataset;
   const before = document.activeElement;
+  let isWaiting = false;
+  const wait = (now: boolean) => {
+    if (now === isWaiting) return;
+    isWaiting = now;
+    onInteractive(now);
+  };
   let widget: string | undefined;
   let onAbort: () => void = () => undefined;
   try {
@@ -113,10 +119,10 @@ export async function botToken(
           'response-field': false,
           callback: resolve,
           'before-interactive-callback': () => {
-            onInteractive(true);
+            wait(true);
           },
           'after-interactive-callback': () => {
-            onInteractive(false);
+            wait(false);
           },
           'error-callback': giveUp,
           'unsupported-callback': giveUp,
@@ -131,5 +137,6 @@ export async function botToken(
     const hadFocus = container.contains(document.activeElement);
     if (widget !== undefined) turnstile.remove(widget);
     if (hadFocus && before instanceof HTMLElement) before.focus();
+    wait(false); // it can also fail while it waits
   }
 }

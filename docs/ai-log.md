@@ -15,12 +15,15 @@ reads the log for mistakes that happened twice and turns each into a check.
   - Buttons that go away when pressed ("Try again", the last filter's "Remove") took the focus with them. So did
     the bot check, whose box appeared without a word.
   - Behind the phone's sheet of filters, the announcements were out of reach.
-  - The "not found" page had no title. Next.js uses the metadata of `not-found.tsx` only at the root, and the type
+  - The "not found" page had the explorer's title. Next.js uses the metadata of `not-found.tsx` only at the root, and the type
     checker and the build say nothing.
   - With the spacing that WCAG 1.4.12 lets readers set, a label in two charts was cut off.
-- **How it was caught:** the a11y-reviewer agent's audit found all but two. The label came from measuring every page
+  - After "Skip to main content", Back changed the address and not the view. A link to `#main` adds a step to the
+    history that Next.js knows nothing of.
+- **How it was caught:** the a11y-reviewer agent's audit found all but three. The label came from measuring every page
   at that spacing, and the bot check from walking the screen-reader script with Cloudflare's real widget: the tests'
-  stand-in had no box to be in.
+  stand-in had no box to be in. `/code-review` on #157 found the skip link, and that two different questions with
+  the same answer were still announced once.
 - **Fix:** `fix:` commits in the pull request of M5.5, each with a test that failed before.
 - **Lesson:** axe judges a page that holds still. For everything that changes, ask two things: what is said, also the
   second time, and where the focus is once the thing that had it is gone.

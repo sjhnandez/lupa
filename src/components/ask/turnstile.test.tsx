@@ -87,6 +87,19 @@ describe('botToken', () => {
     expect(onInteractive).toHaveBeenLastCalledWith(false);
     options().callback('a-token');
     expect(await token).toBe('a-token');
+    expect(onInteractive).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops waiting for the visitor when it fails meanwhile', async () => {
+    window.turnstile = { render, remove };
+    const token = ask();
+    await vi.waitFor(() => {
+      expect(render).toHaveBeenCalled();
+    });
+    options()['before-interactive-callback']();
+    options()['error-callback']();
+    expect(await token).toBeUndefined();
+    expect(onInteractive.mock.calls).toEqual([[true], [false]]);
   });
 
   describe('the focus', () => {
