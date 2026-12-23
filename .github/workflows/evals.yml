@@ -44,8 +44,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: evals-${{ github.event.pull_request.number || github.ref }}
+# No concurrency group: GitHub cancels a waiting run when a newer one joins, and every other label put on a pull
+# request starts a run too, only to skip its job. Runs share nothing, and each has its own cap.
 
 jobs:
   ask:
