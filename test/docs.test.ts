@@ -2,12 +2,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 
 import { ABORT_MS, EXPLAIN_LIMITS, PARSE_LIMITS } from '@/ai-contract/checks';
 import { AI_ERROR_CODES } from '@/ai-contract/errors';
 import { ParseOutcomeSchema } from '@/ai-contract/schemas';
 import { describeSpec } from '@/core/describe';
+import { must } from '@/core/must';
 import { alignComparison, monthPeriod, resolvePeriod } from '@/core/period';
 import { PRICES } from '@/core/pricing';
 import { PeriodSchema, QuerySpecSchema, type Period, type QuerySpec } from '@/core/spec';
@@ -25,8 +27,15 @@ import {
 } from '@/data/catalog';
 import { examples as exampleQuestions } from '@/data/examples';
 import { PROFILES } from '@/data/generator/profiles';
+import { aiConfig } from '@/server/ai-config';
 import { failed, failureFor } from '@/server/ai-failure';
 import { catalogContext } from '@/server/catalog-context';
+import { PARSE_TAGS, SPLITS, type EvalReport } from '@/server/eval-report';
+
+import { loadExplainCases, loadParseCases, ParseCaseSchema } from '../evals/cases';
+import { planJobs, selectCases } from '../scripts/eval-lib';
+import { readOptions, USAGE } from '../scripts/eval-options';
+import { comparison } from './helpers/eval-report';
 
 /** The documents that describe the code, checked against it. */
 
@@ -332,6 +341,99 @@ describe('docs/ai-contract.md', () => {
         `${outcome.oneOf ? '`oneOf`' : 'no `oneOf`'} and ${String(outcome.bounds)} numeric bounds`,
     );
     expect(text).toContain(`\`QuerySpecSchema\` has ${String(spec.optional)} optional properties`);
+  });
+});
+
+describe('docs/evals.md', () => {
+  const text = read('docs/evals.md');
+  const cases = { parse: loadParseCases(), explain: loadExplainCases() };
+  const options = (command: string) =>
+    readOptions(command.trim().split(/\s+/).slice(2), PARSE_TAGS, () => false);
+  /** What a command should cost before there is a report, as the document writes it. */
+  const cost = (command: string) => {
+    const asked = options(command);
+    const jobs = planJobs(selectCases(cases, asked), asked, null);
+    return `USD ${jobs.reduce((sum, { usd }) => sum + usd, 0).toFixed(2)}`;
+  };
+
+  it('gives the number of cases in each split', () => {
+    const rows = tables(text, 'Split', 'Cases').map(([split, count]) => [code(split), count]);
+    expect(rows).toEqual(
+      SPLITS.map((split) => {
+        const [parse, explain] = [cases.parse, cases.explain].map(
+          (all) => all.filter((each) => each.split === split).length,
+        );
+        return [split, `${String(parse)} parse, ${String(explain)} explain`];
+      }),
+    );
+    expect(text).toContain(`| \`parse\`   | ${String(cases.parse.length)}: `);
+    expect(text).toContain(`| \`explain\` | ${String(cases.explain.length)}: `);
+  });
+
+  it('lists every flag, and only those', () => {
+    const flags = tables(text, 'Flag', 'Default').map(
+      ([flag]) => /--[a-z-]+/.exec(code(flag))?.[0],
+    );
+    expect(flags.toSorted()).toEqual([...new Set(USAGE.match(/--[a-z-]+/g))].toSorted());
+  });
+
+  it('gives commands that work', () => {
+    const commands = text.match(/^pnpm eval[^#\n]*/gm) ?? [];
+    expect(commands.map((command) => options(command).impl)).toEqual(['fake', 'real', 'real']);
+  });
+
+  it('gives a command whose report lets the monthly check start', () => {
+    const commands = text.match(/^pnpm eval --impl real[^#\n]*/gm) ?? [];
+    const { parse, explain } = comparison;
+    /** What the check expects to cost after a report on these models, where a question costs a cent. */
+    const costAfter = (models: readonly string[]) => {
+      const cent = <T extends { model: string; all: { meanUsd: number } }>(each: T) => ({
+        ...each,
+        all: { ...each.all, meanUsd: 0.01 },
+      });
+      const last: EvalReport = {
+        ...comparison,
+        parse: models.map((model) => ({ ...cent(must(parse[0], 'parse')), model })),
+        explain: models.map((model) => ({ ...cent(must(explain[0], 'explain')), model })),
+        recommended: { parse: null, explain: null },
+      };
+      const check = options('pnpm eval --impl real --split test --runs 3 --models recommended');
+      return planJobs(selectCases(cases, check), check, last).reduce(
+        (sum, { usd }) => sum + usd,
+        0,
+      );
+    };
+    const [onSonnet, onOpus] = commands.map((command) => {
+      const { models, suite } = options(command);
+      expect(suite).toBe('all');
+      return costAfter(models === 'recommended' ? [] : models);
+    });
+    expect(onSonnet).toBeGreaterThan(2); // as before any report: the check asks Opus
+    expect(onOpus).toBeCloseTo((40 + 8) * 3 * 0.01);
+  });
+
+  it('gives what the runner expects a run to cost', () => {
+    const on = (flags: string) =>
+      ['claude-sonnet-5-5', 'claude-opus-5-5'].map((model) =>
+        cost(`pnpm eval --impl real ${flags} --models ${model}`),
+      );
+    expect(tables(text, 'Run', 'On Sonnet 5.5').map(([, ...costs]) => costs)).toEqual([
+      on('--split dev --sample 20 --runs 1'),
+      on('--split dev --runs 1'),
+      on('--split test --runs 3'),
+    ]);
+    expect(text).toContain(`comes to ${cost('pnpm eval --impl real')}, so`);
+    expect(aiConfig({}).models).toMatchObject({
+      ask: 'claude-opus-5-5',
+      explain: 'claude-opus-5-5',
+    });
+  });
+
+  it('shows a case as it is in the files', () => {
+    const [shown] = z
+      .array(ParseCaseSchema)
+      .parse(parseYaml(/```yaml\n([\s\S]*?)```/.exec(text)?.[1] ?? ''));
+    expect(shown).toEqual(cases.parse.find(({ id }) => id === shown?.id));
   });
 });
 

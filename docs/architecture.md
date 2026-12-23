@@ -148,7 +148,7 @@ What a question means is defined in the [interpretation rules](interpretation-ru
 module follows and the evals grade. [`evals/`](../evals) has 144 cases with their answers: `pnpm eval` asks
 them, runs the expected query and the one that came back on the same data, and compares the two results.
 Its report recommends a model by the rule of plan 9.6
-([ADR 0019](adr/0019-how-the-eval-runner-works.md)).
+([evals.md](evals.md), [ADR 0019](adr/0019-how-the-eval-runner-works.md)).
 
 The `/evals` page shows the last report, `evals/reports/latest.json`, which is part of the build:
 [`latest-report.ts`](../src/server/latest-report.ts) checks it against its schema, and

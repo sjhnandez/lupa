@@ -139,6 +139,11 @@ describe('the evals workflow', () => {
     });
   });
 
+  // Every label starts a run, if only to skip its job, and a group keeps one waiting run.
+  it('has no concurrency group, which would cancel waiting runs', () => {
+    expect(text).not.toMatch(/^\s*concurrency:/m);
+  });
+
   it('gives the key only to the steps that ask', () => {
     const withKey = steps.filter((each) => JSON.stringify(each).includes('secrets.'));
     expect(withKey.map(({ name }) => name)).toEqual(['Smoke test', 'Monthly check', 'Run by hand']);

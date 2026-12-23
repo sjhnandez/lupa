@@ -44,7 +44,8 @@ Also:
 - No new dependency without an ADR (`/adr`), with its exact version (`saveExact` is on).
 - Every UI change passes axe and the keyboard checks (Storybook tests and the e2e suite).
 - The interpretation rules (docs/interpretation-rules.md) change only together with the eval
-  cases that depend on them.
+  cases that depend on them. No prompt, rule or example changes because of a case in the test split
+  (docs/evals.md).
 - Commits use the identity set in this repository (the GitHub handle and its no-reply address)
   and end with the `Co-Authored-By: Claude …` trailer. The maintainer's own `src/ai/` commits carry
   no trailer.
@@ -134,8 +135,8 @@ e2e/                   Playwright specs; e2e/visual/ has the screenshot baseline
 test/                  shared test helpers, setup files and repository-level tests
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
 lint/                  our own ESLint rules (log-reasons), each with a test in test/
-docs/                  plan, architecture, interpretation rules, data, ADRs, AI log; test/docs.test.ts
-                       checks their examples and links against the code
+docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, ADRs, AI log;
+                       test/docs.test.ts checks their examples and links against the code
 .claude/               settings (permissions, hooks), agents, commands
 ```
 
