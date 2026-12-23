@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.1](https://github.com/sjhnandez/lupa/compare/v0.17.0...v0.17.1) (2026-12-23)
+
+
+### Documentation
+
+* **ai-log:** two mistakes from M3.5 ([#144](https://github.com/sjhnandez/lupa/issues/144)) ([c88a005](https://github.com/sjhnandez/lupa/commit/c88a0055d8d861707cedd856a4a62aad99f2b54c))
+* docs/ai-contract.md for the maintainer (M3.6) ([#139](https://github.com/sjhnandez/lupa/issues/139)) ([47866e9](https://github.com/sjhnandez/lupa/commit/47866e9a64050c17e4242d6e3be5ca1d17331a37)), refs [#24](https://github.com/sjhnandez/lupa/issues/24)
+
 ## [0.17.0](https://github.com/sjhnandez/lupa/compare/v0.16.1...v0.17.0) (2026-12-22)
 
 
