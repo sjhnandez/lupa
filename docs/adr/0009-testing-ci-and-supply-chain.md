@@ -61,6 +61,29 @@ catch what review misses, and a reviewer of the repository has to be able to see
 
 - **Field measurements** (plan 10.3) need visitors, so they come after the launch.
 
+### As built (M5.3): the performance pass
+
+Measured on 2026-12-23, on the production build with the test database. Every budget of plan 10.3 that can be
+measured before the launch is met, so the app didn't change.
+
+| Measure                                                             | Budget          | Measured                            |
+| ------------------------------------------------------------------- | --------------- | ----------------------------------- |
+| Lighthouse, mobile: performance, accessibility, best practices, SEO | 90, 100, 95, 90 | 100 in all four, on all eight pages |
+| Largest content, in the lab                                         | 2.5 s           | 0.95 s at worst, of 24 runs         |
+| Layout shift, in the lab                                            | 0.1             | 0                                   |
+| First-load JavaScript of the explorer                               | 175 KB          | 172.4 KB                            |
+| `/api/query`, warm, slowest kind of view at p95                     | 300 ms          | 43 ms (trend), of 240 requests      |
+| Longest wait after a tap (INP), in the lab                          | 200 ms          | 72 ms (opening a comparison)        |
+| `/api/ask` live at p95                                              | 4 s             | not yet: it needs the real module   |
+
+- **The wait after a tap** is no gate. It was measured once, on Chromium as a Pixel 7 with the CPU slowed four
+  times: every view, the question box and the filters, four times each. It counts from the tap to the next frame,
+  not to the answer, as INP does.
+- **The JavaScript has the least room,** 2.6 KB, which is on purpose
+  ([ADR 0017](0017-first-load-budget-175-kb.md)).
+- **`/api/ask`** gets its number on `/stats`, which shows the p95 of live answers. Check it once the real module
+  has answered questions.
+
 ## Consequences
 
 - A change that breaks accessibility, a budget, a visual baseline or the authorship boundary

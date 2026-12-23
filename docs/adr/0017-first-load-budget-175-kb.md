@@ -60,3 +60,13 @@ mutation code even though Lupa has no mutations. Our own code in the first load 
   a question is asked.
 - **Replace TanStack Query now:** too large for this task, and a change to plan 7.11. Left for M5.3.
 - **A budget of 180 KB:** more room than anything planned needs, so it would stop meaning much.
+
+## Reviewed in M5.3 (2026-12-23)
+
+TanStack Query stays. It is 9.8 KB (ADR 0007), about 50 ms on the slow phone connection that Lighthouse imitates, of
+the 0.9 s until the largest content shows. The budget there is 2.5 s, and every page scores 100. A fetch hook of our
+own would have to do again what the explorer uses: keep the last answer on screen, cancel and retry requests, share
+those under way, and know when an answer is old. Those are easy to get subtly wrong, and no visitor would notice
+the gain.
+
+If something new doesn't fit in the 2.6 KB that are left, this is the first place to look.
