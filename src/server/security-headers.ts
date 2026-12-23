@@ -58,7 +58,8 @@ export const SECURITY_HEADERS: Header[] = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   {
     key: 'Permissions-Policy',
-    value: ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'browsing-topics']
+    // Only names that browsers know: Chromium warns about any other in the visitor's console.
+    value: ['camera', 'microphone', 'geolocation', 'payment', 'usb']
       .map((feature) => `${feature}=()`)
       .join(', '),
   },

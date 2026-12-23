@@ -40,6 +40,9 @@ The header's links depend on the query, and a prerendered page doesn't have it
   can't be put on those. `<style>` elements stay blocked.
 - **The matcher has two parts.** Next.js's own pattern leaves out every path with a dot, as files have, but
   `/en/x.y` is a "not found" page inside the layout. So everything under a language is matched as well.
+- **Tried with the real Turnstile** on 2026-12-22, since the tests put a stand-in in its place: in Chromium, with
+  Cloudflare's test keys, the script loaded, its frame opened, a token came, and nothing broke the policy. The
+  same with the key that forces a click.
 - What each choice protects from is in the [threat model](../threat-model.md).
 
 ## Consequences
