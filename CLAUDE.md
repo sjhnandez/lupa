@@ -82,7 +82,7 @@ ADR 0001.
 | `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build             |
 | `pnpm test:visual`, `pnpm test:visual:update`                   | Screenshots inside the Playwright Docker image                                                 |
 | `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                 |
-| `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%)                                               |
+| `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%); `MUTATION_PART=words` runs one of four parts |
 | `pnpm security`                                                 | gitleaks over the history and `pnpm audit --prod`                                              |
 | `pnpm retro`                                                    | At a milestone's end: churn, quick fixes and reverts, as AI-log clues (`--since`)              |
 | `pnpm storybook`                                                | Storybook on port 6006                                                                         |
