@@ -15,7 +15,8 @@ jobs:
   stryker:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'mutation')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # The slowest part takes about 45 minutes, and more on a slow runner.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

@@ -93,7 +93,7 @@ measured before the launch is met, so the app didn't change.
   Running them for every part would start a Postgres for thousands of mutants that they have nothing to say about.
 - **A mutant that survives is killed or explained.** The explanations are in
   [mutation-testing.md](../mutation-testing.md), with the scores, and not in comments that switch a mutant off.
-- **It stays out of the required checks:** half an hour is too long to wait for on each pull request.
+- **It stays out of the required checks:** three quarters of an hour is too long to wait on each pull request.
 
 ## Consequences
 

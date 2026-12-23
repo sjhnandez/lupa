@@ -40,15 +40,17 @@ tests run, and nearly everything in the file survives.
 
 ## Scores
 
-Of the mutants that compile, on 2026-12-23. All of them together: 96.7%.
+On 2026-12-23, [run 51444041633](https://github.com/sjhnandez/lupa/actions/runs/51444041633) made 3,199 mutants that
+compile. The tests caught 3,127 of them, 97.7%, and the 72 that are left are explained below.
 
-| Part                  | Score |
-| --------------------- | ----- |
-| `words` and `numbers` | 97.3% |
-| `queries`             | 94.4% |
-| `core`                | 98.6% |
-| `server`              | 98.7% |
-| `database`            | 91.7% |
+| Part       | Score | Left |
+| ---------- | ----- | ---- |
+| `words`    | 97.9% | 19   |
+| `numbers`  | 96.8% | 14   |
+| `queries`  | 94.7% | 20   |
+| `core`     | 99.1% | 6    |
+| `server`   | 99.0% | 4    |
+| `database` | 97.9% | 9    |
 
 ## When a mutant survives
 
@@ -68,6 +70,7 @@ the catalog, so the code names a fallback that is never used.
 
 | File                       | Code                                                                   |
 | -------------------------- | ---------------------------------------------------------------------- |
+| `src/core/compile.ts`      | `(WEEKDAYS[Number(key) - 1] ?? text(key, 'key'))`                      |
 | `src/core/engine.ts`       | `?? ''`                                                                |
 | `src/core/edit-spec.ts`    | `parents.has(included[0] ?? '')`                                       |
 | `src/core/format.ts`       | `groups[0] ?? ''`                                                      |
@@ -104,7 +107,6 @@ values lead to the same result, or can't occur.
 
 | File                        | Code                                | Why                                                                          |
 | --------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- |
-| `src/core/compile.ts`       | `by === 'weekday' ? (WEEKDAYS`      | no id is a number, so none is ever read as a weekday                         |
 | `src/core/describe.ts`      | `feminine`                          | the English tables have it to match the Spanish ones, and never read it      |
 | `src/core/describe.ts`      | `one: 'day'`                        | one day is always "today" or "yesterday"; the same for `one: 'día'`          |
 | `src/core/describe.ts`      | `kinds.length > 1`                  | one kind has been dealt with just before                                     |

@@ -18,7 +18,7 @@ const everything = globSync('src/{core,server}/**/*.ts', { cwd: ROOT })
 const explained = readFileSync(join(ROOT, 'docs/mutation-testing.md'), 'utf8')
   .split('\n')
   .flatMap((line) => {
-    const [, file, code] = /^\| `(src\/[^`]+)` *\| `((?:[^`]|\\\|)+)` *\|/.exec(line) ?? [];
+    const [, file, code] = /^\| `(src\/[^`]+)` *\| `([^`]+)` *\|/.exec(line) ?? [];
     return file && code ? [{ file, code: code.replaceAll('\\|', '|') }] : [];
   });
 
