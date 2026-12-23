@@ -3,10 +3,9 @@ import { useTranslations } from 'next-intl';
 import { DatasetSwitch } from './dataset-switch';
 import { LocaleSwitch } from './locale-switch';
 import { Logo } from './logo';
+import { REPOSITORY_URL } from './repository';
 import { NavLink, SiteLink } from './site-link';
 import { ThemeToggle } from './theme-toggle';
-
-export const REPOSITORY_URL = 'https://github.com/sjhnandez/lupa';
 
 const navLinkClass =
   'inline-flex min-h-10 items-center text-sm text-ink no-underline hover:underline aria-[current=page]:underline sm:text-base';

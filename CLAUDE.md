@@ -114,17 +114,20 @@ data/examples/         recorded answers to the example questions (written by exa
 src/server/            answer-query, explorer-url, respond, params, clock, cron-auth, ai-registry,
                        catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
                        rate-limit, outcome, ai-log; the AI routes: ask, explain, live-call (what they
-                       share), event-stream; eval-report (the shape of an eval report)
+                       share), event-stream; eval-report (the shape of an eval report), latest-report (the one
+                       /evals shows)
 src/ai-contract/       the AI contract: types, schemas, errors, checks, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,
-                       Accessibility), explorer/ (filters, view tabs, results), charts/ (marks, tables); ask/ later
+                       Accessibility), explorer/ (filters, view tabs, results), charts/ (marks, tables), ask/ (asking,
+                       notices, explanations), evals/ (the /evals page)
 src/i18n/              routing, request config, navigation, locale and metadata helpers
 src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
 messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)
 evals/                 the eval cases (cases/dev/, cases/test/, in YAML) and their schema (cases), graders/,
-                       oracle (the fake that knows the answers), estimate, runner, report, recommend;
-                       reports/ is what `pnpm eval` writes (ADR 0019)
+                       oracle (the fake that knows the answers), mutants (the fakes that must be caught), estimate,
+                       runner, report, recommend; reports/ is what `pnpm eval` writes (ADR 0019), and
+                       /evals shows its latest.json
 e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
 test/                  shared test helpers, setup files and repository-level tests
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)

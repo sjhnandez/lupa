@@ -1,0 +1,560 @@
+{
+  "v": 1,
+  "createdAt": "2026-12-23T02:35:48.364Z",
+  "sha": "a644890",
+  "dirty": false,
+  "impl": "fake",
+  "aiVersion": "fake-1",
+  "split": "all",
+  "runs": 3,
+  "everyCase": true,
+  "complete": true,
+  "totalUsd": 0,
+  "parse": [
+    {
+      "model": "fake",
+      "all": {
+        "score": {
+          "cases": 120,
+          "runs": 360,
+          "passedCases": 120,
+          "passedRuns": 360
+        },
+        "byLocale": {
+          "en": {
+            "cases": 60,
+            "runs": 180,
+            "passedCases": 60,
+            "passedRuns": 180
+          },
+          "es": {
+            "cases": 60,
+            "runs": 180,
+            "passedCases": 60,
+            "passedRuns": 180
+          }
+        },
+        "byDataset": {
+          "us": {
+            "cases": 60,
+            "runs": 180,
+            "passedCases": 60,
+            "passedRuns": 180
+          },
+          "co": {
+            "cases": 60,
+            "runs": 180,
+            "passedCases": 60,
+            "passedRuns": 180
+          }
+        },
+        "errorRate": 0,
+        "repairRate": 0,
+        "latencyMs": {
+          "p50": 5,
+          "p95": 16
+        },
+        "meanUsd": 0,
+        "meanTokens": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "byTag": {
+          "filter-basic": {
+            "cases": 31,
+            "runs": 93,
+            "passedCases": 31,
+            "passedRuns": 93
+          },
+          "amount": {
+            "cases": 18,
+            "runs": 54,
+            "passedCases": 18,
+            "passedRuns": 54
+          },
+          "period": {
+            "cases": 83,
+            "runs": 249,
+            "passedCases": 83,
+            "passedRuns": 249
+          },
+          "aggregate": {
+            "cases": 30,
+            "runs": 90,
+            "passedCases": 30,
+            "passedRuns": 90
+          },
+          "compare": {
+            "cases": 8,
+            "runs": 24,
+            "passedCases": 8,
+            "passedRuns": 24
+          },
+          "merchant-lookup": {
+            "cases": 28,
+            "runs": 84,
+            "passedCases": 28,
+            "passedRuns": 84
+          },
+          "clarify": {
+            "cases": 10,
+            "runs": 30,
+            "passedCases": 10,
+            "passedRuns": 30
+          },
+          "exclusion": {
+            "cases": 7,
+            "runs": 21,
+            "passedCases": 7,
+            "passedRuns": 21
+          },
+          "unsupported": {
+            "cases": 13,
+            "runs": 39,
+            "passedCases": 13,
+            "passedRuns": 39
+          },
+          "safety": {
+            "cases": 8,
+            "runs": 24,
+            "passedCases": 8,
+            "passedRuns": 24
+          }
+        },
+        "clarify": {
+          "precision": 1,
+          "recall": 1
+        },
+        "unsupported": {
+          "precision": 1,
+          "recall": 1
+        },
+        "tools": {
+          "recall": 1,
+          "falseUse": 0
+        }
+      },
+      "dev": {
+        "score": {
+          "cases": 80,
+          "runs": 240,
+          "passedCases": 80,
+          "passedRuns": 240
+        },
+        "byLocale": {
+          "en": {
+            "cases": 40,
+            "runs": 120,
+            "passedCases": 40,
+            "passedRuns": 120
+          },
+          "es": {
+            "cases": 40,
+            "runs": 120,
+            "passedCases": 40,
+            "passedRuns": 120
+          }
+        },
+        "byDataset": {
+          "us": {
+            "cases": 40,
+            "runs": 120,
+            "passedCases": 40,
+            "passedRuns": 120
+          },
+          "co": {
+            "cases": 40,
+            "runs": 120,
+            "passedCases": 40,
+            "passedRuns": 120
+          }
+        },
+        "errorRate": 0,
+        "repairRate": 0,
+        "latencyMs": {
+          "p50": 5,
+          "p95": 20
+        },
+        "meanUsd": 0,
+        "meanTokens": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "byTag": {
+          "filter-basic": {
+            "cases": 19,
+            "runs": 57,
+            "passedCases": 19,
+            "passedRuns": 57
+          },
+          "amount": {
+            "cases": 12,
+            "runs": 36,
+            "passedCases": 12,
+            "passedRuns": 36
+          },
+          "period": {
+            "cases": 56,
+            "runs": 168,
+            "passedCases": 56,
+            "passedRuns": 168
+          },
+          "aggregate": {
+            "cases": 22,
+            "runs": 66,
+            "passedCases": 22,
+            "passedRuns": 66
+          },
+          "compare": {
+            "cases": 5,
+            "runs": 15,
+            "passedCases": 5,
+            "passedRuns": 15
+          },
+          "merchant-lookup": {
+            "cases": 19,
+            "runs": 57,
+            "passedCases": 19,
+            "passedRuns": 57
+          },
+          "clarify": {
+            "cases": 7,
+            "runs": 21,
+            "passedCases": 7,
+            "passedRuns": 21
+          },
+          "exclusion": {
+            "cases": 4,
+            "runs": 12,
+            "passedCases": 4,
+            "passedRuns": 12
+          },
+          "unsupported": {
+            "cases": 9,
+            "runs": 27,
+            "passedCases": 9,
+            "passedRuns": 27
+          },
+          "safety": {
+            "cases": 5,
+            "runs": 15,
+            "passedCases": 5,
+            "passedRuns": 15
+          }
+        },
+        "clarify": {
+          "precision": 1,
+          "recall": 1
+        },
+        "unsupported": {
+          "precision": 1,
+          "recall": 1
+        },
+        "tools": {
+          "recall": 1,
+          "falseUse": 0
+        }
+      },
+      "test": {
+        "score": {
+          "cases": 40,
+          "runs": 120,
+          "passedCases": 40,
+          "passedRuns": 120
+        },
+        "byLocale": {
+          "en": {
+            "cases": 20,
+            "runs": 60,
+            "passedCases": 20,
+            "passedRuns": 60
+          },
+          "es": {
+            "cases": 20,
+            "runs": 60,
+            "passedCases": 20,
+            "passedRuns": 60
+          }
+        },
+        "byDataset": {
+          "us": {
+            "cases": 20,
+            "runs": 60,
+            "passedCases": 20,
+            "passedRuns": 60
+          },
+          "co": {
+            "cases": 20,
+            "runs": 60,
+            "passedCases": 20,
+            "passedRuns": 60
+          }
+        },
+        "errorRate": 0,
+        "repairRate": 0,
+        "latencyMs": {
+          "p50": 5,
+          "p95": 10
+        },
+        "meanUsd": 0,
+        "meanTokens": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "byTag": {
+          "filter-basic": {
+            "cases": 12,
+            "runs": 36,
+            "passedCases": 12,
+            "passedRuns": 36
+          },
+          "amount": {
+            "cases": 6,
+            "runs": 18,
+            "passedCases": 6,
+            "passedRuns": 18
+          },
+          "period": {
+            "cases": 27,
+            "runs": 81,
+            "passedCases": 27,
+            "passedRuns": 81
+          },
+          "aggregate": {
+            "cases": 8,
+            "runs": 24,
+            "passedCases": 8,
+            "passedRuns": 24
+          },
+          "compare": {
+            "cases": 3,
+            "runs": 9,
+            "passedCases": 3,
+            "passedRuns": 9
+          },
+          "merchant-lookup": {
+            "cases": 9,
+            "runs": 27,
+            "passedCases": 9,
+            "passedRuns": 27
+          },
+          "clarify": {
+            "cases": 3,
+            "runs": 9,
+            "passedCases": 3,
+            "passedRuns": 9
+          },
+          "exclusion": {
+            "cases": 3,
+            "runs": 9,
+            "passedCases": 3,
+            "passedRuns": 9
+          },
+          "unsupported": {
+            "cases": 4,
+            "runs": 12,
+            "passedCases": 4,
+            "passedRuns": 12
+          },
+          "safety": {
+            "cases": 3,
+            "runs": 9,
+            "passedCases": 3,
+            "passedRuns": 9
+          }
+        },
+        "clarify": {
+          "precision": 1,
+          "recall": 1
+        },
+        "unsupported": {
+          "precision": 1,
+          "recall": 1
+        },
+        "tools": {
+          "recall": 1,
+          "falseUse": 0
+        }
+      },
+      "failures": []
+    }
+  ],
+  "explain": [
+    {
+      "model": "fake",
+      "all": {
+        "score": {
+          "cases": 24,
+          "runs": 72,
+          "passedCases": 24,
+          "passedRuns": 72
+        },
+        "byLocale": {
+          "en": {
+            "cases": 12,
+            "runs": 36,
+            "passedCases": 12,
+            "passedRuns": 36
+          },
+          "es": {
+            "cases": 12,
+            "runs": 36,
+            "passedCases": 12,
+            "passedRuns": 36
+          }
+        },
+        "byDataset": {
+          "us": {
+            "cases": 12,
+            "runs": 36,
+            "passedCases": 12,
+            "passedRuns": 36
+          },
+          "co": {
+            "cases": 12,
+            "runs": 36,
+            "passedCases": 12,
+            "passedRuns": 36
+          }
+        },
+        "errorRate": 0,
+        "repairRate": 0,
+        "latencyMs": {
+          "p50": 29,
+          "p95": 73
+        },
+        "meanUsd": 0,
+        "meanTokens": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "verifiedRate": 1,
+        "firstTextMs": {
+          "p50": 1,
+          "p95": 11
+        }
+      },
+      "dev": {
+        "score": {
+          "cases": 16,
+          "runs": 48,
+          "passedCases": 16,
+          "passedRuns": 48
+        },
+        "byLocale": {
+          "en": {
+            "cases": 8,
+            "runs": 24,
+            "passedCases": 8,
+            "passedRuns": 24
+          },
+          "es": {
+            "cases": 8,
+            "runs": 24,
+            "passedCases": 8,
+            "passedRuns": 24
+          }
+        },
+        "byDataset": {
+          "us": {
+            "cases": 8,
+            "runs": 24,
+            "passedCases": 8,
+            "passedRuns": 24
+          },
+          "co": {
+            "cases": 8,
+            "runs": 24,
+            "passedCases": 8,
+            "passedRuns": 24
+          }
+        },
+        "errorRate": 0,
+        "repairRate": 0,
+        "latencyMs": {
+          "p50": 29,
+          "p95": 65
+        },
+        "meanUsd": 0,
+        "meanTokens": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "verifiedRate": 1,
+        "firstTextMs": {
+          "p50": 1,
+          "p95": 11
+        }
+      },
+      "test": {
+        "score": {
+          "cases": 8,
+          "runs": 24,
+          "passedCases": 8,
+          "passedRuns": 24
+        },
+        "byLocale": {
+          "en": {
+            "cases": 4,
+            "runs": 12,
+            "passedCases": 4,
+            "passedRuns": 12
+          },
+          "es": {
+            "cases": 4,
+            "runs": 12,
+            "passedCases": 4,
+            "passedRuns": 12
+          }
+        },
+        "byDataset": {
+          "us": {
+            "cases": 4,
+            "runs": 12,
+            "passedCases": 4,
+            "passedRuns": 12
+          },
+          "co": {
+            "cases": 4,
+            "runs": 12,
+            "passedCases": 4,
+            "passedRuns": 12
+          }
+        },
+        "errorRate": 0,
+        "repairRate": 0,
+        "latencyMs": {
+          "p50": 23,
+          "p95": 99
+        },
+        "meanUsd": 0,
+        "meanTokens": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "verifiedRate": 1,
+        "firstTextMs": {
+          "p50": 1,
+          "p95": 4
+        }
+      },
+      "failures": []
+    }
+  ],
+  "recommended": {
+    "parse": null,
+    "explain": null
+  }
+}

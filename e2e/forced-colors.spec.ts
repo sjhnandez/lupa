@@ -70,3 +70,14 @@ test('the average line is clear of the columns it crosses', async ({ page }) => 
   expect(await css(results(page).locator('svg line'), 'stroke')).not.toBe(canvas);
   expect(await css(results(page).locator('[data-gap]').first(), 'background-color')).toBe(canvas);
 });
+
+test('the bars of the evals are drawn on a track with an edge', async ({ page }) => {
+  await page.goto('/en/evals');
+  const canvas = await css(page.locator('body'), 'background-color');
+  const fill = page.getByRole('figure').first().getByRole('img').first().locator('[style]');
+  const track = fill.locator('xpath=..');
+  expect(await css(fill, 'background-color')).not.toBe(canvas);
+  expect(await css(track, 'background-color')).toBe(canvas);
+  expect(await css(track, 'border-top-width')).toBe('1px');
+  await expectNoAxeViolations(page);
+});

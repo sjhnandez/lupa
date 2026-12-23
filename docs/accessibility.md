@@ -24,6 +24,7 @@ behind it.
 | Escape stops an explanation; the controls the AI set say so in their description                                 | `src/components/ask/ask.test.tsx`                                |
 | Every state of the ask interface in plan 4.6 has a story, in English and Spanish, that passes axe in both themes | `src/components/ask/ask.stories.tsx`                             |
 | Asking, choosing among options and stopping an explanation work with the keyboard alone, in five browsers        | `e2e/ask.spec.ts`                                                |
+| The bars of /evals work with the keyboard, and the page passes axe with its charts as tables too                 | `e2e/evals.spec.ts`                                              |
 | In forced colours, what is told apart by colour also differs in shape                                            | `e2e/forced-colors.spec.ts`                                      |
 | The colours of the charts pass the palette's validator                                                           | `test/docs.test.ts`, [palette-check.md](design/palette-check.md) |
 | Text has a contrast of at least 4.5 to 1, and controls at least 3 to 1                                           | `src/styles/tokens.test.ts`                                      |

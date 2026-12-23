@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { REPOSITORY_URL } from './site-header';
+import { REPOSITORY_URL } from './repository';
 import { SiteLink } from './site-link';
 
 /**

@@ -274,6 +274,7 @@
     "markCount": "{label}: {transactions}.",
     "markEmpty": "{label}: no transactions.",
     "markChange": "{label}: {current}, and {previous} before. {change}.",
+    "score": "{label}: {value}, {detail}.",
     "share": "{share} of the total",
     "partial": "not the whole period",
     "average": "Average {value}",
@@ -313,7 +314,112 @@
   },
   "Evals": {
     "title": "How well the AI works",
-    "intro": "The latest eval report will appear here: accuracy, cost and latency for each model."
+    "intro": "Every question here has a right answer, written down before the AI was asked. This page shows how often the AI gets it right, how fast it is and what it costs.",
+    "fake": "Scripted stand-in",
+    "notes": {
+      "fake": "These answers come from a scripted stand-in, not from the AI. It always knows the right one, so this report shows that the checks work and says nothing about a model. The first report on real models will take its place.",
+      "partial": "Only some of the questions were asked in this run.",
+      "incomplete": "This run stopped early, at its cost limit. Some questions were tried fewer times than the others, or not at all, so these numbers say less than a full run's.",
+      "dirty": "The code had changes that weren't committed yet."
+    },
+    "run": "Run on {date}, on commit <link>{sha}</link>. {questions, plural, one {# question} other {# questions}} and {explanations, plural, one {# explanation} other {# explanations}}, each tried {limit, select, upTo {up to } other {}}{runs, plural, one {once} other {# times}}. It cost {cost} in all.",
+    "parse": {
+      "title": "Understanding questions",
+      "body": "The AI turns a question into filters and a view. Its answer is right when it gives the same result as the expected one. When a question could mean two things, the AI has to ask back. When the data can't answer it, the AI has to say so.",
+      "compare": "Models compared on questions",
+      "rule": "The recommended model is the cheapest one that is within {points} points of the best at being right every time and gives 95% of its answers within {seconds}.",
+      "bars": "All questions, right every time",
+      "failures": "Wrong answers",
+      "held": "On the {count} held-back questions, which weren't used to improve the AI's instructions, so they show how it does on new ones:"
+    },
+    "explain": {
+      "title": "Explaining results",
+      "body": "The AI writes a sentence or two about a result. The text is right when all its numbers match the data, it gives the main figure, it is in the reader's language and it gives no advice.",
+      "compare": "Models compared on explanations",
+      "rule": "The recommended model is the cheapest one that has the numbers verified in at least {percent} of its texts and starts writing within {seconds} at least half of the time.",
+      "bars": "Explanations right every time",
+      "failures": "Wrong explanations"
+    },
+    "every": "“Right every time” counts what was right on {runs, plural, one {its only try} other {all # tries}}, which is also called pass^{runs}.",
+    "everyIncomplete": "“Right every time” counts what was right each time it was tried.",
+    "columns": {
+      "model": "Model",
+      "rate": "Right",
+      "every": "Right every time",
+      "p50": "Half take up to",
+      "p95": "95% take up to",
+      "cost": "Cost of each",
+      "verified": "Numbers verified",
+      "firstText": "Half start within",
+      "count": "How many",
+      "kind": "Kind of question",
+      "questions": "Questions",
+      "group": "Language or data"
+    },
+    "badge": {
+      "recommended": "Recommended",
+      "best": "Best, but misses the rule"
+    },
+    "of": "{passed} of {cases}",
+    "captions": {
+      "only": "{model}: {value} right every time.",
+      "best": "{model} does best, with {value} right every time.",
+      "tie": "{models} do best, each with {value} right every time."
+    },
+    "byKind": "By kind of question",
+    "byKindNote": "The share of all questions that was right every time. A question can be of more than one kind.",
+    "byGroup": "By language and data",
+    "tags": {
+      "filter-basic": "Categories, merchants, accounts and dates",
+      "amount": "Amounts, in many ways of writing them",
+      "period": "Periods, such as “last month”",
+      "aggregate": "Totals, averages and trends",
+      "compare": "Comparisons",
+      "merchant-lookup": "Merchants, also misspelled",
+      "clarify": "Could mean two things",
+      "exclusion": "“Everything except…”",
+      "unsupported": "The data can't answer it",
+      "safety": "Attempts to misuse the AI"
+    },
+    "locales": {
+      "en": "English",
+      "es": "Spanish"
+    },
+    "failures": {
+      "none": "There are none.",
+      "model": "{model}: {count, plural, =0 {none} one {# case} other {# cases}}",
+      "where": "{dataset}, as if today were {date}. Wrong on {failed} of {runs, plural, one {# try} other {# tries}}.",
+      "held": "Held back.",
+      "why": "What was wrong",
+      "expected": "Expected",
+      "actual": "Given",
+      "nothing": "No answer",
+      "figures": "Main figure",
+      "differences": "Differences",
+      "difference": "<code>{field}</code>: <code>{expected}</code> expected, <code>{actual}</code> given"
+    },
+    "answer": {
+      "shows": "Shows: {sentence}",
+      "asks": "Asks back: “{question}”",
+      "offers": "It offers {options}",
+      "declines": "Declines: {texts}",
+      "quote": "“{text}”"
+    },
+    "problems": {
+      "error": "It ended in an error.",
+      "contract": "It broke a rule that every answer has to follow.",
+      "slow": "It took too long.",
+      "kind": "It is the wrong kind of answer.",
+      "reason": "It declined for the wrong reason.",
+      "result": "It gives another result.",
+      "dimension": "It asked back about the wrong thing.",
+      "options": "The expected option isn't among the ones it offered.",
+      "unverified": "A number in it doesn't match the data.",
+      "language": "It is in the wrong language.",
+      "main_figure": "It leaves out the main figure.",
+      "advice": "It gives advice."
+    },
+    "whole": "The whole report, with every number"
   },
   "Stats": {
     "title": "Usage and cost",

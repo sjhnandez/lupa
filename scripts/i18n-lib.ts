@@ -32,7 +32,7 @@ const BINDING =
 const NAMESPACE_STRING = /^\s*(['"])([^'"]*)\1\s*$/;
 const NAMESPACE_OPTION = /namespace\s*:\s*(['"])([^'"]*)\1/;
 // One line only: the list ends at the end of the comment's line.
-const ANNOTATION = /i18n-keys:[ \t]*([\w., \t]+)/g;
+const ANNOTATION = /i18n-keys:[ \t]*([\w., \t-]+)/g;
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

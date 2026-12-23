@@ -1,7 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { PageIntro } from '@/components/layout/page-intro';
-import { REPOSITORY_URL } from '@/components/layout/site-header';
+import { REPOSITORY_URL } from '@/components/layout/repository';
 
 import { bulletListClass, Section } from './section';
 

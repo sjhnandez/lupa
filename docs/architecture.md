@@ -150,6 +150,12 @@ them, runs the expected query and the one that came back on the same data, and c
 Its report recommends a model by the rule of plan 9.6
 ([ADR 0019](adr/0019-how-the-eval-runner-works.md)).
 
+The `/evals` page shows the last report, `evals/reports/latest.json`, which is part of the build:
+[`latest-report.ts`](../src/server/latest-report.ts) checks it against its schema, and
+[`evals-content.tsx`](../src/components/evals/evals-content.tsx) draws it on the server. Until the first run on
+real models it is the fake's, and the page says so. A new report changes the page once it is committed and
+deployed.
+
 ## Explaining a view
 
 `POST /api/explain` takes the query, `s`, encoded as in the URL, with `ds`, `locale` and `token`. The server runs
