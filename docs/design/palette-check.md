@@ -6,7 +6,8 @@ apart the colours are for people with and without a colour vision deficiency. Th
 [`src/styles/tokens.css`](../../src/styles/tokens.css). `test/docs.test.ts` fails when they are no longer the
 ones checked here.
 
-Last run on 2026-12-16, with Claude Code's dataviz skill 2.1.347.
+Last run on 2026-12-22, with Claude Code's dataviz skill 2.1.355. The output was the same as on 2026-12-16, with
+2.1.347.
 
 | Colours                                | Tokens, in order                       | Light                    | Dark   |
 | -------------------------------------- | -------------------------------------- | ------------------------ | ------ |
@@ -15,6 +16,10 @@ Last run on 2026-12-16, with Claude Code's dataviz skill 2.1.347.
 
 **The warning:** on a light card, orange and aqua have a contrast under 3 to 1. A chart that uses them
 names its series beside the marks, or has a table. Every chart of Lupa has both.
+
+**On /stats,** the three series are the kinds of answer: new, stored and recorded. A day may lack one, so any two
+can touch: the script passes with `--pairs all` too, in both modes. The two lines of the latency chart are the pair
+of a comparison: two steps of the blue that stands for new answers.
 
 ## What the script doesn't check
 
@@ -25,7 +30,8 @@ names its series beside the marks, or has a table. Every chart of Lupa has both.
   a contrast with its track of 3.4 to 1 on light and 4.2 to 1 on dark. Each bar has its value beside it.
 - **Forced colours,** such as Windows contrast themes, replace every colour with a few of the visitor's own.
   Shapes then do the work: a ring and a dot for the two periods, a hollow bar for "Other", a gap around the
-  average line, a line under the open tab, and an edge on the tracks of /evals. `e2e/forced-colors.spec.ts` checks them in Chromium and
+  average line, a line under the open tab, and an edge on the tracks of /evals. On /stats, the kinds of answer are
+  full, hollow and striped, and the upper line is dashed. `e2e/forced-colors.spec.ts` checks them in Chromium and
   Firefox. WebKit has no forced colours.
 
 ## Output

@@ -7,6 +7,43 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-22 · PR #153 (M5.1) · A usage page that counted failures as answers
+
+- **What was wrong:** three things that `/stats` said or did, all of them wrong only on a bad day:
+  - A question that failed, or that the budget refused, was drawn as "New answer from the AI", since its row has
+    the source `live`. It also lowered the share "answered without asking the AI again".
+  - The budget meter looked only at the month. With today's cap used up it still said that there was room, while
+    every new question was refused. The architecture page said that the two always agree.
+  - A count whose connection was lost never ended, and the next visitors waited for that same count for up to 5
+    minutes.
+- **How it was caught:** `/code-review` on #153. The tests had one failed question among 516, and a budget with
+  no day in it.
+- **Fix:** answers and questions without one are counted apart, the meter's state follows the guard's rule for both
+  periods, and a count is given up after 5 seconds.
+- **Lesson:** the same as for #146 and #148: for each thing a page claims, ask what it says when everything fails.
+  When a page repeats a guard's decision, test it against the guard.
+- **Enforced by:** "doesn't call it an answer when a question failed, was refused or was given up on" and the budget
+  tests in `src/server/usage.int.test.ts`, which ask the guard too; "gives up on a load that never ends" in
+  `src/server/keep-for.test.ts`; "draws no answers when every question failed" in
+  `src/components/stats/stats-content.test.tsx`.
+
+### 2026-12-22 · PR #138 (M3.4), found in M5.1 · Screenshot baselines of a page that was still loading
+
+- **What was wrong:** 45 of the 71 baselines were taken before the page had finished. In 24, every comparison,
+  day, month and list view on a phone among them, "Loading…" stood where the chart or the list belongs. The
+  other 21 lacked "How this was answered". Playwright takes a baseline once two frames in a row are alike,
+  which a page waiting for its code also gives. When it checks, it retries until a frame matches, so the
+  loading page matched on every run, and a broken chart would have passed on a phone from #138 to now.
+- **How it was caught:** regenerating the baselines for `/stats` rewrote 17 pictures that the change couldn't
+  have touched, and they differed in height. No gate noticed, and neither did the review of #138, where the
+  charts vanished from the pictures.
+- **Fix:** every screenshot goes through `comparePage` (`e2e/visual/compare.ts`), which waits until nothing is
+  loading and the late parts are there. All 45 were taken again from main's code, and a second run matched.
+- **Lesson:** a baseline is a claim that the page looks right, so look at each new or changed one before
+  committing it. Wait for what the page should show, not for it to hold still.
+- **Enforced by:** "goes through comparePage, the only place that takes a picture" in
+  `test/visual-tolerance.test.ts`, and `comparePage` itself, which fails while "Loading…" is on the page.
+
 ### 2026-12-22 · PR #150 (M4.5) · A concurrency group that could cancel the run it was meant to protect
 
 - **What was wrong:** `evals.yml` put all the runs of a pull request in one concurrency group, so that two

@@ -36,14 +36,17 @@ function usd(env: Env, name: string, fallback: number): number {
   throw new Error(`${name} is not an amount in USD: ${value}`);
 }
 
+/** The caps of the budget (plan 7.8). Throws, like `aiConfig`, when one isn't an amount. */
+export const aiCaps = (env: Env = process.env): Caps => ({
+  dayUsd: usd(env, 'AI_BUDGET_DAILY_USD', 0.5),
+  monthUsd: usd(env, 'AI_BUDGET_MONTHLY_USD', 5),
+});
+
 /** Throws when a variable is set to something it can't be, so that a typo never lifts a limit. */
 export function aiConfig(env: Env = process.env): AiConfig {
   return {
     enabled: aiEnabled(env),
     models: { ask: model(env, 'AI_MODEL_PARSE'), explain: model(env, 'AI_MODEL_EXPLAIN') },
-    caps: {
-      dayUsd: usd(env, 'AI_BUDGET_DAILY_USD', 0.5),
-      monthUsd: usd(env, 'AI_BUDGET_MONTHLY_USD', 5),
-    },
+    caps: aiCaps(env),
   };
 }

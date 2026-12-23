@@ -117,7 +117,14 @@ describe('the visual comparison', () => {
 
   it('is not loosened for any one screenshot', () => {
     const files = comparingFiles();
-    expect(files).toContain('e2e/visual/pages.visual.spec.ts');
+    expect(files).toContain('e2e/visual/compare.ts');
     expect(looseScreenshots(files)).toEqual([]);
+  });
+
+  // It waits until everything has loaded. 45 baselines were once taken before that, 24 of them with
+  // "Loading…" in place of the chart or the list (AI log, 2026-12-22).
+  it('goes through comparePage, the only place that takes a picture', () => {
+    const takers = comparingFiles().filter((file) => file !== 'playwright.visual.config.ts');
+    expect(takers).toEqual(['e2e/visual/compare.ts']);
   });
 });

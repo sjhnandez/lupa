@@ -84,6 +84,16 @@ The rules are in `src/server/` and their SQL in `src/db/`. The next section has 
 - **`meta`** describes the answer, also when it was recorded or cached: the tokens and the cost are what it took
   when it was made. `ai_requests` counts them once, for the live call.
 
+## What /stats counts (M5.1)
+
+- **30 UTC days, today included.** The retention deletes rows older than 30 times 24 hours, so each of those days
+  is still whole.
+- **The app's clock decides which 30 days,** and not the real time, which the limits, the budget and the rows go by.
+  In production the two are the same. In the end-to-end tests the date is fixed, and
+  `scripts/with-test-db.ts` puts made-up usage before it, so the page always looks the same.
+- **Kept for 5 minutes in each instance,** in memory. Next.js's `unstable_cache` was the alternative: its entries
+  outlive a deployment, so a new version could be handed the old one's shape.
+
 ## Consequences
 
 - When a limit or the budget is reached, the interface says so with fixed messages, and the

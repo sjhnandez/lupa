@@ -105,25 +105,26 @@ may lack: if Playwright says so, ask the maintainer to run
 
 ```
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
-src/app/api/           route handlers: cron/daily, query, merchants, ask, explain, health
+src/app/api/           route handlers: cron/daily, query, merchants, ask, explain, stats, health
 src/proxy.ts           locale routing; the CSP nonce in M5
 src/core/              pure TypeScript: spec, dates, period, validate, query, compile, engine,
                        result, facts, numbers, describe, format, encode, pricing, contrast
 src/data/              catalog/ (datasets, accounts, categories, merchants, long tail), generator/,
                        examples (the example questions)
 src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants, reason (what
-                       every log says of a failure); the SQL of the AI guards: ai-budget, rate-limits, ai-cache
+                       every log says of a failure); the SQL of the AI guards: ai-budget, rate-limits, ai-cache;
+                       usage (the SQL of /stats)
 data/examples/         recorded answers to the example questions (written by examples:record)
 src/server/            answer-query, explorer-url, respond, params, clock, cron-auth, ai-registry,
                        catalog-context; the AI guards (ADR 0008): ai-config, examples, ai-cache, turnstile,
                        rate-limit, outcome, ai-log; the AI routes: ask, explain, live-call (what they
                        share), event-stream; eval-report (the shape of an eval report), latest-report (the one
-                       /evals shows)
+                       /evals shows), usage (what /stats shows)
 src/ai-contract/       the AI contract: types, schemas, errors, checks, the fake (ours)
 src/ai/                the maintainer's module (index.ts exports createAi) — read only for us
 src/components/        layout/ (header, footer, link-query: what links do to the URL), content/ (About,
                        Accessibility), explorer/ (filters, view tabs, results), charts/ (marks, tables), ask/ (asking,
-                       notices, explanations), evals/ (the /evals page)
+                       notices, explanations), evals/ (the /evals page), stats/ (the /stats page)
 src/i18n/              routing, request config, navigation, locale and metadata helpers
 src/styles/tokens.css  design tokens; tokens.test.ts checks contrast
 messages/              en.json, es.json (scripts/i18n-check.ts keeps them in step)
