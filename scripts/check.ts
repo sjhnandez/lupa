@@ -29,6 +29,7 @@ const steps: { name: string; script: string; fast: boolean }[] = [
   { name: 'Unit tests, with coverage', script: 'test:coverage', fast: true },
   { name: 'Component tests', script: 'test:component', fast: true },
   { name: 'Contract tests on the fake AI', script: 'test:contract', fast: true },
+  { name: 'Evals on the fake AI', script: 'eval', fast: true },
   { name: 'Authorship of src/ai/', script: 'authorship', fast: true },
   { name: 'Storybook tests', script: 'test:storybook', fast: false },
   { name: 'Integration tests (Docker)', script: 'test:integration', fast: false },
