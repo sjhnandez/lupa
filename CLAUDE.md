@@ -137,7 +137,7 @@ test/                  shared test helpers, setup files and repository-level tes
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
 lint/                  our own ESLint rules (log-reasons), each with a test in test/
 docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, runbook, threat-model,
-                       ADRs, AI log;
+                       qa/ (the screen-reader script and its log), ADRs, AI log;
                        test/docs.test.ts checks their examples and links against the code
 .claude/               settings (permissions, hooks), agents, commands
 ```

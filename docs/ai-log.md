@@ -7,6 +7,28 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-23 · Found in M5.5 · Accessible by every check, and still silent or lost in places
+
+- **What was wrong:** mostly things that appear or go away, which no check looked at. All were on pages that axe,
+  Lighthouse and the keyboard tests had passed since M1:
+  - Nothing said that a question was on its way, and an answer that read like the last one wasn't announced at all.
+  - Buttons that go away when pressed ("Try again", the last filter's "Remove") took the focus with them. So did
+    the bot check, whose box appeared without a word.
+  - Behind the phone's sheet of filters, the announcements were out of reach.
+  - The "not found" page had no title. Next.js uses the metadata of `not-found.tsx` only at the root, and the type
+    checker and the build say nothing.
+  - With the spacing that WCAG 1.4.12 lets readers set, a label in two charts was cut off.
+- **How it was caught:** the a11y-reviewer agent's audit found all but two. The label came from measuring every page
+  at that spacing, and the bot check from walking the screen-reader script with Cloudflare's real widget: the tests'
+  stand-in had no box to be in.
+- **Fix:** `fix:` commits in the pull request of M5.5, each with a test that failed before.
+- **Lesson:** axe judges a page that holds still. For everything that changes, ask two things: what is said, also the
+  second time, and where the focus is once the thing that had it is gone.
+- **Enforced by:** `src/components/ask/ask.test.tsx`, `controls.test.tsx` and `explorer-view.test.tsx` for what is said
+  and where the focus goes, "the focus" in `turnstile.test.tsx`, and titles and text spacing in
+  `e2e/skeleton.spec.ts` and `e2e/shell.spec.ts`. A new part that appears or goes away is a judgement call: the
+  a11y-reviewer, and [the screen-reader script](qa/screen-readers.md).
+
 ### 2026-12-22 · M5.2 · A policy for every page but some, and a threat model that promised more than the code
 
 - **What was wrong:** the matcher of `src/proxy.ts` left out every path with a dot, as Next.js's guide has it, to

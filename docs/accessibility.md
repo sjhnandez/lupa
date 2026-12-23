@@ -17,10 +17,12 @@ behind it.
 | Every page has a title of its own, the "not found" page included                                                 | `e2e/skeleton.spec.ts`                                           |
 | A button that goes away with its own press hands the focus on                                                    | `controls.test.tsx`, `ask.test.tsx`                              |
 | A new answer is announced, also when it reads like the last one, and in the phone's sheet of filters             | `explorer-view.test.tsx`, `ask.test.tsx`, `controls.test.tsx`    |
+| The focus comes back from the bot check's box when it goes away                                                  | `src/components/ask/turnstile.test.tsx`                          |
 | It is announced when Lupa is asking or writing, and when the bot check waits for a click                         | `src/components/ask/ask.test.tsx`                                |
 | A wrong amount is told apart by its field, which takes the focus                                                 | `src/components/explorer/controls.test.tsx`                      |
 | What is seen in the header follows the tab order, from 320 to 1,280 pixels                                       | `e2e/shell.spec.ts`                                              |
 | No page scrolls sideways at 320 pixels, the same as 400% zoom at 1,280                                           | `e2e/shell.spec.ts`                                              |
+| Text keeps its place with the spacing of WCAG 1.4.12, on every page, at 320, 640 and 1,280 pixels                | `e2e/shell.spec.ts`                                              |
 | Every view passes axe at its own size and at 320 pixels, as a chart and as a table                               | `e2e/views.spec.ts`                                              |
 | The arrow keys read every chart, and its tooltip stays under the pointer and closes with Escape                  | `e2e/views.spec.ts`, `src/components/charts/charts.test.tsx`     |
 | Arrows, Home, End and Space held with Alt, Ctrl, Meta or Shift are left to the browser                           | `keyAction` (`src/components/keys.ts`), lint `lupa/plain-keys`   |
@@ -38,9 +40,11 @@ behind it.
 
 ## What was checked by hand
 
-| Date       | Check                                                                                                   | Result                          |
-| ---------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| 2026-12-16 | Text spacing of WCAG 1.4.12 on the explorer, About and Accessibility, at five widths, in both languages | Nothing overflows or is cut off |
+| Date       | Check                                                                                                          | Result                                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-16 | Text spacing of WCAG 1.4.12 on the explorer, About and Accessibility, at five widths, in both languages        | Nothing overflows or is cut off                                                                                                                                                    |
+| 2026-12-22 | An audit of the code against WCAG 2.2 AA by the a11y-reviewer agent, an AI, with its doubts tried out in jsdom | 19 findings, no blockers. All are fixed ([AI log](ai-log.md)), but charts of over 100 days still show a screen reader only the days next to the current one, as the statement says |
+| 2026-12-23 | The bot check with Cloudflare's real widget, in Chromium, Firefox and WebKit                                   | It is announced, and the focus comes back                                                                                                                                          |
 
 ## Known exception
 
@@ -51,7 +55,8 @@ is the only one without axe's contrast rule.
 
 ## Not done yet
 
-- **Screen readers:** NVDA with Firefox and VoiceOver on iOS, in M5.
+- **Screen readers:** nobody has listened to Lupa with one yet. [The script](qa/screen-readers.md) has the steps for
+  NVDA with Firefox and VoiceOver on iOS, and the log of each pass.
 
 When something here changes, change the statement too, and the review date in
 `src/components/content/accessibility-content.tsx`.
