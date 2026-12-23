@@ -7,6 +7,21 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-22 · M5.2 · A policy for every page but some, and a threat model that promised more than the code
+
+- **What was wrong:** the matcher of `src/proxy.ts` left out every path with a dot, as Next.js's guide has it, to
+  skip files. `/en/x.y` isn't a file: it's a "not found" page in the full layout, and it had no Content Security
+  Policy. The threat model said that every page had one. It also said that the model never sees a transaction,
+  that using up a day's budget takes many addresses, that hooks keep Claude Code from `.env` files, and that a
+  text with a wrong number is never seen. None of that was quite true.
+- **How it was caught:** the security-reviewer agent, asked to hold every sentence of the document to the code. The
+  end-to-end test tried a page that doesn't exist, but one without a dot.
+- **Fix:** everything under a language is matched. The document says what is so, and what is accepted.
+- **Lesson:** a pattern that excludes things needs a test for what it must not exclude. A security document is a
+  list of claims, so check each one against the code, starting with "never", "only" and "every".
+- **Enforced by:** "the paths it covers" in `src/proxy.test.ts` and `/no-such.page` in `e2e/security.spec.ts`. The
+  sentences: nothing but the reviewer, a judgement call.
+
 ### 2026-12-22 · PR #153 (M5.1) · A usage page that counted failures as answers
 
 - **What was wrong:** three things that `/stats` said or did, all of them wrong only on a bad day:
