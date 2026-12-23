@@ -7,6 +7,41 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-22 · PR #150 (M4.5) · A concurrency group that could cancel the run it was meant to protect
+
+- **What was wrong:** `evals.yml` put all the runs of a pull request in one concurrency group, so that two
+  wouldn't spend at once. GitHub keeps one waiting run per group, and a newer one cancels it. Every label
+  put on a pull request starts the workflow, even when its job is then skipped, so labels added together
+  could have cancelled the evals without a word.
+- **How it was caught:** `/code-review` on #150. The dry run on GitHub had passed, with one label.
+- **Fix:** 4f3150c: no group. Runs share nothing, and each has its own cost cap.
+- **Lesson:** a concurrency group is also a way to lose runs. Use one only where two runs would get in each
+  other's way.
+- **Enforced by:** "has no concurrency group, which would cancel waiting runs" in
+  `test/evals-workflow.test.ts`.
+
+### 2026-12-22 · PRs #146 and #148 (M4.2, M4.4) · Eval reports that said more than their run had shown
+
+- **What was wrong:** the code was right for a full comparison that went well, and said the same of runs that
+  had shown much less:
+  - With an API key that doesn't work every model fails, all tie at zero, and the cheapest was "recommended".
+    The command exited 0.
+  - A run of one model recommended it, because it is always within 3 points of the best: itself.
+  - Any real run took the place of `latest.json`, and with it of what the last full comparison recommends.
+  - The `/evals` page showed speed and cost over all the questions beside a badge decided on the held-back
+    ones, so a model could be recommended with a p95 over the limit written below it.
+  - For a run stopped at its cost cap, the page said that each question was tried 3 times.
+- **How it was caught:** `/code-review` on #146 (the first three) and on #148 (the last two). The report in
+  the tests of #148 had the same speed on both splits, so no test could have seen the fourth.
+- **Fix:** aaaadca and 2de991e. A recommendation needs two models that answered, a full comparison gives way
+  only to another, the table goes by the questions that its rule goes by, and a run that stopped says so.
+- **Lesson:** for every claim that a report makes, ask what a failed, partial or one-sided run would make it
+  say. A fixture has to differ wherever the code could mix two things up.
+- **Enforced by:** `evals/recommend.test.ts`; "fails when a model answered nothing, which says nothing of the
+  model" and the `writeReport` tests in `scripts/eval-lib.test.ts`; "has every model with its numbers, and a
+  badge on the recommended one" and "says what is missing from a run that is no full comparison" in
+  `src/components/evals/evals-content.test.tsx`.
+
 ### 2026-12-22 · PR #145 (M4.1), partly found in M4.3 · Eval cases that a wrong answer would pass
 
 - **What was wrong:** four of the 120 parse cases didn't test what their `why` says, because the data gives
