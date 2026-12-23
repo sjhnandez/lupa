@@ -41,6 +41,7 @@ const fake: EvalOptions = {
   tags: [],
   sample: null,
   write: false,
+  gate: false,
 };
 const real: EvalOptions = { ...fake, impl: 'real', runs: 3, write: true };
 
@@ -234,6 +235,44 @@ describe('main', () => {
     expect(await lastReport(folder)).toMatchObject({ impl: 'real', aiVersion: 's3-1' });
   });
 
+  // The monthly check of evals.yml: one model on the test split.
+  describe('held to the launch gate', () => {
+    const monthly: EvalOptions = {
+      ...real,
+      split: 'test',
+      models: ['claude-haiku-5-5'],
+      gate: true,
+    };
+    const ask = (options: EvalOptions, answer?: Parameters<typeof oracleAi>[1]) =>
+      main(options, {
+        folder,
+        print,
+        load: () => ({ ...oracleAi(cases.parse, answer), version: 's3-1' }),
+        search: inMemory,
+      });
+
+    it('passes a model that is right', async () => {
+      expect(await ask(monthly)).toBe(0);
+    });
+
+    it('fails one that misses it, and says where', async () => {
+      const off: ParseResult = { kind: 'unsupported', reason: 'off_topic' };
+      expect(await ask(monthly, () => off)).toBe(1);
+      expect(printed.at(-1)).toMatch(/^The launch gate is missed:\n✗ Parse pass rate: \d/);
+      // Without the flag, a model that is wrong is a result like any other.
+      expect(await ask({ ...monthly, gate: false }, () => off)).toBe(0);
+    });
+
+    it('fails a run that is too short to tell', async () => {
+      expect(await ask({ ...monthly, runs: 1 })).toBe(1);
+      expect(printed.at(-1)).toBe("This run can't tell whether the launch gate holds.");
+    });
+
+    it('asks nothing of the fake', async () => {
+      expect(await main({ ...fake, gate: true }, { folder, print })).toBe(0);
+    });
+  });
+
   it('says so when nothing matches', async () => {
     const options = { ...fake, suite: 'explain', tags: ['safety'] } as const;
     expect(await main({ ...options, tags: ['safety'] }, { folder, print })).toBe(1);
@@ -337,7 +376,9 @@ describe('command', () => {
   it('explains a flag it does not know, and asks nothing', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(await command(['--impl', 'live'])).toBe(1);
-    expect(error.mock.calls[0]?.[0]).toMatch(/^--impl must be one of fake, real\.\n\npnpm eval /);
+    expect(error.mock.calls[0]?.[0]).toMatch(
+      /^--impl must be one of fake, real, auto\.\n\npnpm eval /,
+    );
     error.mockRestore();
   });
 

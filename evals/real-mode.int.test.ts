@@ -21,6 +21,7 @@ it('runs the real mode on Postgres and writes a report that recommends', async (
     const options = readOptions(
       ['--impl', 'real', '--split', 'test', '--models', 'claude-opus-5-5,claude-haiku-5-5'],
       [],
+      () => false,
     );
     const code = await main(options, {
       folder,

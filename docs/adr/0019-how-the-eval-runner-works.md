@@ -42,6 +42,14 @@ smoke run of 20 cases, and "the recommended model" that the workflow asks.
   match, and "my 10 biggest purchases" doesn't ask that.
 - **The report's schema is in `src/server/eval-report.ts`,** because the /evals page reads what the runner
   writes. A grader's findings are codes, so that the page can say them in both languages.
+- **GitHub runs the same command** ([`evals.yml`](../../.github/workflows/evals.yml), plan 9.5) with two flags
+  that the plan doesn't have:
+  - `--impl auto` asks the real module once it is written, and the fake while it is the stub. The label and the
+    monthly check use it, so they work before S1 as a dry run instead of failing every month.
+  - `--gate` fails a run that misses the launch gate, or that can't tell. Hardly anyone opens a green scheduled run,
+    so a monthly check that only wrote its numbers down would go unread.
+- **The label asks once.** Later pushes don't ask again, because each time costs money; taking the label off and
+  putting it on does.
 - **Reports don't count as changed files.** A report says whether it ran on uncommitted changes (`dirty`). The
   reports of earlier runs, not committed yet, would otherwise mark every later one.
 
@@ -51,6 +59,11 @@ smoke run of 20 cases, and "the recommended model" that the workflow asks.
 - Two queries that both find nothing pass as the same answer. Only one case expects no result, and
   `evals/cases.test.ts` keeps it that way.
 - The default cap of USD 3 stops the full sweep (USD 8–10) until `--max-cost` is raised on purpose.
+- On the test split the monthly check has 8 explain cases, 24 runs, so one text with a wrong number is enough to
+  miss 98%. A red check is a reason to read its report, not yet to change the model.
+- **The monthly check needs a real report first.** Any model within the launch gate's costs fits under its USD 2,
+  with USD 1.32 at most. The app's default is Opus, and at the guessed token counts it comes to USD 2.08, so
+  until a report has its real cost the check refuses to start, and is red.
 - A call that fails without saying what it used counts as its estimate, as the budget does (ADR 0008).
 
 ## Alternatives considered

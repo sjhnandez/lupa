@@ -5,9 +5,9 @@ import { isModelId, PRICES } from '../src/core/pricing.ts';
 
 /** The flags of `pnpm eval` (plan 9.4). */
 
-export const USAGE = `pnpm eval [--impl fake|real] [--suite parse|explain|all] [--split dev|test|all]
+export const USAGE = `pnpm eval [--impl fake|real|auto] [--suite parse|explain|all] [--split dev|test|all]
           [--models <id>,<id>|recommended] [--runs 3] [--concurrency 4] [--max-cost 3.00]
-          [--tags clarify,safety] [--sample 20] [--write]`;
+          [--tags clarify,safety] [--sample 20] [--write] [--gate]`;
 
 export type EvalOptions = {
   impl: 'fake' | 'real';
@@ -24,6 +24,8 @@ export type EvalOptions = {
   sample: number | null;
   /** Writes the report. Real runs always do. */
   write: boolean;
+  /** Fails when the models miss the launch gate, or the run can't tell. The fake has nothing to hold to it. */
+  gate: boolean;
 };
 
 const oneOf = <T extends string>(name: string, value: string, allowed: readonly T[]): T => {
@@ -48,8 +50,15 @@ function modelsFrom(value: string): EvalOptions['models'] {
   throw new Error(`--models must be "recommended" or among ${Object.keys(PRICES).join(', ')}.`);
 }
 
-/** Reads the flags. Throws with what is wrong, before anything is asked or spent. */
-export function readOptions(args: readonly string[], tags: readonly string[]): EvalOptions {
+/**
+ * Reads the flags. Throws with what is wrong, before anything is asked or spent. `isStub` settles `--impl
+ * auto`: the real module, or the fake until it is written, so that evals.yml can run before that.
+ */
+export function readOptions(
+  args: readonly string[],
+  tags: readonly string[],
+  isStub: () => boolean,
+): EvalOptions {
   const { values } = parseArgs({
     // pnpm passes a "--" along when there is one.
     args: args.filter((arg) => arg !== '--'),
@@ -64,9 +73,11 @@ export function readOptions(args: readonly string[], tags: readonly string[]): E
       tags: { type: 'string' },
       sample: { type: 'string' },
       write: { type: 'boolean', default: false },
+      gate: { type: 'boolean', default: false },
     },
   });
-  const impl = oneOf('impl', values.impl, ['fake', 'real']);
+  const asked = oneOf('impl', values.impl, ['fake', 'real', 'auto']);
+  const impl = asked === 'auto' ? (isStub() ? 'fake' : 'real') : asked;
   const maxCost = values['max-cost'];
   if (!/^\d+(\.\d+)?$/.test(maxCost)) throw new Error('--max-cost must be an amount in USD.');
   return {
@@ -81,5 +92,6 @@ export function readOptions(args: readonly string[], tags: readonly string[]): E
     tags: values.tags === undefined ? [] : listed(values.tags).map((t) => oneOf('tags', t, tags)),
     sample: values.sample === undefined ? null : whole('sample', values.sample, 144),
     write: values.write || impl === 'real',
+    gate: values.gate,
   };
 }

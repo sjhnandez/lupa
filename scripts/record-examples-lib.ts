@@ -127,6 +127,12 @@ export function merge(previous: readonly Recording[], next: readonly Recording[]
   );
 }
 
+const wrapsFake = ({ version }: AiModule) => version.startsWith('fake');
+
+/** Whether the maintainer's module is still the stub, which wraps the fake. Making one calls nothing. */
+export const isStub = (create: CreateAi = createAi): boolean =>
+  wrapsFake(create({ apiKey: 'none' }));
+
 /** The fake, or the maintainer's module with its key. */
 export function moduleToAsk(
   real: boolean,
@@ -136,7 +142,7 @@ export function moduleToAsk(
   if (!real) return createFakeAi({ apiKey: '' });
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set in .env.local.');
   const ai = create({ apiKey });
-  if (ai.version.startsWith('fake')) throw new Error('The module is still the stub.');
+  if (wrapsFake(ai)) throw new Error('The module is still the stub.');
   return ai;
 }
 

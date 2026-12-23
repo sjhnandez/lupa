@@ -13,7 +13,14 @@ import type { Recording } from '@/server/examples';
 
 import { searchMerchants } from '../test/helpers/merchants';
 
-import { merge, moduleToAsk, recordExamples, sameAnswers, save } from './record-examples-lib';
+import {
+  isStub,
+  merge,
+  moduleToAsk,
+  recordExamples,
+  sameAnswers,
+  save,
+} from './record-examples-lib';
 
 const TODAY = '2026-12-17';
 const options = {
@@ -152,6 +159,11 @@ describe('moduleToAsk', () => {
     expect(() => moduleToAsk(true, '', () => real)).toThrow('ANTHROPIC_API_KEY');
     const stub = () => createFakeAi({ apiKey: '' });
     expect(() => moduleToAsk(true, 'a-key', stub)).toThrow('still the stub');
+  });
+
+  it('can tell a stub without a key', () => {
+    expect(isStub(() => createFakeAi({ apiKey: '' }))).toBe(true);
+    expect(isStub(() => real)).toBe(false);
   });
 
   it('still works once Vite has loaded the script, as the command does it', async () => {
