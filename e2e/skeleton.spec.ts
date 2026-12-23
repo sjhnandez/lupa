@@ -29,6 +29,10 @@ test.describe('every page, in both languages', () => {
           TITLES[locale][index] ?? '',
         );
         await expect(page.locator('h1')).toHaveCount(1);
+        // The explorer has the site's own.
+        await expect(page).toHaveTitle(
+          path === '' ? /^Lupa/ : `${TITLES[locale][index] ?? ''} · Lupa`,
+        );
         await expect(page.getByRole('banner')).toBeVisible();
         await expect(page.getByRole('main')).toBeVisible();
         await expect(page.getByRole('contentinfo')).toBeVisible();
@@ -66,7 +70,7 @@ test.describe('locale', () => {
 
   test('switching language keeps the page and sets no cookie', async ({ page, context }) => {
     await page.goto('/en/about');
-    await page.getByRole('link', { name: /ES · Spanish/ }).click();
+    await page.getByRole('link', { name: /ES · Español/ }).click();
     await expect(page).toHaveURL(/\/es\/about\?ds=us$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cómo funciona');
     expect(await context.cookies()).toEqual([]);
@@ -79,6 +83,7 @@ test.describe('locale', () => {
       const response = await page.goto('/es/no-existe');
       expect(response?.status()).toBe(404);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Página no encontrada');
+      await expect(page).toHaveTitle('Página no encontrada · Lupa');
       await expectNoAxeViolations(page);
     });
   });
@@ -145,6 +150,19 @@ test.describe('keyboard', () => {
     await expect(page.locator('#main')).toBeFocused();
   });
 
+  test('the explorer has another, past its filters to the results', async ({
+    page,
+    browserName,
+  }) => {
+    await page.goto('/en');
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await page.locator('#main').focus();
+    await page.keyboard.press(tab);
+    await expect(page.getByRole('link', { name: 'Skip to the results' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Results' })).toBeFocused();
+  });
+
   test('the header controls are reachable in order', async ({ page, browserName }) => {
     await page.goto('/en');
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
@@ -162,7 +180,7 @@ test.describe('keyboard', () => {
       'Skip to main content',
       'Lupa',
       'EN · English',
-      'ES · Spanish',
+      'ES · Español',
       'Switch to dark theme',
       'Austin · USD',
       'Barranquilla · COP',

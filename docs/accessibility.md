@@ -13,7 +13,12 @@ behind it.
 | Every component's file is used by a story, and every file of stories has one in Spanish                          | `test/stories.test.ts`                                           |
 | Every filter's panel passes axe, in both languages and both themes                                               | `e2e/filters.spec.ts`                                            |
 | A whole visit works with the keyboard alone, and the focus can be seen at every stop                             | `e2e/journeys.spec.ts`                                           |
-| The skip link comes first, and the header can be walked with Tab                                                 | `e2e/skeleton.spec.ts`                                           |
+| The skip link comes first, the explorer has one to its results, and the header can be walked with Tab            | `e2e/skeleton.spec.ts`                                           |
+| Every page has a title of its own, the "not found" page included                                                 | `e2e/skeleton.spec.ts`                                           |
+| A button that goes away with its own press hands the focus on                                                    | `controls.test.tsx`, `ask.test.tsx`                              |
+| A new answer is announced, also when it reads like the last one, and in the phone's sheet of filters             | `explorer-view.test.tsx`, `ask.test.tsx`, `controls.test.tsx`    |
+| It is announced when Lupa is asking or writing, and when the bot check waits for a click                         | `src/components/ask/ask.test.tsx`                                |
+| A wrong amount is told apart by its field, which takes the focus                                                 | `src/components/explorer/controls.test.tsx`                      |
 | What is seen in the header follows the tab order, from 320 to 1,280 pixels                                       | `e2e/shell.spec.ts`                                              |
 | No page scrolls sideways at 320 pixels, the same as 400% zoom at 1,280                                           | `e2e/shell.spec.ts`                                              |
 | Every view passes axe at its own size and at 320 pixels, as a chart and as a table                               | `e2e/views.spec.ts`                                              |

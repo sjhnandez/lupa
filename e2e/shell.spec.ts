@@ -55,7 +55,7 @@ test.describe('before any script runs', () => {
       page.getByRole('banner').getByRole('link', { name }).getAttribute('href');
     expect(await href('Lupa')).toBe('/en?ds=co');
     expect(await href('Stats')).toBe('/en/stats?ds=co');
-    expect(await href(/ES · Spanish/)).toBe('/es/about?ds=co&s=abc&q=coffee');
+    expect(await href(/ES · Español/)).toBe('/es/about?ds=co&s=abc&q=coffee');
     await page.getByRole('link', { name: 'Austin · USD' }).click();
     await expect(page).toHaveURL(/\/en\?ds=us$/);
   });
@@ -74,11 +74,11 @@ test.describe('a page that does not exist', () => {
 test.describe('language', () => {
   test('switching keeps the dataset on screen, even when none was chosen', async ({ page }) => {
     await page.goto('/en');
-    await page.getByRole('link', { name: /ES · Spanish/ }).click();
+    await page.getByRole('link', { name: /ES · Español/ }).click();
     await expect(page).toHaveURL(/\/es\?ds=us$/);
     await expect(page.locator(current('Datos'))).toHaveText('Austin · USD');
 
-    await page.getByRole('link', { name: /EN · inglés/ }).click();
+    await page.getByRole('link', { name: /EN · English/ }).click();
     await expect(page).toHaveURL(/\/en\?ds=us$/);
     await expect(page.locator(current('Data'))).toHaveText('Austin · USD');
   });
@@ -87,7 +87,7 @@ test.describe('language', () => {
     const s = encodeSpec({ v: 1, filters: { direction: 'in' }, view: { kind: 'list' } });
     const query = { ds: 'co', s, q: '¿Cuánto gasté en café & té?' };
     await page.goto(`/en?${new URLSearchParams(query).toString()}`);
-    await page.getByRole('link', { name: /ES · Spanish/ }).click();
+    await page.getByRole('link', { name: /ES · Español/ }).click();
     await expect(page).toHaveURL(/\/es\?/);
     expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual(query);
   });

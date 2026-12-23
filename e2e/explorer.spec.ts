@@ -71,7 +71,7 @@ test('a new period changes the URL and the answer, and Back and Forward move bet
   await page.reload();
   await expect(sentence(page)).toHaveText('Spending by category last month.');
   await expect(total(page, 'Money out')).toHaveText(lastMonth ?? '');
-  await page.getByRole('link', { name: /ES · Spanish/ }).click();
+  await page.getByRole('link', { name: /ES · Español/ }).click();
   await expect(page).toHaveURL(/\/es\?.*s=/);
   await expect(sentence(page)).toHaveText('Gastos por categoría el mes pasado.');
   await expect(results(page)).toContainText('oct de 2026');

@@ -34,6 +34,17 @@ test('the open tab is the only one with a line', async ({ page }) => {
   }
 });
 
+test("what is switched off doesn't look like what works", async ({ page }) => {
+  await page.goto('/en');
+  const ask = page.getByRole('button', { name: 'Ask', exact: true });
+  const [color, border] = [await css(ask, 'color'), await css(ask, 'border-top-color')];
+  await ask.evaluate((button) => {
+    (button as HTMLButtonElement).disabled = true;
+  });
+  expect(await css(ask, 'color')).not.toBe(color);
+  expect(await css(ask, 'border-top-color')).not.toBe(border);
+});
+
 test('bars are drawn, and "Other" is hollow', async ({ page }) => {
   await page.goto(link({ kind: 'breakdown', metric: 'sum', by: 'merchant', limit: 3 }));
   const canvas = await css(page.locator('body'), 'background-color');
