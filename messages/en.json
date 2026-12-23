@@ -430,6 +430,7 @@
     "soFar": "today, so far",
     "tiles": {
       "questions": "Questions in the last {days} days",
+      "questionsDetail": "{count} got no answer",
       "free": "Answered without asking the AI again",
       "freeDetail": "{recorded, plural, one {# from an example} other {# from examples}}, {cache} from earlier answers",
       "latency": "Median time to a new answer",
@@ -441,19 +442,21 @@
       "share": "{share} used",
       "available": "Once it is used up, the examples and the filters still work.",
       "low": "Nearly used up. After that, the examples and the filters still work.",
-      "exhausted": "Used up until next month. The examples and the filters still work."
+      "day_exhausted": "Today's part is used up until midnight UTC. The examples and the filters still work.",
+      "month_exhausted": "Used up until next month. The examples and the filters still work."
     },
     "sources": {
       "live": "New answer from the AI",
       "cache": "Earlier answer, stored",
       "recorded": "Recorded example"
     },
-    "questions": {
-      "title": "Questions per day",
-      "count": "{count, plural, =0 {No questions} one {# question} other {# questions}}",
-      "mark": "{day}: {count, plural, =0 {no questions} one {# question} other {# questions}}. New: {live}. Stored: {cache}. Recorded: {recorded}.",
-      "busiest": "The busiest day was {day}, with {count, plural, one {# question} other {# questions}}.",
-      "most": "The most in one day was {count, plural, one {# question} other {# questions}}, on several days."
+    "answers": {
+      "title": "Answers per day",
+      "count": "{count, plural, =0 {No answers} one {# answer} other {# answers}}",
+      "mark": "{day}: {count, plural, =0 {no answers} one {# answer} other {# answers}}. New: {live}. Stored: {cache}. Recorded: {recorded}.",
+      "busiest": "The busiest day was {day}, with {count, plural, one {# answer} other {# answers}}.",
+      "most": "The most in one day was {count, plural, one {# answer} other {# answers}}, on several days.",
+      "none": "None of the questions got an answer in this time."
     },
     "latency": {
       "title": "Time to a new answer",
@@ -468,6 +471,7 @@
     },
     "columns": {
       "day": "Day",
+      "all": "Answers",
       "questions": "Questions",
       "answers": "New answers",
       "explanations": "Explanations",

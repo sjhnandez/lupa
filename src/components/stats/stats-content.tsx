@@ -15,9 +15,9 @@ import { ChartFigure } from '../charts/chart-figure';
 import { DataTable } from '../charts/data-table';
 import { useNumbers } from '../numbers';
 
-import { questionsOf, rangeOf } from './days';
+import { AnswerColumns } from './answer-columns';
+import { answersOf, rangeOf } from './days';
 import { LatencyLines } from './latency-lines';
-import { QuestionColumns } from './question-columns';
 
 /**
  * The /stats page (plan 10.5): how much Lupa was asked, how long answers took, and what they cost. `usage` is
@@ -49,9 +49,11 @@ function Numbers({ usage }: { usage: Usage }) {
       <Section title={t('byDay')} wide>
         {questions.total === 0 ? (
           <p className="max-w-prose">{t('none', { days: USAGE_DAYS })}</p>
+        ) : answersOf(questions) === 0 ? (
+          <p className="max-w-prose">{t('answers.none')}</p>
         ) : (
           <>
-            <QuestionsByDay days={days} />
+            <AnswersByDay days={days} />
             {usage.latency ? (
               <LatencyByDay days={days} latency={usage.latency} />
             ) : (
@@ -68,12 +70,18 @@ function Numbers({ usage }: { usage: Usage }) {
 function Tiles({ usage: { questions, latency } }: { usage: Usage }) {
   const t = useTranslations('Stats.tiles');
   const { count, percent, seconds } = useNumbers();
-  const { total, recorded, cache } = questions;
+  const { total, unanswered, recorded, cache } = questions;
+  const answered = answersOf(questions);
   return (
     <dl className="mt-6 flex flex-wrap gap-3">
-      <Tile label={t('questions', { days: USAGE_DAYS })} value={count(total)} />
-      <Tile label={t('free')} value={percent(total === 0 ? null : (recorded + cache) / total)}>
-        {total > 0 && t('freeDetail', { recorded, cache })}
+      <Tile label={t('questions', { days: USAGE_DAYS })} value={count(total)}>
+        {unanswered > 0 && t('questionsDetail', { count: count(unanswered) })}
+      </Tile>
+      <Tile
+        label={t('free')}
+        value={percent(answered === 0 ? null : (recorded + cache) / answered)}
+      >
+        {answered > 0 && t('freeDetail', { recorded, cache })}
       </Tile>
       <Tile label={t('latency')} value={latency ? seconds(latency.p50) : '–'}>
         {latency && t('latencyDetail', { count: latency.answers })}
@@ -92,16 +100,19 @@ function Tile({ label, value, children }: { label: string; value: string; childr
   );
 }
 
-/** The fill says how bad it is, on a track of the same colour. The words beside it say the same. */
+/** The fill says how bad it is, on a track of the same colour. The words below it say the same. */
 const METER = {
   available: { fill: 'bg-accent', track: 'bg-accent/15' },
   low: { fill: 'bg-warning', track: 'bg-warning/25' },
-  exhausted: { fill: 'bg-critical', track: 'bg-critical/20' },
+  // Back tomorrow, however much of the month is left.
+  day_exhausted: { fill: 'bg-warning', track: 'bg-warning/25' },
+  month_exhausted: { fill: 'bg-critical', track: 'bg-critical/20' },
 } as const;
 
 /** This month's budget as a meter (plan 10.5). */
 function Budget({ budget: { month, usedUsd, capUsd, state } }: { budget: Usage['budget'] }) {
-  // i18n-keys: Stats.budget.available, Stats.budget.low, Stats.budget.exhausted
+  // i18n-keys: Stats.budget.available, Stats.budget.low
+  // i18n-keys: Stats.budget.day_exhausted, Stats.budget.month_exhausted
   const t = useTranslations('Stats.budget');
   const { usd, percent, month: monthName } = useNumbers();
   const id = useId();
@@ -139,7 +150,7 @@ function Budget({ budget: { month, usedUsd, capUsd, state } }: { budget: Usage['
         />
       </div>
       <p className="mt-3 flex items-start gap-2 text-sm">
-        {state !== 'available' && <Warning serious={state === 'exhausted'} />}
+        {state !== 'available' && <Warning serious={state === 'month_exhausted'} />}
         {t(state)}
       </p>
     </section>
@@ -162,29 +173,29 @@ function Warning({ serious }: { serious: boolean }) {
 /** Tall enough for two weeks of days. The rest scrolls. */
 const TALLEST = 'max-h-96';
 
-function QuestionsByDay({ days }: { days: UsageDay[] }) {
+function AnswersByDay({ days }: { days: UsageDay[] }) {
   const t = useTranslations('Stats');
   const { count, shortDay } = useNumbers();
   const range = rangeOf(days);
-  const most = Math.max(...days.map(questionsOf));
-  const [busiest, ...others] = days.filter((day) => questionsOf(day) === most);
-  const title = t('questions.title');
+  const most = Math.max(...days.map(answersOf));
+  const [busiest, ...others] = days.filter((day) => answersOf(day) === most);
+  const title = t('answers.title');
   return (
     <ChartFigure
       title={title}
       caption={
         busiest && others.length === 0
-          ? t('questions.busiest', { day: shortDay(busiest.day, range), count: most })
-          : t('questions.most', { count: most })
+          ? t('answers.busiest', { day: shortDay(busiest.day, range), count: most })
+          : t('answers.most', { count: most })
       }
-      chart={<QuestionColumns days={days} />}
+      chart={<AnswerColumns days={days} />}
       table={
         <DataTable
           className={TALLEST}
           caption={title}
           columns={[
             t('columns.day'),
-            t('columns.questions'),
+            t('columns.all'),
             t('sources.live'),
             t('sources.cache'),
             t('sources.recorded'),
@@ -193,7 +204,7 @@ function QuestionsByDay({ days }: { days: UsageDay[] }) {
             key: day.day,
             cells: [
               shortDay(day.day, range),
-              count(questionsOf(day)),
+              count(answersOf(day)),
               count(day.live),
               count(day.cache),
               count(day.recorded),

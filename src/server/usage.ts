@@ -1,5 +1,5 @@
 import { addDays } from '@/core/dates';
-import { budgetPeriods } from '@/db/ai-budget';
+import { budgetPeriods, type Caps } from '@/db/ai-budget';
 import { sharedDb, type Db } from '@/db/client';
 import { readUsage, type Latency } from '@/db/usage';
 
@@ -11,6 +11,7 @@ import {
   RESULTS,
   USAGE_DAYS,
   USAGE_KEPT_MINUTES,
+  type BudgetState,
   type Sources,
   type Usage,
 } from './usage-types';
@@ -20,17 +21,23 @@ import {
  * Days and months are UTC's, like the limits and the budget.
  */
 
-/** From this share of the cap on, the budget is running low. */
+/** From this share of the month's cap on, the budget is running low. */
 const LOW_FROM = 0.75;
 
-function budgetState(usedUsd: number, capUsd: number): Usage['budget']['state'] {
+/** Whether there is room for another question, by the rule of the guard (src/db/ai-budget.ts). */
+function budgetState(used: { month: number; day: number }, caps: Caps): BudgetState {
   // In millionths, like the ledger: 4.97 + 0.03 is more than 5 in floating point.
   const micros = (usd: number) => Math.round(usd * 1_000_000);
-  if (micros(usedUsd) + micros(RESERVE_USD.ask) > micros(capUsd)) return 'exhausted';
-  return usedUsd >= capUsd * LOW_FROM ? 'low' : 'available';
+  const full = (usd: number, cap: number) => micros(usd) + micros(RESERVE_USD.ask) > micros(cap);
+  if (full(used.month, caps.monthUsd)) return 'month_exhausted';
+  if (full(used.day, caps.dayUsd)) return 'day_exhausted';
+  return used.month >= caps.monthUsd * LOW_FROM ? 'low' : 'available';
 }
 
-export async function countUsage(db: Db, now: Date, capUsd: number): Promise<Usage> {
+/** How long to wait for the numbers. Neon wakes up in about a second. */
+const PATIENCE_MS = 5000;
+
+export async function countUsage(db: Db, now: Date, caps: Caps): Promise<Usage> {
   const { day: today, month } = budgetPeriods(now);
   const from = addDays(today, 1 - USAGE_DAYS);
   const rows = await readUsage(db, { from, to: today, month });
@@ -41,7 +48,8 @@ export async function countUsage(db: Db, now: Date, capUsd: number): Promise<Usa
   };
   const count = (source: keyof Sources, day?: string) =>
     rows.sources
-      .filter((row) => row.source === source && (day === undefined || row.day === day))
+      .filter((row) => row.answered && row.source === source)
+      .filter((row) => day === undefined || row.day === day)
       .reduce((sum, row) => sum + row.questions, 0);
   const sources = (day?: string): Sources => ({
     live: count('live', day),
@@ -59,6 +67,7 @@ export async function countUsage(db: Db, now: Date, capUsd: number): Promise<Usa
   }
   const place = (code: string) => (isLoggedResult(code) ? RESULTS[code] : Infinity);
 
+  const total = rows.sources.reduce((sum, row) => sum + row.questions, 0);
   const all = sources();
   return {
     asOf: now.toISOString(),
@@ -66,9 +75,14 @@ export async function countUsage(db: Db, now: Date, capUsd: number): Promise<Usa
       const day = addDays(from, i);
       return { day, ...sources(day), latency: latencyOf(day) };
     }),
-    questions: { ...all, total: all.live + all.cache + all.recorded },
+    questions: { ...all, unanswered: total - all.live - all.cache - all.recorded, total },
     latency: latencyOf(null),
-    budget: { month, usedUsd: rows.usedUsd, capUsd, state: budgetState(rows.usedUsd, capUsd) },
+    budget: {
+      month,
+      usedUsd: rows.usedUsd.month,
+      capUsd: caps.monthUsd,
+      state: budgetState(rows.usedUsd, caps),
+    },
     results: [...results.values()].sort(
       (a, b) => place(a.code) - place(b.code) || a.code.localeCompare(b.code),
     ),
@@ -80,6 +94,8 @@ export async function countUsage(db: Db, now: Date, capUsd: number): Promise<Usa
  * so that end-to-end tests see the days they were given; elsewhere that is the real time, which the rows
  * and the budget go by.
  */
-export const recentUsage = keepFor(USAGE_KEPT_MINUTES * 60_000, () =>
-  countUsage(sharedDb(), appClock()(), aiCaps().monthUsd),
+export const recentUsage = keepFor(
+  USAGE_KEPT_MINUTES * 60_000,
+  () => countUsage(sharedDb(), appClock()(), aiCaps()),
+  PATIENCE_MS,
 );

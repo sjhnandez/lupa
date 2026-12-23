@@ -15,8 +15,16 @@ export type Latency = {
 };
 
 export type UsageRows = {
-  /** Questions by day and by where the answer came from. A day without any has no row. */
-  sources: { day: string; source: (typeof requestSource.enumValues)[number]; questions: number }[];
+  /**
+   * Questions by day, by where the answer came from and by whether there was one: a question that failed, that
+   * the budget refused or that the visitor gave up on has none. A day without questions has no row.
+   */
+  sources: {
+    day: string;
+    source: (typeof requestSource.enumValues)[number];
+    answered: boolean;
+    questions: number;
+  }[];
   /** Milliseconds to a live answer: a row for each day that had one, and one for all of them, without a day. */
   latency: ({ day: string | null } & Latency)[];
   /** Questions and explanations by what came of them. One of `kind` and `error` is set. */
@@ -26,8 +34,8 @@ export type UsageRows = {
     error: string | null;
     requests: number;
   }[];
-  /** What the budget counts for the month: spent, or set aside for calls under way. */
-  usedUsd: number;
+  /** What the budget counts for the month and for the last of the days: spent, or set aside for calls under way. */
+  usedUsd: { month: number; day: number };
 };
 
 /** /stats can wait for its numbers, but not for long. */
@@ -41,16 +49,18 @@ export async function readUsage(
   const inRange = sql`${aiRequests.createdAt} >= ${from}::date::timestamp at time zone 'UTC'
     and ${aiRequests.createdAt} < (${to}::date + 1)::timestamp at time zone 'UTC'`;
   const day = sql`to_char(${aiRequests.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`;
+  const answered = sql`coalesce(${aiRequests.resultKind} <> 'aborted', false)`;
 
   // One snapshot, so that the parts agree with each other.
   return db.transaction(
     async (tx) => {
       await tx.execute(sql.raw(`set local statement_timeout = '${STATEMENT_TIMEOUT}'`));
       const sources = await tx.execute(sql`
-        select ${day} as day, ${aiRequests.source} as source, count(*)::int as questions
+        select ${day} as day, ${aiRequests.source} as source, ${answered} as answered,
+          count(*)::int as questions
         from ${aiRequests}
         where ${aiRequests.route} = 'ask' and ${inRange}
-        group by 1, 2`);
+        group by 1, 2, 3`);
       // Only questions that got an answer. One that failed or was given up on says nothing about how long an
       // answer takes, and the budget refuses in no time at all.
       const latency = await tx.execute(sql`
@@ -61,7 +71,7 @@ export async function readUsage(
           select ${day} as day, ${aiRequests.latencyMs} as latency_ms
           from ${aiRequests}
           where ${aiRequests.route} = 'ask' and ${aiRequests.source} = 'live' and ${inRange}
-            and ${aiRequests.resultKind} <> 'aborted' and ${aiRequests.latencyMs} is not null
+            and ${answered} and ${aiRequests.latencyMs} is not null
         ) as answered
         group by grouping sets ((day), ())
         having count(*) > 0`);
@@ -72,14 +82,19 @@ export async function readUsage(
         where ${inRange}
         group by 1, 2, 3`);
       const budget = await tx.execute(sql`
-        select (${aiBudget.reservedUsd} + ${aiBudget.spentUsd})::float8 as used
+        select ${aiBudget.period} as period, (${aiBudget.reservedUsd} + ${aiBudget.spentUsd})::float8 as used
         from ${aiBudget}
-        where ${aiBudget.period} = ${month}`);
+        where ${aiBudget.period} in (${month}, ${to})`);
+      const used = (period: string) => {
+        const row = budget.rows.find((each) => each.period === period);
+        return row ? number(row.used, 'used') : 0;
+      };
 
       return {
         sources: sources.rows.map((row) => ({
           day: text(row.day, 'day'),
           source: oneOf(requestSource.enumValues, row.source, 'source'),
+          answered: row.answered === true,
           questions: number(row.questions, 'questions'),
         })),
         latency: latency.rows.map((row) => ({
@@ -94,7 +109,7 @@ export async function readUsage(
           error: textOrNull(row.error, 'error'),
           requests: number(row.requests, 'requests'),
         })),
-        usedUsd: budget.rows[0] ? number(budget.rows[0].used, 'used') : 0,
+        usedUsd: { month: used(month), day: used(to) },
       };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },

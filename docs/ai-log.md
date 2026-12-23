@@ -7,6 +7,26 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-22 · PR #153 (M5.1) · A usage page that counted failures as answers
+
+- **What was wrong:** three things that `/stats` said or did, all of them wrong only on a bad day:
+  - A question that failed, or that the budget refused, was drawn as "New answer from the AI", since its row has
+    the source `live`. It also lowered the share "answered without asking the AI again".
+  - The budget meter looked only at the month. With today's cap used up it still said that there was room, while
+    every new question was refused. The architecture page said that the two always agree.
+  - A count whose connection was lost never ended, and the next visitors waited for that same count for up to 5
+    minutes.
+- **How it was caught:** `/code-review` on #153. The tests had one failed question among 516, and a budget with
+  no day in it.
+- **Fix:** answers and questions without one are counted apart, the meter's state follows the guard's rule for both
+  periods, and a count is given up after 5 seconds.
+- **Lesson:** the same as for #146 and #148: for each thing a page claims, ask what it says when everything fails.
+  When a page repeats a guard's decision, test it against the guard.
+- **Enforced by:** "doesn't call it an answer when a question failed, was refused or was given up on" and the budget
+  tests in `src/server/usage.int.test.ts`, which ask the guard too; "gives up on a load that never ends" in
+  `src/server/keep-for.test.ts`; "draws no answers when every question failed" in
+  `src/components/stats/stats-content.test.tsx`.
+
 ### 2026-12-22 · PR #138 (M3.4), found in M5.1 · Screenshot baselines of a page that was still loading
 
 - **What was wrong:** 45 of the 71 baselines were taken before the page had finished. In 24, every comparison,

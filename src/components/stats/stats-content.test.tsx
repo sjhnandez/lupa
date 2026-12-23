@@ -31,17 +31,21 @@ function withDays(...last: Partial<Usage['days'][number]>[]): Usage {
   const sum = (key: 'live' | 'cache' | 'recorded') => days.reduce((all, day) => all + day[key], 0);
   const [live, cache, recorded] = [sum('live'), sum('cache'), sum('recorded')];
   const latency = days.find((day) => day.latency)?.latency ?? null;
-  const questions = { live, cache, recorded, total: live + cache + recorded };
+  const questions = { live, cache, recorded, unanswered: 0, total: live + cache + recorded };
   return { ...noUsage, days, questions, latency };
 }
 
 describe('the tiles', () => {
   it('have the questions, the share that needed no new call, and the median wait', () => {
     show(exampleUsage);
-    expect(tile('Questions in the last 30 days')).toEqual(['Questions in the last 30 days', '516']);
+    expect(tile('Questions in the last 30 days')).toEqual([
+      'Questions in the last 30 days',
+      '516',
+      '1 got no answer',
+    ]);
     expect(tile('Answered without asking the AI again')).toEqual([
       'Answered without asking the AI again',
-      '66.9%',
+      '67%',
       '294 from examples, 51 from earlier answers',
     ]);
     expect(tile('Median time to a new answer')).toEqual([
@@ -49,6 +53,13 @@ describe('the tiles', () => {
       '2 s',
       'over 170 answers',
     ]);
+  });
+
+  it("count the share among the answers, so that a day of failures doesn't lower it", () => {
+    const usage = withDays({ live: 1, recorded: 1 });
+    show({ ...usage, questions: { ...usage.questions, unanswered: 98, total: 100 } });
+    expect(tile('Questions in the last 30 days').slice(1)).toEqual(['100', '98 got no answer']);
+    expect(tile('Answered without asking the AI again')[1]).toBe('50%');
   });
 
   it('have a dash for what no question can say yet', () => {
@@ -77,7 +88,8 @@ describe('the budget', () => {
   it.each([
     ['available', /^Once it is used up/, null],
     ['low', /^Nearly used up/, 'text-warning'],
-    ['exhausted', /^Used up until next month/, 'text-critical'],
+    ['day_exhausted', /^Today's part is used up/, 'text-warning'],
+    ['month_exhausted', /^Used up until next month/, 'text-critical'],
   ] as const)('that is %s says so in words, with an icon if it matters', (state, words, color) => {
     withBudget({ state });
     const icon = screen.getByText(words).querySelector('svg');
@@ -86,7 +98,7 @@ describe('the budget', () => {
   });
 
   it('never overflows, and never calls a first cent free', () => {
-    withBudget({ usedUsd: 5.4, state: 'exhausted' });
+    withBudget({ usedUsd: 5.4, state: 'month_exhausted' });
     expect(fill()).toBe('100%');
     expect(meter()).toHaveAttribute('aria-valuenow', '1');
     expect(meter()).toHaveAttribute('aria-valuetext', '$5.40 of $5.00');
@@ -98,13 +110,13 @@ describe('the budget', () => {
   });
 
   it('that is zero is used up, not a division by zero', () => {
-    withBudget({ usedUsd: 0, capUsd: 0, state: 'exhausted' });
+    withBudget({ usedUsd: 0, capUsd: 0, state: 'month_exhausted' });
     expect(meter()).toHaveAttribute('aria-valuenow', '1');
   });
 });
 
-describe('the questions per day', () => {
-  const name = 'Questions per day';
+describe('the answers per day', () => {
+  const name = 'Answers per day';
 
   it('are columns to scale, with the kinds stacked in order and a gap between them', () => {
     show(withDays({ live: 4, cache: 2, recorded: 4 }, { recorded: 5 }));
@@ -129,12 +141,12 @@ describe('the questions per day', () => {
     const user = userEvent.setup();
     const [mark] = within(chart(name)).getAllByRole('img').slice(-1);
     if (!mark) throw new Error('no marks');
-    expect(mark).toHaveAccessibleName('Nov 18: 8 questions. New: 3. Stored: 1. Recorded: 4.');
+    expect(mark).toHaveAccessibleName('Nov 18: 8 answers. New: 3. Stored: 1. Recorded: 4.');
     act(() => {
       mark.focus();
     });
     expect([...(tooltip(name)?.children ?? [])].map((line) => plain(line.textContent))).toEqual([
-      '8 questions',
+      '8 answers',
       'Nov 18',
       '3 New answer from the AI',
       '1 Earlier answer, stored',
@@ -142,20 +154,20 @@ describe('the questions per day', () => {
       'today, so far',
     ]);
     await user.keyboard('{ArrowLeft}');
-    expect(tooltip(name)).toHaveTextContent('27 questions');
+    expect(tooltip(name)).toHaveTextContent('27 answers');
     expect(tooltip(name)).not.toHaveTextContent('so far');
     await user.keyboard('{Home}');
     expect(document.activeElement).toHaveAccessibleName(
-      'Oct 20: 3 questions. New: 0. Stored: 0. Recorded: 3.',
+      'Oct 20: 3 answers. New: 0. Stored: 0. Recorded: 3.',
     );
   });
 
   it('name the busiest day, unless there are several', () => {
     const { unmount } = show(exampleUsage);
-    expect(chart(name)).toHaveTextContent('The busiest day was Nov 5, with 59 questions.');
+    expect(chart(name)).toHaveTextContent('The busiest day was Nov 5, with 58 answers.');
     unmount();
     show(withDays({ live: 1 }, { cache: 1 }));
-    expect(chart(name)).toHaveTextContent('The most in one day was 1 question, on several days.');
+    expect(chart(name)).toHaveTextContent('The most in one day was 1 answer, on several days.');
   });
 
   it('are also a table', async () => {
@@ -164,9 +176,9 @@ describe('the questions per day', () => {
     const table = rows(name);
     expect(table).toHaveLength(31);
     expect(table[0]).toBe(
-      'Day | Questions | New answer from the AI | Earlier answer, stored | Recorded example',
+      'Day | Answers | New answer from the AI | Earlier answer, stored | Recorded example',
     );
-    expect(table[17]).toBe('Nov 5 | 59 | 19 | 7 | 33');
+    expect(table[17]).toBe('Nov 5 | 58 | 18 | 7 | 33');
   });
 });
 
@@ -282,6 +294,17 @@ describe('the page', () => {
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', '$0.00 of $5.00');
   });
 
+  it('draws no answers when every question failed, and says so', () => {
+    show({
+      ...noUsage,
+      questions: { ...noUsage.questions, unanswered: 2, total: 2 },
+      results: [{ code: 'ai_failed', questions: 2, explanations: 0 }],
+    });
+    expect(screen.queryByRole('figure')).toBeNull();
+    expect(screen.getByText(/^None of the questions got an answer/)).toBeVisible();
+    expect(rows('Results of questions and explanations')).toHaveLength(2);
+  });
+
   it('says that the numbers could not be read', () => {
     show(null);
     expect(screen.getByRole('alert')).toHaveTextContent("These numbers can't be read right now.");
@@ -290,7 +313,8 @@ describe('the page', () => {
 
   it('writes its numbers the way Spanish does', () => {
     show(exampleUsage, 'es');
-    expect(tile('Respondidas sin volver a consultar a la IA')[1]).toBe('66,9%');
+    expect(tile('Respondidas sin volver a consultar a la IA')[1]).toBe('67%');
+    expect(screen.getByText('25,4% usado')).toBeVisible();
     expect(plain(screen.getByRole('meter').getAttribute('aria-valuetext'))).toBe(
       'US$ 1,27 de US$ 5,00',
     );

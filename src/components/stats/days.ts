@@ -1,7 +1,7 @@
 import type { DateRange } from '@/core/period';
-import type { UsageDay } from '@/server/usage-types';
+import type { Sources, UsageDay } from '@/server/usage-types';
 
-export const questionsOf = ({ live, cache, recorded }: UsageDay) => live + cache + recorded;
+export const answersOf = ({ live, cache, recorded }: Sources) => live + cache + recorded;
 
 /** The first and the last day, which decide whether dates need their year. */
 export const rangeOf = (days: UsageDay[]): DateRange => ({

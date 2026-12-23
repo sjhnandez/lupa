@@ -11,6 +11,7 @@ export const USAGE_DAYS = 30;
 /** How old the numbers can get (plan 7.7). */
 export const USAGE_KEPT_MINUTES = 5;
 
+/** Answers, by where they came from. */
 export type Sources = { live: number; cache: number; recorded: number };
 
 export type UsageDay = Sources & {
@@ -19,6 +20,9 @@ export type UsageDay = Sources & {
   /** Null when no live question got an answer. */
   latency: Latency | null;
 };
+
+/** The first two go by the month. The others refuse the next question, as in /api/health. */
+export type BudgetState = 'available' | 'low' | 'day_exhausted' | 'month_exhausted';
 
 /** What `ai_requests` can say of a request. One that a guard before the budget turned away has no row. */
 export type LoggedResult =
@@ -50,7 +54,12 @@ export type Usage = {
   asOf: string;
   /** Oldest first. The last one is today, so far. */
   days: UsageDay[];
-  questions: Sources & { total: number };
+  questions: Sources & {
+    /** Failed, refused by the budget, or given up on. */
+    unanswered: number;
+    /** With and without an answer. */
+    total: number;
+  };
   /** Of every live question that got an answer. Null when there is none. */
   latency: Latency | null;
   budget: {
@@ -58,8 +67,7 @@ export type Usage = {
     month: string;
     usedUsd: number;
     capUsd: number;
-    /** `exhausted` when there is no room for another question. */
-    state: 'available' | 'low' | 'exhausted';
+    state: BudgetState;
   };
   /** Only what happened at least once. A code from an older version may be unknown to this one. */
   results: { code: string; questions: number; explanations: number }[];

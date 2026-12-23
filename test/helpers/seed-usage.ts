@@ -10,7 +10,7 @@ import { exampleUsage } from './usage.ts';
  * questions add is dated by the real time, after the 30 days that /stats counts.
  */
 export async function seedUsage(db: Db): Promise<void> {
-  const { days, budget } = exampleUsage;
+  const { days, budget, questions } = exampleUsage;
   const rows = days.flatMap(({ day, live, cache, recorded, latency }) => {
     const about = {
       createdAt: new Date(`${day}T12:00:00Z`),
@@ -22,32 +22,32 @@ export async function seedUsage(db: Db): Promise<void> {
     };
     const times = (count: number, row: (i: number) => object) =>
       Array.from({ length: count }, (_, i) => ({ ...about, source: 'live' as const, ...row(i) }));
-    const answers = latency?.answers ?? 0;
     return [
-      ...times(answers, (i) => ({
+      ...times(live, (i) => ({
         // The slowest takes p95, and the others p50.
-        latencyMs: i === answers - 1 ? latency?.p95 : latency?.p50,
+        latencyMs: i === live - 1 ? latency?.p95 : latency?.p50,
         resultKind: i === 1 ? 'clarify' : 'query',
-      })),
-      ...times(live - answers, () => ({
-        resultKind: null,
-        errorCode: 'ai_timeout',
-        latencyMs: 15_000,
       })),
       ...times(cache, () => ({ source: 'cache', latencyMs: 20 })),
       ...times(recorded, () => ({ source: 'recorded', latencyMs: 5 })),
     ];
   });
   await db.insert(aiRequests).values(rows);
-  await db.insert(aiRequests).values({
+  const today = {
     createdAt: new Date(`${days.at(-1)?.day ?? ''}T12:00:00Z`),
-    route: 'explain',
-    source: 'live',
+    source: 'live' as const,
     datasetId: 'us',
     locale: 'en',
-    resultKind: 'verified',
-    latencyMs: 3100,
-  });
+  };
+  await db.insert(aiRequests).values([
+    { ...today, route: 'explain', resultKind: 'verified', latencyMs: 3100 },
+    ...Array.from({ length: questions.unanswered }, () => ({
+      ...today,
+      route: 'ask',
+      errorCode: 'ai_timeout',
+      latencyMs: 15_000,
+    })),
+  ]);
   await db.insert(aiBudget).values({
     period: budget.month,
     capUsd: String(budget.capUsd),

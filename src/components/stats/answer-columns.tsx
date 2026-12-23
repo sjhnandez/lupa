@@ -7,7 +7,7 @@ import type { UsageDay } from '@/server/usage-types';
 import { COLUMN, heightScale, Plot } from '../charts/plot';
 import { useNumbers } from '../numbers';
 
-import { questionsOf, rangeOf } from './days';
+import { answersOf, rangeOf } from './days';
 
 /**
  * Where an answer came from, from the bottom of a column up. Any two of the colours can touch, since a day may
@@ -28,14 +28,14 @@ const SOURCES = [
   },
 ] as const;
 
-/** Questions per day, stacked by where the answer came from (plan 10.5). */
-export function QuestionColumns({ days }: { days: UsageDay[] }) {
+/** Answers per day, stacked by where they came from (plan 10.5). */
+export function AnswerColumns({ days }: { days: UsageDay[] }) {
   // i18n-keys: Stats.sources.live, Stats.sources.cache, Stats.sources.recorded
   const t = useTranslations('Stats');
   const charts = useTranslations('Charts');
   const { count, shortDay } = useNumbers();
   const range = rangeOf(days);
-  const scale = heightScale(Math.max(...days.map(questionsOf)));
+  const scale = heightScale(Math.max(...days.map(answersOf)));
   const ticks = scale.ticks(4).filter((tick) => Number.isInteger(tick));
 
   return (
@@ -61,15 +61,15 @@ export function QuestionColumns({ days }: { days: UsageDay[] }) {
           key: each.day,
           tick: day,
           name: () =>
-            t('questions.mark', {
+            t('answers.mark', {
               day,
-              count: questionsOf(each),
+              count: answersOf(each),
               live: count(each.live),
               cache: count(each.cache),
               recorded: count(each.recorded),
             }),
           tooltip: () => ({
-            value: t('questions.count', { count: questionsOf(each) }),
+            value: t('answers.count', { count: answersOf(each) }),
             label: day,
             series: SOURCES.map(({ key, line }) => ({
               name: t(`sources.${key}`),
@@ -101,10 +101,10 @@ export function QuestionColumns({ days }: { days: UsageDay[] }) {
                   }}
                 />
               ))}
-              {shown === index && questionsOf(each) > 0 && (
+              {shown === index && answersOf(each) > 0 && (
                 <div
                   className="absolute inset-x-0 bottom-0 rounded-t-[4px] outline-2 outline-offset-1 outline-ink"
-                  style={{ height: `${scale(questionsOf(each))}%` }}
+                  style={{ height: `${scale(answersOf(each))}%` }}
                 />
               )}
             </div>

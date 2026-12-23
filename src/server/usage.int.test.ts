@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { exhaustedBudget } from '@/db/ai-budget';
 import { createDb, type PooledDb } from '@/db/client';
 import { runMigrations } from '@/db/migrate';
 import { applyRetention } from '@/db/retention';
@@ -10,13 +11,14 @@ import { createAppDatabase, startPostgres, type TestDatabase } from '../../test/
 import { seedUsage } from '../../test/helpers/seed-usage';
 import { exampleUsage, USAGE_TODAY } from '../../test/helpers/usage';
 
+import { RESERVE_USD } from './ai-config';
 import { countUsage } from './usage';
 import type { Usage } from './usage-types';
 
 /** What /stats counts, on a real Postgres: which day a request is on, which ones count, and the percentiles. */
 
 const NOW = new Date(`${USAGE_TODAY}T15:00:00Z`);
-const CAP = 5;
+const CAPS = { dayUsd: 0.5, monthUsd: 5 };
 
 let container: TestDatabase | undefined;
 let db: PooledDb;
@@ -52,14 +54,14 @@ const asked = (at: string, about: Partial<Row> = {}): Row => ({
   ...about,
 });
 const save = (...rows: Row[]) => db.insert(aiRequests).values(rows);
-const usage = () => countUsage(db, NOW, CAP);
+const usage = () => countUsage(db, NOW, CAPS);
 const on = (counted: Usage, day: string) => counted.days.find((each) => each.day === day);
 
 it('has nothing but zeros before the first question', async () => {
   const counted = await usage();
   expect(counted).toMatchObject({
     asOf: '2026-11-18T15:00:00.000Z',
-    questions: { total: 0, live: 0, cache: 0, recorded: 0 },
+    questions: { total: 0, unanswered: 0, live: 0, cache: 0, recorded: 0 },
     latency: null,
     budget: { month: '2026-11', usedUsd: 0, capUsd: 5, state: 'available' },
     results: [],
@@ -81,7 +83,7 @@ describe('the days', () => {
     try {
       await save(asked('2026-11-17T23:59:59.999Z'), asked('2026-11-18T00:00:00Z'));
       for (const each of [db, elsewhere.db]) {
-        const counted = await countUsage(each, NOW, CAP);
+        const counted = await countUsage(each, NOW, CAPS);
         expect(on(counted, '2026-11-17')?.live).toBe(1);
         expect(on(counted, '2026-11-18')?.live).toBe(1);
       }
@@ -125,13 +127,31 @@ it('counts questions by where the answer came from, and explanations only in the
     asked('2026-11-18T07:00:00Z', { resultKind: null, errorCode: 'ai_busy' }),
   );
   const counted = await usage();
-  expect(counted.questions).toEqual({ total: 5, live: 2, cache: 1, recorded: 2 });
-  expect(on(counted, '2026-11-18')).toMatchObject({ live: 2, cache: 1, recorded: 2 });
+  expect(counted.questions).toEqual({ total: 5, unanswered: 1, live: 1, cache: 1, recorded: 2 });
+  expect(on(counted, '2026-11-18')).toMatchObject({ live: 1, cache: 1, recorded: 2 });
   expect(counted.results).toEqual([
     { code: 'query', questions: 3, explanations: 0 },
     { code: 'unsupported', questions: 1, explanations: 0 },
     { code: 'verified', questions: 0, explanations: 1 },
     { code: 'ai_busy', questions: 1, explanations: 1 },
+  ]);
+});
+
+it("doesn't call it an answer when a question failed, was refused or was given up on", async () => {
+  await save(
+    asked('2026-11-18T01:00:00Z', { resultKind: null, errorCode: 'budget_exhausted' }),
+    asked('2026-11-18T02:00:00Z', { resultKind: null, errorCode: 'ai_timeout' }),
+    asked('2026-11-18T03:00:00Z', { resultKind: 'aborted' }),
+    asked('2026-11-18T04:00:00Z', { resultKind: 'clarify' }),
+  );
+  const counted = await usage();
+  expect(counted.questions).toEqual({ total: 4, unanswered: 3, live: 1, cache: 0, recorded: 0 });
+  expect(on(counted, '2026-11-18')?.live).toBe(1);
+  expect(counted.results.map(({ code }) => code)).toEqual([
+    'clarify',
+    'aborted',
+    'ai_timeout',
+    'budget_exhausted',
   ]);
 });
 
@@ -166,7 +186,7 @@ describe('the latency', () => {
   it('is null on a day when every question failed', async () => {
     await save(asked('2026-11-18T01:00:00Z', { resultKind: null, errorCode: 'ai_timeout' }));
     const counted = await usage();
-    expect(on(counted, '2026-11-18')).toMatchObject({ live: 1, latency: null });
+    expect(on(counted, '2026-11-18')).toMatchObject({ live: 0, latency: null });
     expect(counted.latency).toBeNull();
   });
 });
@@ -189,11 +209,26 @@ describe('the budget', () => {
     ['3.75', 'low'],
     // The next question sets USD 0.03 aside: it still fits here, and one millionth later it doesn't.
     ['4.97', 'low'],
-    ['4.970001', 'exhausted'],
-    ['5.2', 'exhausted'],
+    ['4.970001', 'month_exhausted'],
+    ['5.2', 'month_exhausted'],
   ])('with USD %s of 5 used is %s', async (spent, state) => {
     await spend(spent);
     expect((await usage()).budget.state).toBe(state);
+  });
+
+  // The guard refuses the next question when either has no room, and the meter must say so (src/db/ai-budget.ts).
+  it.each([
+    ['1.2', '0.47', 'available'],
+    ['1.2', '0.470001', 'day_exhausted'],
+    ['4', '0.5', 'day_exhausted'],
+    ['4.98', '0.5', 'month_exhausted'],
+  ])('with USD %s used in the month and %s today is %s', async (month, day, state) => {
+    await spend(month);
+    await spend(day, '0', '2026-11-18');
+    await spend('0.5', '0', '2026-11-17');
+    expect((await usage()).budget.state).toBe(state);
+    const refused = await exhaustedBudget(db, RESERVE_USD.ask, CAPS, NOW);
+    expect(refused === null ? 'available' : `${refused}_exhausted`).toBe(state);
   });
 });
 

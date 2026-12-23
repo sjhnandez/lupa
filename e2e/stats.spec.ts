@@ -7,19 +7,19 @@ import { LOCALES, expect, expectNoAxeViolations, test } from './fixtures';
 
 const TEXT = {
   en: {
-    questions: 'Questions per day',
+    answers: 'Answers per day',
     latency: 'Time to a new answer',
     total: 'Questions in the last 30 days',
     asTable: 'Show as table',
-    last: /^Nov 18: 8 questions\./,
+    last: /^Nov 18: 8 answers\./,
     lastLatency: /^Nov 18: half took up to 1\.8/,
   },
   es: {
-    questions: 'Preguntas por día',
+    answers: 'Respuestas por día',
     latency: 'Tiempo de una respuesta nueva',
     total: 'Preguntas en los últimos 30 días',
     asTable: 'Ver como tabla',
-    last: /^18 de nov: 8 preguntas\./,
+    last: /^18 de nov: 8 respuestas\./,
     lastLatency: /^18 de nov: la mitad tardó hasta 1,8/,
   },
 } as const;
@@ -34,7 +34,7 @@ for (const locale of LOCALES) {
       String(exampleUsage.questions.total),
     );
     for (const [name, last] of [
-      [text.questions, text.last],
+      [text.answers, text.last],
       [text.latency, text.lastLatency],
     ] as const) {
       const figure = page.getByRole('figure', { name });
@@ -53,7 +53,7 @@ for (const locale of LOCALES) {
       await button.focus();
       await page.keyboard.press('Enter');
     }
-    for (const name of [text.questions, text.latency]) {
+    for (const name of [text.answers, text.latency]) {
       await expect(page.getByRole('figure', { name }).getByRole('row')).toHaveCount(31);
     }
     await expectNoAxeViolations(page);
@@ -64,11 +64,11 @@ test('a tap on a day shows it, and a tap elsewhere hides it', async ({ page, isM
   test.skip(!isMobile, 'a finger, on a phone');
   await page.goto('/en/stats');
   await page.waitForLoadState('networkidle');
-  const plot = page.getByRole('figure', { name: 'Questions per day' }).getByRole('group');
+  const plot = page.getByRole('figure', { name: 'Answers per day' }).getByRole('group');
   const box = await plot.boundingBox();
   if (!box) throw new Error('no chart');
   await plot.tap({ position: { x: 2, y: box.height / 2 } });
-  await expect(plot.locator('.shadow-lg')).toContainText('3 questions');
+  await expect(plot.locator('.shadow-lg')).toContainText('3 answers');
   await page.getByRole('heading', { level: 1 }).tap();
   await expect(plot.locator('.shadow-lg')).toHaveCount(0);
 });

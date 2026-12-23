@@ -164,14 +164,16 @@ this month's budget. [`usage.ts`](../src/server/usage.ts) counts them with the f
 number of visitors makes Postgres count more often. The CDN may keep the route's answer only for what is left
 of those minutes.
 
-- **Questions** are the rows of `/api/ask`, by where the answer came from. Explanations are only in the table of
-  results.
+- **Questions** are the rows of `/api/ask`, and **answers** are those of them that got one, by where it came from. A
+  question that failed, that the budget refused or that the visitor gave up on has none: it counts among the
+  questions and in the table of results, and nowhere else. Explanations are only in that table.
 - **The time to an answer** is that of new answers. Failures, visitors who left and stored answers would say
   something else.
-- **The budget** is what the guard counts, spent and set aside, against the cap it holds to now. The meter says
-  "used up" exactly when the guard would refuse the next question.
+- **The budget** is what the guard counts, spent and set aside, against the cap it holds to now. The meter shows the
+  month. It says "used up", for today or for the month, exactly when the guard would refuse the next question.
 
-If the numbers can't be read in 5 seconds, the page says so and the rest of the site is untouched.
+If the numbers can't be read in 5 seconds, the page says so and the rest of the site is untouched. A count that
+takes longer is given up and not kept, so the next visitor starts a new one.
 
 ## Explaining a view
 

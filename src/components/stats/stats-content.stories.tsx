@@ -59,7 +59,7 @@ export const UsedUp: Story = {
   args: {
     usage: {
       ...exampleUsage,
-      budget: { ...exampleUsage.budget, usedUsd: 4.98, state: 'exhausted' },
+      budget: { ...exampleUsage.budget, usedUsd: 4.98, state: 'month_exhausted' },
     },
   },
 };
@@ -73,7 +73,7 @@ export const OnlyExamples: Story = {
     usage: {
       ...noUsage,
       days: noUsage.days.map((day, i) => (i === 29 ? { ...day, recorded: 1 } : day)),
-      questions: { live: 0, cache: 0, recorded: 1, total: 1 },
+      questions: { live: 0, cache: 0, recorded: 1, unanswered: 0, total: 1 },
       results: [{ code: 'query', questions: 1, explanations: 0 }],
     },
   },

@@ -7,7 +7,6 @@ import { resolveLocale } from '@/i18n/locale';
 import { pageMetadata } from '@/i18n/metadata';
 import { recentUsage } from '@/server/usage';
 import type { Usage } from '@/server/usage-types';
-import { within } from '@/server/within';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await resolveLocale();
@@ -17,12 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const maxDuration = 15;
 
-/** Nothing shows until the numbers are in. Neon wakes up in about a second. */
-const WAIT_MS = 5000;
-
+/** Nothing shows until the numbers are in, or until `recentUsage` has waited long enough for them. */
 async function readUsage(): Promise<Usage | null> {
   try {
-    return (await within(recentUsage(), WAIT_MS)).value;
+    return (await recentUsage()).value;
   } catch (error) {
     console.error(`The usage couldn't be read: ${reasonFor(error)}`);
     return null;

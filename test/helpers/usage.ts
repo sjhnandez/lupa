@@ -28,7 +28,7 @@ const DAYS: [live: number, cache: number, recorded: number, p50?: number, p95?: 
   [0, 0, 5],
   [8, 3, 14, 2100, 3900],
   [12, 4, 21, 2300, 4600],
-  [19, 7, 33, 2500, 5200],
+  [18, 7, 33, 2500, 5200],
   [14, 6, 25, 2200, 4300],
   [9, 3, 17, 2000, 3800],
   [6, 1, 10, 1900, 3300],
@@ -49,30 +49,29 @@ const days: UsageDay[] = DAYS.map(([live, cache, recorded, p50, p95], i) => ({
   live,
   cache,
   recorded,
-  latency:
-    p50 === undefined || p95 === undefined
-      ? null
-      : // One of the 19 failed, so there is an answer fewer than there were questions.
-        { answers: live === 19 ? 18 : live, p50, p95 },
+  latency: p50 === undefined || p95 === undefined ? null : { answers: live, p50, p95 },
 }));
 
 const sum = (key: 'live' | 'cache' | 'recorded') => days.reduce((all, day) => all + day[key], 0);
 const [live, cache, recorded] = [sum('live'), sum('cache'), sum('recorded')];
+const answered = live + cache + recorded;
+/** One question ran out of time. */
+const unanswered = 1;
 
 export const exampleUsage: Usage = {
   asOf: `${USAGE_TODAY}T12:00:00.000Z`,
   days,
-  questions: { live, cache, recorded, total: live + cache + recorded },
-  latency: { answers: live - 1, p50: 2000, p95: 4200 },
+  questions: { live, cache, recorded, unanswered, total: answered + unanswered },
+  latency: { answers: live, p50: 2000, p95: 4200 },
   budget: { month: '2026-11', usedUsd: 1.27, capUsd: 5, state: 'available' },
   results: [
-    { code: 'query', questions: live + cache + recorded - 92, explanations: 0 },
+    { code: 'query', questions: answered - 91, explanations: 0 },
     { code: 'clarify', questions: 41, explanations: 0 },
     { code: 'unsupported', questions: 50, explanations: 0 },
     { code: 'verified', questions: 0, explanations: 63 },
     { code: 'unverified', questions: 0, explanations: 1 },
     { code: 'aborted', questions: 0, explanations: 5 },
-    { code: 'ai_timeout', questions: 1, explanations: 0 },
+    { code: 'ai_timeout', questions: unanswered, explanations: 0 },
   ],
 };
 
@@ -80,7 +79,7 @@ export const exampleUsage: Usage = {
 export const noUsage: Usage = {
   ...exampleUsage,
   days: days.map(({ day }) => ({ day, live: 0, cache: 0, recorded: 0, latency: null })),
-  questions: { live: 0, cache: 0, recorded: 0, total: 0 },
+  questions: { live: 0, cache: 0, recorded: 0, unanswered: 0, total: 0 },
   latency: null,
   budget: { ...exampleUsage.budget, usedUsd: 0 },
   results: [],

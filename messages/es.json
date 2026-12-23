@@ -430,6 +430,7 @@
     "soFar": "hoy, hasta ahora",
     "tiles": {
       "questions": "Preguntas en los últimos {days} días",
+      "questionsDetail": "{count} sin respuesta",
       "free": "Respondidas sin volver a consultar a la IA",
       "freeDetail": "{recorded, plural, one {# de un ejemplo} other {# de ejemplos}}, {cache} de respuestas anteriores",
       "latency": "Tiempo mediano de una respuesta nueva",
@@ -441,19 +442,21 @@
       "share": "{share} usado",
       "available": "Cuando se acabe, los ejemplos y los filtros seguirán funcionando.",
       "low": "Casi agotado. Después, los ejemplos y los filtros seguirán funcionando.",
-      "exhausted": "Agotado hasta el próximo mes. Los ejemplos y los filtros siguen funcionando."
+      "day_exhausted": "La parte de hoy se agotó hasta la medianoche UTC. Los ejemplos y los filtros siguen funcionando.",
+      "month_exhausted": "Agotado hasta el próximo mes. Los ejemplos y los filtros siguen funcionando."
     },
     "sources": {
       "live": "Respuesta nueva de la IA",
       "cache": "Respuesta anterior, guardada",
       "recorded": "Ejemplo grabado"
     },
-    "questions": {
-      "title": "Preguntas por día",
-      "count": "{count, plural, =0 {Ninguna pregunta} one {# pregunta} other {# preguntas}}",
-      "mark": "{day}: {count, plural, =0 {ninguna pregunta} one {# pregunta} other {# preguntas}}. Nuevas: {live}. Guardadas: {cache}. Grabadas: {recorded}.",
-      "busiest": "El día con más preguntas fue el {day}, con {count, plural, one {# pregunta} other {# preguntas}}.",
-      "most": "Lo máximo en un día fue {count, plural, one {# pregunta} other {# preguntas}}, en varios días."
+    "answers": {
+      "title": "Respuestas por día",
+      "count": "{count, plural, =0 {Ninguna respuesta} one {# respuesta} other {# respuestas}}",
+      "mark": "{day}: {count, plural, =0 {ninguna respuesta} one {# respuesta} other {# respuestas}}. Nuevas: {live}. Guardadas: {cache}. Grabadas: {recorded}.",
+      "busiest": "El día con más respuestas fue el {day}, con {count, plural, one {# respuesta} other {# respuestas}}.",
+      "most": "Lo máximo en un día fue {count, plural, one {# respuesta} other {# respuestas}}, en varios días.",
+      "none": "Ninguna de las preguntas tuvo respuesta en este tiempo."
     },
     "latency": {
       "title": "Tiempo de una respuesta nueva",
@@ -468,6 +471,7 @@
     },
     "columns": {
       "day": "Día",
+      "all": "Respuestas",
       "questions": "Preguntas",
       "answers": "Respuestas nuevas",
       "explanations": "Explicaciones",
