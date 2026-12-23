@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  DUMMY_TOKEN,
   MAX_TOKEN,
   passesBotCheck,
   TEST_SECRET,
@@ -131,7 +132,7 @@ describe('passesBotCheck', () => {
 
 describe('passesBotCheck with a test secret', () => {
   const fetcher = vi.fn<typeof fetch>();
-  const visitor = { token: 'XXXX.DUMMY.TOKEN.XXXX', ip: '192.0.2.7' };
+  const visitor = { token: DUMMY_TOKEN, ip: '192.0.2.7' };
 
   it.each([
     [TEST_SECRET, true],
@@ -142,10 +143,13 @@ describe('passesBotCheck with a test secret', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('still wants a token', async () => {
-    expect(await passesBotCheck({ token: undefined, ip: null }, { secret: TEST_SECRET })).toBe(
-      false,
-    );
+  it('still wants a token, and only the dummy one, as Cloudflare does', async () => {
+    for (const token of [undefined, 'a-real-token', 'XXXX.DUMMY.TOKEN.XXXY']) {
+      expect(await passesBotCheck({ token, ip: null }, { secret: TEST_SECRET, fetcher })).toBe(
+        false,
+      );
+    }
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });
 

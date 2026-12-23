@@ -35,7 +35,7 @@ export default defineConfig({
       AI_ENABLED: 'true',
       AI_BUDGET_DAILY_USD: '100',
       AI_BUDGET_MONTHLY_USD: '1000',
-      AI_FAKE_WORD_MS: '150',
+      AI_FAKE_WORD_MS: '500',
       LUPA_TODAY: '2026-11-18',
       LUPA_ALLOW_TODAY_OVERRIDE: '1',
       NEXT_TELEMETRY_DISABLED: '1',

@@ -187,6 +187,10 @@ test.describe('failures', () => {
   });
 
   test("the visitor's limit, after ten questions in an hour", async ({ page }, testInfo) => {
+    // The limit counts by the UTC hour: all eleven must fall in one.
+    test.setTimeout(60_000);
+    const toNextHour = 3_600_000 - (Date.now() % 3_600_000);
+    if (toNextHour < 20_000) await page.waitForTimeout(toNextHour + 1000);
     await open(page);
     // Questions nobody asked before: stored answers don't count.
     const from = address(testInfo);
@@ -229,15 +233,20 @@ test.describe('failures', () => {
   });
 });
 
-/** Last month, by category: a view that no test lets an explanation finish on, so none is stored for it. */
-const neverExplained: QuerySpec = {
+/**
+ * By category, a month further back for each attempt: views that no test lets an explanation finish on,
+ * so none is stored for them. A stored one would come at once, with no time to stop it.
+ */
+const neverExplained = ({ retry, repeatEachIndex }: TestInfo): QuerySpec => ({
   ...defaultSpec(TODAY),
-  filters: { period: { type: 'relative', unit: 'month', offset: -1 }, direction: 'out' },
-};
+  filters: {
+    period: { type: 'relative', unit: 'month', offset: -(1 + retry + 2 * repeatEachIndex) },
+    direction: 'out',
+  },
+});
 
-test('Explain streams, Stop stops it, and Try again starts again', async ({ page }) => {
-  // A stored explanation would come at once, with no time to stop it.
-  await open(page, `/en?s=${encodeSpec(neverExplained)}`);
+test('Explain streams, Stop stops it, and Try again starts again', async ({ page }, testInfo) => {
+  await open(page, `/en?s=${encodeSpec(neverExplained(testInfo))}`);
   const explanation = page.getByRole('status', { name: 'Explanation' });
   const stop = page.getByRole('button', { name: 'Stop', exact: true });
 
@@ -257,7 +266,7 @@ test('Explain writes out an explanation whose numbers were checked', async ({ pa
   await page.getByRole('button', { name: 'Explain', exact: true }).click();
   await expect(page.getByRole('status', { name: 'Explanation' })).toContainText(
     'Spending by category this month: $',
-    { timeout: 10_000 },
+    { timeout: 20_000 },
   );
   await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
 });
@@ -309,7 +318,7 @@ test.describe('in Spanish', () => {
     );
     await page.getByRole('button', { name: 'Explicar', exact: true }).click();
     await expect(page.getByRole('status', { name: 'Explicación' })).toContainText('$', {
-      timeout: 10_000,
+      timeout: 20_000,
     });
   });
 });
