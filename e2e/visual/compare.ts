@@ -7,6 +7,9 @@ const either = (...texts: string[]) => new RegExp(`^(${texts.join('|')})$`);
 const LOADING = either(en.Explorer.loading, es.Explorer.loading);
 const HOW_ANSWERED = either(en.Ask.how.title, es.Ask.how.title);
 
+/** How long a page may take to load. A busy machine is slow, which is no difference in the picture. */
+const PATIENCE = { timeout: 20_000 };
+
 /**
  * The footer shows the app version, which every release pull request changes. A mask isn't
  * enough: a longer or wider version moves the links beside it. So the screenshots replace the
@@ -27,9 +30,9 @@ async function normalizeVersion(page: Page): Promise<void> {
  */
 async function everythingIsThere(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText(LOADING)).toHaveCount(0);
+  await expect(page.getByText(LOADING)).toHaveCount(0, PATIENCE);
   const isExplorer = (await page.getByRole('tablist').count()) > 0;
-  if (isExplorer) await expect(page.getByText(HOW_ANSWERED)).toBeVisible();
+  if (isExplorer) await expect(page.getByText(HOW_ANSWERED)).toBeVisible(PATIENCE);
   await page.evaluate(() => document.fonts.ready);
 }
 
