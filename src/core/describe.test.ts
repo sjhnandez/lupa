@@ -664,13 +664,16 @@ describe('describeSpec: review cases', () => {
   });
 
   it('names one of a kind, and puts the oldest first', () => {
-    const of = (kind: 'interest' | 'refund', view: View): QuerySpec => ({
+    const of = (kind: 'fee' | 'interest' | 'refund', view: View): QuerySpec => ({
       v: 1,
       filters: { kinds: [kind] },
       view,
     });
     const average = of('interest', { kind: 'total', metric: 'avg' });
     expect(sentence(average, 'en')).toBe('Average interest payment across all dates.');
+    expect(sentence(average, 'es')).toBe('Promedio por pago de intereses en todas las fechas.');
+    const fee = of('fee', { kind: 'total', metric: 'avg' });
+    expect(sentence(fee, 'en')).toBe('Average fee across all dates.');
     const largest = of('refund', { kind: 'total', metric: 'max' });
     expect(sentence(largest, 'es')).toBe('Reembolso más grande en todas las fechas.');
     const oldest = of('refund', { kind: 'list', sort: { by: 'date', dir: 'asc' } });

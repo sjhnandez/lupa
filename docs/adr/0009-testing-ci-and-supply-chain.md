@@ -84,6 +84,17 @@ measured before the launch is met, so the app didn't change.
 - **`/api/ask`** gets its number on `/stats`, which shows the p95 of live answers. Check it once the real module
   has answered questions.
 
+### As built (M5.4): mutation testing in six parts
+
+- **It had never finished on GitHub.** The run stopped at once for want of the route types that `next typegen` writes,
+  and all of it takes over an hour, more than the job was allowed. It now runs in six parts side by side, and each has
+  to score 70%.
+- **One part runs the integration tests too,** for the SQL compiler and the AI routes, which unit tests hardly reach.
+  Running them for every part would start a Postgres for thousands of mutants that they have nothing to say about.
+- **A mutant that survives is killed or explained.** The explanations are in
+  [mutation-testing.md](../mutation-testing.md), with the scores, and not in comments that switch a mutant off.
+- **It stays out of the required checks:** half an hour is too long to wait for on each pull request.
+
 ## Consequences
 
 - A change that breaks accessibility, a budget, a visual baseline or the authorship boundary

@@ -62,6 +62,7 @@ Next.js 16 on Vercel, Postgres 17 on Neon, TypeScript throughout.
 - [What the AI module must do](docs/ai-contract.md), for whoever writes it
 - [How the AI is measured](docs/evals.md), and how to add a case
 - [How it's run](docs/runbook.md): deploying, rolling back, replacing keys, switching the AI off
+- [Whether the tests would notice](docs/mutation-testing.md): mutation testing, and what it can't tell
 - [What could go wrong](docs/threat-model.md), what stops it, and what is accepted
 - [The decisions and their reasons](docs/adr/README.md)
 

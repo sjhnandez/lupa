@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         # The parts of stryker.config.mjs. All of it in one job would take over an hour.
-        part: [words, queries, core, server, database]
+        part: [words, numbers, queries, core, server, database]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

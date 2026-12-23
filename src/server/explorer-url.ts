@@ -25,8 +25,8 @@ type SearchParams = Record<string, string | string[] | undefined>;
 export function readExplorerUrl(params: SearchParams, locale: Locale): ExplorerUrl {
   const url = readUrl({ get: (name) => [params[name]].flat()[0] ?? null });
   const datasetId = datasetFrom(url.ds, locale);
-  const valid = url.s === null ? null : validateSpec(url.s, specCatalog(datasetId));
-  const read = { ds: url.ds, s: valid?.ok ? valid.spec : null, q: url.q, page: url.page };
+  const valid = validateSpec(url.s, specCatalog(datasetId));
+  const read = { ds: url.ds, s: valid.ok ? valid.spec : null, q: url.q, page: url.page };
 
   const invalid = (['ds', 's', 'q', 'page'] as const).filter(
     (name) => params[name] !== undefined && read[name] === null,

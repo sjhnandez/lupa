@@ -151,6 +151,7 @@ describe('checkNumbers: numbers in words', () => {
     ['en', 'one hundred or five purchases', [100, 5]],
     ['en', 'twenty ten purchases', [20, 10]],
     ['en', 'twenty  five purchases', [25]],
+    ['en', 'a hundred and thousand dollars', [100, 1000]],
     ['en', 'a thousand thousand dollars', [1000, 1000]],
     ['en', 'two thousand one hundred and five million dollars', [2_105_000_000]],
     ['es', 'doscientos cien compras', [200, 100]],
@@ -301,6 +302,11 @@ describe('checkNumbers: reading around a number', () => {
       expect(checkNumbers(`${text} gastaste $ 20.000.`, facts).ok, text).toBe(true);
     }
     expect(checkNumbers('En 2024 gastaste $ 20.000.', facts).ok).toBe(false);
+  });
+
+  it('takes a number in words for a fact below zero, since words have no sign', () => {
+    expect(checkNumbers('It fell forty percent.', EN).ok).toBe(true);
+    expect(checkNumbers('It fell thirty percent.', EN).ok).toBe(false);
   });
 
   it('reports a number in words exactly as written', () => {

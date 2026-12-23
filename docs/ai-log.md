@@ -7,6 +7,22 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-23 · Found in M5.4 · A weekly job that had failed every week
+
+- **What was wrong:** mutation testing was built in M0 and never gave a score. Its two Monday runs, on 2026-12-14 and
+  2026-12-21, failed within a minute, and no session looked. On a clean checkout the type checker finds no
+  `PageProps`, which `next typegen` writes, while a machine that has run the app has it already. With that fixed, the
+  job hit its limit of 60 minutes. And once it finished, 174 mutants had no test that could reach them, because the
+  tests for the SQL and the AI routes need a database and weren't part of the run.
+- **How it was caught:** starting the job by hand for M5.4, the first task that needed its result.
+- **Fix:** `pnpm mutation` writes the types first. The files run in six parts side by side, one of them with the
+  integration tests. What it then found was mostly missing assertions, such as an explanation that says "fell forty
+  percent" of a number below zero, plus some code that did nothing.
+- **Lesson:** a check that isn't required has to be seen green once on GitHub before it counts as built, and looked at
+  now and then after that. "It works here" says little about a clean checkout.
+- **Enforced by:** `test/mutation.test.ts`: every file is in one part, and every part runs. That someone looks at the
+  weekly run: nothing, a judgement call, which [the guide](mutation-testing.md) puts at the end of each milestone.
+
 ### 2026-12-23 · PR #158 · "Nothing a visitor writes gets through", with a way through
 
 - **What was wrong:** to keep a visitor's words from the model, Explain refuses a query that matches nothing, since a

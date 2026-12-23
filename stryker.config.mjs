@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 // Runs weekly and on the `mutation` label (mutation.yml), or locally with `pnpm mutation`.
 
 /** The meaning of a query in words and numbers. */
-const words = ['describe', 'facts', 'format', 'numbers'].map((name) => `src/core/${name}.ts`);
+const words = ['describe', 'facts', 'format'].map((name) => `src/core/${name}.ts`);
+/** Checks every number in an explanation. On its own it takes as long as another part. */
+const numbers = ['src/core/numbers.ts'];
 /** From a query to its answer. */
 const queries = ['engine', 'query', 'result'].map((name) => `src/core/${name}.ts`);
 /** What the integration tests are for: SQL, and the routes with their guards. Unit tests see little of it. */
@@ -20,14 +22,18 @@ const database = [
  * What is mutated, in parts. All of it takes over an hour on GitHub, so mutation.yml runs the parts side by
  * side, with MUTATION_PART. Each has to reach the threshold on its own. `database` runs the integration tests
  * too, on a Postgres for each test file, so it needs Docker. Without a part, everything runs, on the unit
- * tests alone. test/mutation.test.ts checks that no file is left out.
+ * tests alone. test/mutation.test.ts checks that no file is left out. How to use it: docs/mutation-testing.md.
  *
  * @type {Record<string, string[]>}
  */
 export const PARTS = {
   words,
+  numbers,
   queries,
-  core: ['src/core/**/*.ts', ...[...words, ...queries, ...database].map((name) => `!${name}`)],
+  core: [
+    'src/core/**/*.ts',
+    ...[...words, ...numbers, ...queries, ...database].map((name) => `!${name}`),
+  ],
   server: ['src/server/**/*.ts', 'src/db/reason.ts', ...database.map((name) => `!${name}`)],
   database,
 };

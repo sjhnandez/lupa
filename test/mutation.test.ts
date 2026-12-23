@@ -14,6 +14,14 @@ const everything = globSync('src/{core,server}/**/*.ts', { cwd: ROOT })
   .concat('src/db/reason.ts')
   .filter((file) => !file.endsWith('.test.ts'));
 
+/** Every row of the guide that names a file and the code whose mutants make no difference. */
+const explained = readFileSync(join(ROOT, 'docs/mutation-testing.md'), 'utf8')
+  .split('\n')
+  .flatMap((line) => {
+    const [, file, code] = /^\| `(src\/[^`]+)` *\| `((?:[^`]|\\\|)+)` *\|/.exec(line) ?? [];
+    return file && code ? [{ file, code: code.replaceAll('\\|', '|') }] : [];
+  });
+
 /** As Stryker reads its list: in order, with a "!" to take files out. */
 const isIn = (patterns: readonly string[], file: string) =>
   patterns.reduce(
@@ -56,7 +64,16 @@ describe('the parts of mutation testing', () => {
     expect(jobs.stryker.strategy.matrix.part.toSorted()).toEqual(Object.keys(PARTS).toSorted());
   });
 
+  it('have a guide that explains only code that is still there', () => {
+    expect(explained.length).toBeGreaterThan(40);
+    const gone = explained.filter(
+      ({ file, code }) =>
+        !everything.includes(file) || !readFileSync(join(ROOT, file), 'utf8').includes(code),
+    );
+    expect(gone).toEqual([]);
+  });
+
   it('refuse a part that is not there', () => {
-    expect(() => filesOf('wrods')).toThrow('words, queries, core, server, database');
+    expect(() => filesOf('wrods')).toThrow('words, numbers, queries, core, server, database');
   });
 });

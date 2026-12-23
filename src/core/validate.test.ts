@@ -45,6 +45,17 @@ describe('validateSpec (plan 7.3)', () => {
     });
   });
 
+  it.each<[string, unknown, string]>([
+    ['filters.period.from', { period: { type: 'range', from: '1899-12-31' } }, 'Date out of range'],
+    ['filters.kinds', { kinds: ['fee', 'fee'] }, 'Repeated values'],
+    ['filters.text', { text: '\u0301' }, 'Nothing to look for'],
+  ])('says what is wrong with %s', (path, filters, message) => {
+    expect(validateSpec({ v: 1, filters, view: { kind: 'list' } }, catalog)).toEqual({
+      ok: false,
+      errors: [{ code: 'invalid_spec', path, message }],
+    });
+  });
+
   it.each([
     [
       'category to include',
