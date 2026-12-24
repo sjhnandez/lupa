@@ -10,6 +10,7 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { SkipLink } from '@/components/layout/skip-link';
 import { themeInitScript } from '@/components/layout/theme';
 import { resolveLocale } from '@/i18n/locale';
+import { PICTURE_SIZE } from '@/i18n/metadata';
 
 import '../globals.css';
 
@@ -28,6 +29,14 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     title: { default: t('title'), template: '%s · Lupa' },
     description: t('description'),
+    openGraph: {
+      images: {
+        url: `/${locale}/og.png`,
+        ...PICTURE_SIZE,
+        type: 'image/png',
+        alt: `Lupa. ${t('image.headline')}. ${t('image.about')}.`,
+      },
+    },
   };
 }
 

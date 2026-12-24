@@ -117,10 +117,9 @@ for (const [locale, headline] of [
     const tag = (name: string) =>
       page.locator(`meta[property="og:${name}"]`).getAttribute('content');
     expect(await tag('image:alt')).toContain(headline);
-    const { origin, pathname, search } = new URL((await tag('image')) ?? '');
-    expect(origin).toBe('https://lupa.superseb.xyz');
+    expect(await tag('image')).toBe(`https://lupa.superseb.xyz/${locale}/og.png`);
 
-    const response = await page.request.get(`${pathname}${search}`);
+    const response = await page.request.get(`/${locale}/og.png`);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('image/png');
     // A PNG gives its width and height in bytes 16 to 23.
@@ -128,6 +127,15 @@ for (const [locale, headline] of [
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 }
+
+// A name with a dot passes the proxy by. Each one drawn would be stored, and there is no end to them.
+test('no picture is drawn for a language that Lupa lacks', async ({ request }) => {
+  for (const path of ['/a1.b/og.png', '/fr.x/og.png']) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(404);
+    expect(response.headers()['content-type'], path).not.toContain('image');
+  }
+});
 
 test.describe('theme', () => {
   test('an explicit choice survives a reload, and matching the system clears it', async ({

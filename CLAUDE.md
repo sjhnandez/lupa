@@ -105,7 +105,7 @@ may lack: if Playwright says so, ask the maintainer to run
 
 ```
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
-                       (opengraph-image.tsx draws a shared link's picture)
+                       (og.png/ draws a shared link's picture)
 src/app/api/           route handlers: cron/daily, query, merchants, ask, explain, stats, health
 src/proxy.ts           locale routing, and the Content Security Policy with its nonce
 src/core/              pure TypeScript: spec, dates, period, validate, query, compile, engine,
