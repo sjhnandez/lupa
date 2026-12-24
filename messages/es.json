@@ -1,7 +1,12 @@
 {
   "Metadata": {
     "title": "Lupa · Pregunta por tus gastos",
-    "description": "Explora año y medio de movimientos bancarios sintéticos. Pregunta en español o en inglés, y los filtros, la tabla y los gráficos se actualizan."
+    "description": "Explora año y medio de movimientos bancarios sintéticos. Pregunta en español o en inglés, y los filtros, la tabla y los gráficos se actualizan.",
+    "image": {
+      "headline": "Pregunta por tus gastos",
+      "question": "¿Cuánto gasto en café cada mes?",
+      "about": "Explorador de gastos con datos bancarios sintéticos, en español e inglés"
+    }
   },
   "SkipLink": {
     "main": "Saltar al contenido principal",

@@ -105,6 +105,7 @@ may lack: if Playwright says so, ask the maintainer to run
 
 ```
 src/app/[locale]/      pages: explorer, evals, stats, about, accessibility (root layout here)
+                       (opengraph-image.tsx draws a shared link's picture)
 src/app/api/           route handlers: cron/daily, query, merchants, ask, explain, stats, health
 src/proxy.ts           locale routing, and the Content Security Policy with its nonce
 src/core/              pure TypeScript: spec, dates, period, validate, query, compile, engine,
@@ -114,6 +115,7 @@ src/data/              catalog/ (datasets, accounts, categories, merchants, long
 src/db/                Drizzle schema, client, migrations, seed, url, run-query, find-merchants, reason (what
                        every log says of a failure); the SQL of the AI guards: ai-budget, rate-limits, ai-cache;
                        usage (the SQL of /stats)
+assets/fonts/          the font files for that picture, with their license; pages use next/font
 data/examples/         recorded answers to the example questions (written by examples:record)
 src/server/            answer-query, explorer-url, respond, params, clock, cron-auth, ai-registry,
                        security-headers, catalog-context; the AI guards (ADR 0008): ai-config, examples,

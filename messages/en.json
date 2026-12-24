@@ -1,7 +1,12 @@
 {
   "Metadata": {
     "title": "Lupa · Ask about your spending",
-    "description": "Explore a year and a half of synthetic bank transactions. Ask in English or Spanish, and the filters, table and charts update."
+    "description": "Explore a year and a half of synthetic bank transactions. Ask in English or Spanish, and the filters, table and charts update.",
+    "image": {
+      "headline": "Ask about your spending",
+      "question": "How much do I spend on coffee each month?",
+      "about": "A spending explorer over synthetic bank data, in English and Spanish"
+    }
   },
   "SkipLink": {
     "main": "Skip to main content",
