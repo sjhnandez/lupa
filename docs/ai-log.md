@@ -7,6 +7,17 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-23 · Found in M6.1 · "Loading…" on film
+
+- **What was wrong:** the first film for the README showed "Loading…" in place of a chart and of a list. The script waited
+  for the network to be quiet, which says nothing about a part that hasn't asked for its code yet. The screenshots had
+  the same mistake a day before, and the fix there didn't reach a script that takes its pictures by itself.
+- **How it was caught:** looking at the frames before committing them.
+- **Fix:** every frame of a new view waits until its sentence has changed and no "Loading…" is left.
+- **Lesson:** a new way to take pictures of the app starts from the waiting that the old one learned.
+- **Enforced by:** `everythingIsThere` in `scripts/readme-media.ts`, for these pictures. For the next script: nothing, a
+  judgement call.
+
 ### 2026-12-23 · Found in M5.4 · A weekly job that had failed every week
 
 - **What was wrong:** mutation testing was built in M0 and never gave a score. Its two Monday runs, on 2026-12-14 and

@@ -45,6 +45,8 @@
     "eval": "node scripts/eval.ts",
     "examples:record": "node scripts/with-test-db.ts node scripts/record-examples.ts",
     "bench:query": "node scripts/bench-query.ts",
+    "readme:evals": "node scripts/readme-evals.ts",
+    "readme:media": "node scripts/with-test-db.ts node scripts/readme-media.ts",
     "retro": "node scripts/retro.ts",
     "check": "node scripts/check.ts",
     "check:fast": "node scripts/check.ts --fast",

@@ -527,6 +527,11 @@
       "maintainer": "The part that talks to the AI is different. The maintainer writes it by hand, and automatic checks keep Claude Code out of it.",
       "link": "Mistakes the AI made, and how they were caught"
     },
+    "evals": {
+      "title": "How the AI is measured",
+      "body": "A set of questions with known answers, some of them misspelled or meant to trick it, puts the AI to the test. The results are public, mistakes included.",
+      "link": "How well the AI works"
+    },
     "privacy": {
       "title": "Privacy",
       "accounts": "There are no accounts.",

@@ -540,6 +540,62 @@ describe('docs/launch.md and infra/cloudflare/', () => {
   });
 });
 
+describe('docs/testing.md', () => {
+  const text = read('docs/testing.md');
+  const layers = tables(text, 'Layer', 'Command', 'CI job');
+
+  it('has every job of CI, each with a command that it runs', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const jobs = [
+      ...(ci.split(/^jobs:$/m)[1] ?? '').matchAll(
+        /^ {2}([\w-]+):\n([\s\S]*?)(?=^ {2}\S|(?![\s\S]))/gm,
+      ),
+    ];
+    expect(new Set(layers.map(([, , job]) => code(job)))).toEqual(
+      new Set(jobs.map(([, name]) => name)),
+    );
+  });
+
+  it('names commands that exist', () => {
+    const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    const commands = [...text.matchAll(/`pnpm ([a-z0-9:]+)/g)].map((match) => match[1] ?? '');
+    expect(commands.length).toBeGreaterThan(layers.length);
+    expect(commands.filter((name) => !(name in scripts))).toEqual([]);
+  });
+
+  it('names the prefixes that the stand-in knows', () => {
+    const fake = read('src/ai-contract/fake.ts');
+    const inCode = [...fake.matchAll(/'(#[a-z]+)'/g)].map(([, prefix]) => prefix);
+    const inText = [...text.matchAll(/`(#[a-z]+)`/g)].map(([, prefix]) => prefix);
+    expect(new Set(inText)).toEqual(new Set(inCode));
+  });
+});
+
+describe('docs/i18n-glossary.md', () => {
+  const terms = tables(read('docs/i18n-glossary.md'), 'English', 'Spanish', 'String');
+  const messages = { en: read('messages/en.json'), es: read('messages/es.json') };
+  const string = (locale: 'en' | 'es', key: string) => {
+    let at: unknown = JSON.parse(messages[locale]);
+    for (const part of key.split('.')) at = (at as Record<string, unknown> | undefined)?.[part];
+    return typeof at === 'string' ? at.toLowerCase() : '';
+  };
+
+  it('has terms', () => {
+    expect(terms.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it.each(terms)('%s / %s is what the string says', (en = '', es = '', cell) => {
+    expect(string('en', code(cell))).toContain(en.toLowerCase());
+    expect(string('es', code(cell))).toContain(es.toLowerCase());
+  });
+
+  it('is followed: no string has a word that it rules out', () => {
+    const ruledOut = /per[ií]odo|transacci[oó]n|consumo|importe|\busted|una gráfica|con guion/gi;
+    const found = [...messages.es.matchAll(ruledOut)].map(([word]) => word.toLowerCase());
+    expect(found.filter((word) => word !== 'periodo')).toEqual([]);
+  });
+});
+
 describe('links', () => {
   const files = [
     ...readdirSync(ROOT).filter((name) => name.endsWith('.md')),

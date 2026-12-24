@@ -4,9 +4,8 @@ Lupa turns a question about spending into a typed query, and ordinary code answe
 writes SQL and never sees a transaction. This page shows the parts, how a request moves through them,
 and where each rule is enforced. The reasons are in the [decision records](adr/README.md).
 
-**Built so far:** the data, the query engine, the read routes (M1), the explorer with its filters and views
-(M2), the routes that ask the AI and the page's side of them (M3). Until the maintainer's module is in,
-the AI is a scripted stand-in. Parts that don't exist yet are dashed below.
+**Everything is built but the maintainer's module.** Until it is in, the AI is a scripted stand-in. The parts that
+don't exist yet are dashed below.
 
 ## The parts
 

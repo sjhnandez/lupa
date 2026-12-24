@@ -3,12 +3,19 @@
 Ask about your spending in English or Spanish. An AI turns the question into a typed query;
 ordinary code checks it, compiles it to SQL and runs it. The data is synthetic.
 
-> **Status: in development.** The data, the query engine and the explorer are built: filters,
-> charts and the list of transactions. The AI is next. The live demo arrives at
-> https://lupa.superseb.xyz with the v1.0.0 launch (planned for January 2027). The full plan is in
-> [docs/plan.md](docs/plan.md).
+**[lupa.superseb.xyz](https://lupa.superseb.xyz)** · [How it works](docs/architecture.md) ·
+[How the AI is measured](docs/evals.md) · [What the AI got wrong while building this](docs/ai-log.md)
 
-<!-- M6: GIF of an example, a typed question, a clarify and Explain; screenshots in both themes and both languages. -->
+> **Not launched yet.** Everything here is built but the module that calls Claude, which the maintainer is writing by
+> hand. Until it is in, a scripted stand-in answers, and the address above doesn't work yet. [What is left](docs/launch.md).
+
+![A question about coffee sets the filters and draws a chart by month. Explain writes a sentence about it. A typed question about Uber rides becomes a list. A question that could mean two merchants asks which one.](docs/media/demo.gif)
+
+_Filmed in demo mode, with the scripted stand-in. The film with the real AI comes with the launch._
+
+| English, light                                                                                                                | Español, oscuro                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The explorer in English: this month's spending in Austin by category, with housing first](docs/media/explorer-en-light.png) | ![The explorer in Spanish, with the dark theme: this year's spending in Barranquilla, month by month](docs/media/explorer-es-dark.png) |
 
 ## What it does
 
@@ -24,15 +31,32 @@ filters, table and charts update.
   exactly what the model understood and can be edited.
 - **Explain** streams a short summary, and every number in it is checked against the data
   before it stays on screen.
-- **Evals** measure the AI module on three Claude models; the /evals page shows the latest
-  report.
+- **It says no.** Off-topic, impossible or hostile questions get a fixed text, and nothing runs.
+  Explain is the only place where a visitor reads what the AI wrote.
+- **It can't run up a bill.** Recorded examples, a cache, a bot check, limits per visitor and a budget
+  in the database stand before every call.
+
+## How well the AI works
+
+<!-- evals:start (written by `pnpm readme:evals`) -->
+
+**No model has been measured yet.** The 120 questions and 24 explanations are ready, and
+a scripted stand-in that knows the answers passes them all, which shows only that the grading works.
+The table comes with the first run on real models.
+
+<!-- evals:end -->
+
+A question counts as right when its query gives the same result as the expected one on the same data, however it is
+written. [How it's measured](docs/evals.md) has the method, the two splits and the rule that picks the model, which was
+written before any result. The app's /evals page shows every number, and each wrong answer.
 
 ## Who wrote what
 
 Claude Code generated the app, the data, the tests, CI/CD and these docs, working under
 [CLAUDE.md](CLAUDE.md). The maintainer reviewed and merged every pull request until 2026-12-21; since then
-Claude Code merges its own once CI is green ([ADR 0016](docs/adr/0016-the-session-merges-its-own-pull-requests.md)). The maintainer wrote the
-AI module in [`src/ai/`](src/ai) by hand, from the `ai-handover` tag on. That boundary is enforced,
+Claude Code merges its own once CI is green ([ADR 0016](docs/adr/0016-the-session-merges-its-own-pull-requests.md)). The
+AI module, [`src/ai/`](src/ai), is the maintainer's to write by hand, from the `ai-handover` tag on. So far it is one
+line that passes the stand-in along. That boundary is enforced,
 not just promised: Claude Code's permissions and a hook block it from writing there, and the
 `authorship` job in [CI](.github/workflows/ci.yml) ([`scripts/authorship.ts`](scripts/authorship.ts))
 fails any pull request that touches `src/ai/` with a commit co-authored by Claude, and any such commit
@@ -54,19 +78,33 @@ flowchart LR
   Q --> X[Compile spec to SQL] --> P[(Postgres, read-only role)]
 ```
 
-Next.js 16 on Vercel, Postgres 17 on Neon, TypeScript throughout.
+The query spec is the one thing everything shares: the filters write it, the AI returns it, and the address of the page
+holds it. So any answer can be reached without the AI, edited by hand and sent as a link.
 
-- [How it fits together](docs/architecture.md), and what exists so far
+## The stack, and why
+
+| Part                 | Choice                                  | Why                                                                                                                                     |
+| -------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| App                  | Next.js 16, React 19, TypeScript strict | The first view is in the page's HTML, and the types reach from the database to the chart                                                |
+| Data                 | Postgres 17 on Neon, with Drizzle       | Real SQL, a role that can only read, and a branch of the database for each preview ([ADR 0004](docs/adr/0004-postgres-neon-drizzle.md)) |
+| Contract with the AI | Zod                                     | One schema checks the model's output, the URL and the API ([ADR 0002](docs/adr/0002-ai-boundary-query-spec.md))                         |
+| Charts               | SVG of our own, on d3's scales          | Arrow keys, tables and contrast themes work the same in each ([ADR 0006](docs/adr/0006-ui-kit-charts-and-theme.md))                     |
+| Languages            | next-intl                               | Two complete languages, held together by a check ([ADR 0007](docs/adr/0007-url-state-and-i18n.md))                                      |
+| Hosting              | Vercel, in the region of the database   | A preview for every pull request, for free ([ADR 0001](docs/adr/0001-framework-toolchain-and-hosting.md))                               |
+
+[All the decisions](docs/adr/README.md) say what else was considered and what each one costs.
+
+## More to read
+
+- [How it fits together](docs/architecture.md), request by request
 - [What a question means](docs/interpretation-rules.md), in English and Spanish
 - [How the data is made](docs/data.md)
 - [What the AI module must do](docs/ai-contract.md), for whoever writes it
-- [How the AI is measured](docs/evals.md), and how to add a case
 - [How it's run](docs/runbook.md): deploying, rolling back, replacing keys, switching the AI off
-- [Whether the tests would notice](docs/mutation-testing.md): mutation testing, and what it can't tell
 - [What could go wrong](docs/threat-model.md), what stops it, and what is accepted
-- [The decisions and their reasons](docs/adr/README.md)
-
-<!-- M4/M6: the eval table from evals/reports/latest.json, with a link to /evals. -->
+- [How it's tested](docs/testing.md), and [whether the tests would notice](docs/mutation-testing.md)
+- [How accessibility is checked](docs/accessibility.md)
+- [The words it uses](docs/i18n-glossary.md) in each language
 
 ## Run it locally
 
@@ -87,7 +125,11 @@ AI_IMPL=fake pnpm dev # http://localhost:3100
 
 Then http://localhost:3100/api/merchants?ds=us&q=starbux finds Starbucks.
 
-## Scripts and tests
+## Tests
+
+CI runs the checks on every pull request, and mutation testing every week. The query engine is written twice, once in SQL and once in
+memory, and the two are compared on random queries. Mutation testing breaks the code on purpose and asks whether a
+test notices ([how it's tested](docs/testing.md)).
 
 | Command                 | What it does                                                       |
 | ----------------------- | ------------------------------------------------------------------ |
@@ -112,6 +154,15 @@ Then http://localhost:3100/api/merchants?ds=us&q=starbux finds Starbucks.
   are stored only as daily-rotating hashes, for rate limits.
 - **Accessibility:** the target is WCAG 2.2 AA, with zero axe violations and full keyboard and
   screen-reader support, checked on every pull request.
+
+## Limitations
+
+- The data is synthetic, and there are only two people in it. You can't bring your own.
+- Each question stands alone: "and last year?" means nothing to it.
+- The interpretation rules decide what "this month" or "the weekend" means. They are written down, but they are one opinion.
+- The AI has USD 5 a month. When that is gone, new questions wait for the next month, and the rest goes on working.
+- After five quiet minutes the database sleeps, and the next visitor waits about a second.
+- Nobody who uses a screen reader every day has tried it.
 
 ## Roadmap and license
 
