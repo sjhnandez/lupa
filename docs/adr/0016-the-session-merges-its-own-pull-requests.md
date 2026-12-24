@@ -23,7 +23,7 @@ limits, the rest automatable."
   (`required_status_checks.strict`, turned on 2026-12-21). The maintainer's merge was where two pull
   requests that pass alone but break together got caught; now CI catches them, because each one
   runs again on top of the other.
-- A PreToolUse hook on Bash (`.claude/hooks/guard-merge.py`, tested in `test/guard-merge.test.ts`)
+- A PreToolUse hook on Bash (`.claude/hooks/guard-merge.py`, which reads commands with `shell.py`, tested in `test/guard-merge.test.ts`)
   blocks `gh pr merge --admin`, merging through the API, and any merge of a pull request whose
   files, as GitHub lists them, include a path under `src/ai/`. It fails closed when it can't ask
   GitHub.

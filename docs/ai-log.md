@@ -7,6 +7,19 @@ reads the log for mistakes that happened twice and turns each into a check.
 
 ---
 
+### 2026-12-23 · PR #167 · A test script that crashed the maintainer's machine
+
+- **What was wrong:** to look for holes in the guard above, the session wrote a script that made up random shell commands
+  and ran them in a scratch folder. Some defined functions that called themselves. When the script stopped a command after
+  five seconds it stopped only the first shell, so the rest went on multiplying until the machine crashed. "Only `cd` and
+  `touch`" had seemed safe enough to run without a limit.
+- **How it was caught:** a guard test timed out, and a list of processes showed hundreds of leftovers. The machine went
+  down before they could be stopped. No committed or uncommitted work was lost.
+- **Fix:** the script is gone. The guard is tested on fixed commands that are read and never run.
+- **Lesson:** what makes a command safe to run is not only which programs it names but how many it can start. Generated
+  commands need a container with a limit on processes, and the maintainer's word first.
+- **Enforced by:** a rule in CLAUDE.md. No check can recognise such a script.
+
 ### 2026-12-23 · Issue #61, partly from PR #60 · A guard that read shell without knowing shell
 
 - **What was wrong:** the hook that keeps Claude Code out of `src/ai/` split commands with Python's `shlex`, which knows
@@ -16,14 +29,16 @@ reads the log for mistakes that happened twice and turns each into a check.
   worked on the hook that checks merges. And a command in `"$(…)"` was read as text. None of the
   past commands wrote a file there through one, but a `git reset --hard` in M1 would have discarded any work in it.
 - **How it was caught:** `/code-review` on #60, and for the two others, reading the code for #61 and trying them.
-- **Fix:** the hook reads a command as bash would, and follows folders and variables through it. It was compared with the
-  old one on 6,772 commands from past sessions: 63 more are blocked, 58 of them Python heredocs that mention the
-  folder, and 53 fewer, mostly `cd` before a command that only reads.
+- **Fix:** both hooks read a command as bash would (`.claude/hooks/shell.py`) and follow folders and variables through
+  it. The first version had holes of its own: `/code-review` on #167 found 20, two of which the old hook had blocked. It
+  kept one folder where a `cd` that fails, or is skipped, leaves several possible. The second version keeps them all.
+  It was compared with the old one on 6,872 commands from past sessions: 70 more are blocked, 64 of them Python heredocs
+  that mention the folder, and 54 fewer, mostly `cd` before a command that only reads.
 - **Lesson:** a check on a language needs a reader of that language. A list of known holes is a reason to look for
   others of the same kind, in the same place and in its siblings. And a stricter guard should be tried on
   past work first, or it gets in the way until someone turns it off.
 - **Enforced by:** "the gaps of issue 61" in `test/claude-hooks.test.ts`, which also lists what must stay allowed, and
-  "isn't blind to what comes after a comment" in `test/guard-merge.test.ts`. A script in a file is still not seen: for
+  the merges that `test/guard-merge.test.ts` hides in comments, heredocs and scripts. A script in a file is still not seen: for
   that there is the `authorship` job.
 
 ### 2026-12-23 · Found in M6.1 · "Loading…" on film
