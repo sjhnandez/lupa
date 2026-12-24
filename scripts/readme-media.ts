@@ -195,7 +195,8 @@ async function film(browser: Browser, frames: string): Promise<string> {
   await again.waitFor();
   // The button says the same after a failure, which leaves this place empty, or with only a notice.
   const explanation = await page.getByRole('status', { name: 'Explanation' }).innerText();
-  if (explanation === '' || /^Stopped|isn't shown/.test(explanation)) {
+  const isNotice = explanation.startsWith('Stopped') || explanation.includes("isn't shown");
+  if (explanation === '' || isNotice) {
     throw new Error(`There is no explanation to film: ${explanation || 'it failed'}.`);
   }
   await shot(3.5);
