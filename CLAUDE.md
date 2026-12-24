@@ -13,9 +13,11 @@ on (plan 0.1).
 1. **Never create, edit, move or delete files under `src/ai/`.** It is the maintainer's module. Read
    and review it; suggest changes only in review comments. Permission rules, a hook and a CI job
    enforce this (plan 11.7). `src/ai-contract/` is ours. The hook fails closed: a shell command
-   that names `src/ai` may only run read-only programs (cat, grep, git log or diff, …), so pass
-   text that mentions it (PR comments, issue bodies) from a file; heredoc commit messages are fine.
-   A command it can't parse (such as `$'it\'s'` quoting) runs only if it can't spell `src`.
+   that reaches `src/ai` (also by a glob, an unknown variable or a path relative to a `cd`) may only
+   run `cd` and read-only programs (cat, grep, git log or diff, …). So pass text that mentions it (PR
+   comments, issue bodies, a Python heredoc) from a file; heredocs for `cat` and `git commit` are fine.
+   Git may not reset, clean or restore the whole tree: name the paths. A command with unbalanced
+   quotes runs only if it can't spell `src`.
 2. **Never call the Claude API.** Run the app, tests and evals with `AI_IMPL=fake`. That goes for GitHub
    too: once `src/ai/` is written, the `evals` label and `evals.yml` with `impl: real` call it, so both
    are the maintainer's.

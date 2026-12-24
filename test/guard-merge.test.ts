@@ -54,6 +54,12 @@ function run(command: string, env: { files?: string; fail?: boolean } = {}) {
 }
 
 describe('guard-merge', () => {
+  it("isn't blind to what comes after a comment", () => {
+    expect(run('echo hi # a note\ngh pr merge 7 --admin').status).toBe(2);
+    expect(run('echo hi # a note\ngh pr merge 7', { files: 'src/ai/index.ts' }).status).toBe(2);
+    expect(run('echo hi # a note\ngh pr merge 7 --squash').status).toBe(0);
+  });
+
   it.each([
     'gh pr merge 7 --squash',
     'gh pr merge --squash',

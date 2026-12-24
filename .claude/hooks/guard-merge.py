@@ -43,6 +43,7 @@ def segments(command: str) -> list[list[str]]:
     """The command split into simple commands at shell separators."""
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()`{}$")
     lexer.whitespace_split = True
+    lexer.commenters = ""  # the newlines are gone, so a comment would hide every line after it
     parts: list[list[str]] = [[]]
     for token in lexer:
         if token in SEPARATORS or set(token) <= set(";&|()`{}$"):

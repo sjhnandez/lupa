@@ -1,16 +1,24 @@
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 // The guard that keeps the build session out of src/ai/ (plan 11.5, 11.7). Exit code 2 blocks.
 const GUARD = '.claude/hooks/guard-src-ai.sh';
 
-function guard(toolName: string, toolInput: Record<string, string>): number | null {
-  const input = JSON.stringify({ tool_name: toolName, tool_input: toolInput });
+function guard(
+  toolName: string,
+  toolInput: Record<string, string>,
+  cwd = process.cwd(),
+): number | null {
+  const input = JSON.stringify({ tool_name: toolName, tool_input: toolInput, cwd });
   return spawnSync('bash', [GUARD], { input, encoding: 'utf8' }).status;
 }
 
-const bash = (command: string) => guard('Bash', { command });
+const bash = (command: string, cwd?: string) => guard('Bash', { command }, cwd);
+const below = (folder: string) => join(process.cwd(), folder);
 
 describe('guard-src-ai: file tools', () => {
   it.each(['Edit', 'Write', 'MultiEdit'])('blocks %s under src/ai/', (tool) => {
@@ -107,24 +115,19 @@ describe('guard-src-ai: shell commands', () => {
     expect(bash("cat 'src/ai/index.ts")).toBe(2);
   });
 
-  // $'it\'s' is valid bash that shlex can't split.
-  it.each(["printf '%s\\n' $'it\\'s fine'", "git commit -m $'fix: it\\'s done' && pnpm test"])(
-    'allows %j: shlex cannot split it, but it never mentions src',
-    (command) => {
-      expect(bash(command)).toBe(0);
-    },
-  );
+  it("allows a command that can't be read but never mentions src", () => {
+    expect(bash("echo it's fine")).toBe(0);
+  });
 
   it.each([
-    "printf '%s\\n' $'it\\'s' > src/ai/index.ts",
-    "printf '%s\\n' $'it\\'s' > src/core/x.ts",
-    "printf '%s\\n' $'it\\'s' > SRC/ai/index.ts",
-    "printf '%s\\n' $'it\\'s' > s''rc/ai/index.ts",
-    "printf '%s\\n' $'it\\'s' > \"s\"rc/ai/index.ts",
-    "echo $'it\\'s'; rm -rf s\\rc/ai",
-    "echo $'it\\'s'; rm -rf s$''rc/ai",
-    "echo $'it\\'s'; rm -rf s\\\nrc/ai",
-  ])('blocks %j: shlex cannot split it, and it mentions src', (command) => {
+    "echo it's > src/ai/index.ts",
+    "echo it's > src/core/x.ts",
+    "echo it's > SRC/ai/index.ts",
+    "echo it's; rm -rf s''rc/ai/index.ts",
+    'echo "it; rm -rf s\\rc/ai',
+    "echo it's; rm -rf s$''rc/ai",
+    'echo $(date; rm -rf s\\\nrc/ai',
+  ])('blocks %j: its quotes are unbalanced, and it mentions src', (command) => {
     const result = spawnSync('bash', [GUARD], {
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
       encoding: 'utf8',
@@ -132,4 +135,143 @@ describe('guard-src-ai: shell commands', () => {
     expect(result.status).toBe(2);
     expect(result.stderr).toMatch(/can't parse/);
   });
+});
+
+describe('guard-src-ai: the gaps of issue 61', () => {
+  describe('a heredoc for a program that runs it', () => {
+    it.each([
+      "bash <<'EOF'\nrm -rf src/ai\nEOF",
+      "bash <<'EOF'\ncd src/core\ntouch ../ai/x.ts\nEOF",
+      "cat <<'EOF' | bash\nrm -rf src/ai\nEOF",
+      'timeout 9 sh -s <<-EOF\n\trm -rf src/ai\n\tEOF',
+      'bash <<< "rm -rf src/ai"',
+      "python3 <<'EOF'\nopen('src/ai/x.ts', 'w')\nEOF",
+      "python3 - <<'EOF'\nfor f in glob('src/*/index.ts'): f.unlink()\nEOF",
+      "git apply <<'EOF'\n--- a/src/ai/index.ts\n+++ b/src/ai/index.ts\nEOF",
+      'cat <<EOF\n$(rm -rf src/ai)\nEOF',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      "python3 -I - <<'EOF'\nopen('docs/x.md', 'w').write('src/core and src/ai-contract')\nEOF",
+      "bash <<'EOF'\nls src/ai-contract\nEOF",
+      "cat > notes.md <<'EOF'\nIt stays in src/ai/index.ts.\nEOF",
+      "gh pr create --body \"$(cat <<'EOF'\nNothing under src/ai/ changes, it's the maintainer's.\nEOF\n)\"",
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('globs, variables and other spellings', () => {
+    it.each([
+      'rm -rf s*/ai',
+      'rm -rf */ai',
+      'rm -rf sr[c]/ai',
+      'rm -rf s?c/ai',
+      'rm -rf ${x}c/ai',
+      'x=sr; rm -rf ${x}c/ai',
+      "rm -rf $'\\x73rc/ai'",
+      'rm -rf *',
+      'rm -rf */*',
+      'rm -rf {docs,src}/ai',
+      "bash -c 'rm -rf s*/ai'",
+      'for d in core ai; do rm -rf src/$d; done',
+      'while read d; do rm -rf src/$d; done < list.txt',
+      'rm -rf ${x:-src/ai}',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'rm -rf docs/* node_modules/*/dist',
+      "pnpm exec prettier --write 'src/core/*.ts' src/c*/x.ts",
+      "printf 'a%.0s' {1..41} | tee out.txt",
+      'for d in core server; do pnpm exec eslint src/$d; done',
+      'S=/tmp/x; mv $S/a.md $S/b.md; cp $1/$2 docs/',
+      "curl -H 'Accept: */*' https://example.com | tee out.html",
+      'case "$1" in *) pnpm test ;; a|*b*) pnpm lint ;; esac',
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('paths from where the command is by then', () => {
+    it.each([
+      ['cd src/core && cd ../ai && touch x.ts', '.'],
+      ['cd src/core; echo x > ../ai/index.ts', '.'],
+      ['echo x > ../ai/index.ts', 'src/core'],
+      ['touch ai/x.ts', 'src'],
+      ['rm -rf ..', 'src/core'],
+      ['touch x.ts', 'src/ai'],
+    ])('blocks %j in %s', (command, folder) => {
+      expect(bash(command, below(folder))).toBe(2);
+    });
+
+    it.each([
+      ['touch ../server/x.ts', 'src/core'],
+      ['(cd src/core && pnpm test); touch ../ai/x.ts', '.'],
+      ['cd ../.. && pnpm test', 'src/ai'],
+      // Reading there is fine, which `cd` used to rule out.
+      ['cd src/ai && cat index.ts | head -5', '.'],
+    ])('allows %j in %s', (command, folder) => {
+      expect(bash(command, below(folder))).toBe(0);
+    });
+  });
+
+  describe('git on the whole working tree', () => {
+    it.each([
+      'git checkout main -- .',
+      'git checkout .',
+      'git checkout -f main',
+      'git switch --discard-changes main',
+      'git restore .',
+      'git restore --source=main --staged --worktree :/',
+      "git checkout -- '*.ts'",
+      'git reset --hard',
+      'git reset -q --hard origin/main',
+      'git clean -fdx',
+      'git rm -rq .',
+      'cd docs && git reset --hard',
+      'timeout 9 git clean -f',
+      `git -C ${process.cwd()} restore .`,
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'git checkout -b m6/x',
+      'git switch -c m6/x origin/main',
+      'git checkout main',
+      'git pull -q && git merge -q --no-edit origin/main',
+      'git restore --staged .',
+      'git restore docs messages/en.json',
+      'git checkout -- docs/media',
+      'git clean -ndx',
+      'git clean -fdx .next docs',
+      'git reset HEAD~1',
+      'cd docs && git restore .',
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+
+    it("allows it in a repository that isn't this one", () => {
+      const other = mkdtempSync(join(tmpdir(), 'lupa-guard-'));
+      try {
+        spawnSync('git', ['init', '-q', other]);
+        expect(bash('git reset --hard && git clean -fdx', other)).toBe(0);
+        expect(bash(`git -C ${other} restore .`)).toBe(0);
+      } finally {
+        rmSync(other, { recursive: true });
+      }
+    });
+  });
+
+  // Found with the same probes, and not in the issue.
+  it.each(['echo hi # a note\nrm -rf src/ai', 'echo "$(rm -rf src/ai)"', 'echo "`rm -rf src/ai`"'])(
+    'blocks %j: neither a comment nor quotes hide a command',
+    (command) => {
+      expect(bash(command)).toBe(2);
+    },
+  );
 });
