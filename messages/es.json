@@ -43,14 +43,14 @@
     "retry": "Intentar de nuevo",
     "updated": "Actualizado. {summary}",
     "period": {
-      "label": "Período",
+      "label": "Periodo",
       "thisMonth": "Este mes",
       "lastMonth": "El mes pasado",
       "last30Days": "Últimos 30 días",
       "last90Days": "Últimos 90 días",
       "thisYear": "Este año",
       "last12Months": "Últimos 12 meses",
-      "another": "Otro período",
+      "another": "Otro periodo",
       "all": "Todas las fechas",
       "custom": "Elegir las fechas",
       "from": "Desde",
@@ -65,9 +65,9 @@
       "empty": "Ningún movimiento coincide.",
       "widen": "Ampliar las fechas",
       "clear": "Quitar filtros",
-      "more": "{size} más que el período anterior ({period})",
-      "less": "{size} menos que el período anterior ({period})",
-      "same": "Igual que el período anterior ({period})"
+      "more": "{size} más que el periodo anterior ({period})",
+      "less": "{size} menos que el periodo anterior ({period})",
+      "same": "Igual que el periodo anterior ({period})"
     },
     "filters": {
       "title": "Filtros",
@@ -165,9 +165,9 @@
       },
       "with": {
         "label": "Comparar con",
-        "before": "El período anterior",
+        "before": "El periodo anterior",
         "yearBefore": "Un año antes",
-        "another": "Otro período"
+        "another": "Otro periodo"
       },
       "limit": "Cuántos",
       "top": "Los primeros {count}",
@@ -278,11 +278,11 @@
     "markChange": "{label}: {current}, y antes {previous}. {change}.",
     "score": "{label}: {value}, {detail}.",
     "share": "{share} del total",
-    "partial": "no es el período completo",
+    "partial": "no es el periodo completo",
     "average": "Promedio {value}",
     "noData": "Sin datos",
-    "aligned": "Uno de los períodos no ha terminado, así que el otro se corta al mismo número de días.",
-    "unfair": "Los datos no cubren uno de los períodos completo, así que la comparación no es justa.",
+    "aligned": "Uno de los periodos no ha terminado, así que el otro se corta al mismo número de días.",
+    "unfair": "Los datos no cubren uno de los periodos completo, así que la comparación no es justa.",
     "change": {
       "same": "Sin cambios",
       "more": "{amount} más",
@@ -309,7 +309,7 @@
       "week": "Semana",
       "month": "Mes",
       "average": "Promedio",
-      "current": "Este período",
+      "current": "Este periodo",
       "previous": "Antes",
       "change": "Cambio"
     }
@@ -317,9 +317,9 @@
   "Evals": {
     "title": "Qué tan bien funciona la IA",
     "intro": "Cada pregunta de aquí tiene una respuesta correcta, escrita antes de preguntarle a la IA. Esta página muestra con qué frecuencia acierta la IA, qué tan rápida es y cuánto cuesta.",
-    "fake": "Sustituto con guion",
+    "fake": "Sustituto programado",
     "notes": {
-      "fake": "Estas respuestas son de un sustituto con guion, no de la IA. Siempre sabe cuál es la correcta, así que este informe muestra que las comprobaciones funcionan y no dice nada de ningún modelo. El primer informe con modelos reales ocupará su lugar.",
+      "fake": "Estas respuestas son de un sustituto programado, no de la IA. Siempre sabe cuál es la correcta, así que este informe muestra que las comprobaciones funcionan y no dice nada de ningún modelo. El primer informe con modelos reales ocupará su lugar.",
       "partial": "En esta ejecución solo se hicieron algunas de las preguntas.",
       "incomplete": "Esta ejecución se detuvo antes de terminar, al llegar a su límite de costo. Algunas preguntas se intentaron menos veces que las demás, o ninguna, así que estos números dicen menos que los de una ejecución completa.",
       "dirty": "El código tenía cambios que aún no se habían confirmado en un commit."
@@ -521,6 +521,11 @@
       "claude": "Claude Code escribió la aplicación, los datos, las pruebas y la documentación. La persona a cargo del proyecto revisó cada cambio hasta diciembre de 2026; desde entonces, Claude Code incluye los suyos cuando pasan todas las comprobaciones.",
       "maintainer": "La parte que habla con la IA es distinta. La persona a cargo la escribe a mano, y unos controles automáticos impiden que Claude Code la toque.",
       "link": "Los errores de la IA y cómo se descubrieron (en inglés)"
+    },
+    "evals": {
+      "title": "Cómo se mide la IA",
+      "body": "Un conjunto de preguntas con respuesta conocida, algunas mal escritas o con trampa, pone a prueba a la IA. Los resultados, también los errores, son públicos.",
+      "link": "Qué tan bien funciona la IA"
     },
     "privacy": {
       "title": "Privacidad",
