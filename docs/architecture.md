@@ -222,7 +222,7 @@ none, since nothing was asked there.
 | [`src/db/`](../src/db/run-query.ts)                               | The schema, migrations, connections, the query runner and merchant search                                                   |
 | [`src/server/`](../src/server/answer-query.ts)                    | What the routes share: answering a query, reading parameters, error answers, the clock, and the AI routes with their guards |
 | [`src/app/api/`](../src/app/api/query/route.ts)                   | The routes: `query`, `merchants`, `ask`, `explain`, `stats`, `health`, `cron/daily`                                         |
-| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx)           | The pages, in `/en` and `/es`                                                                                               |
+| [`src/app/[locale]/`](../src/app/%5Blocale%5D/page.tsx)           | The pages, in `/en` and `/es`, and the picture that a shared link shows                                                     |
 | [`src/components/`](../src/components/explorer/explorer-view.tsx) | The explorer, its filters and views, the charts, and the ask bar with what comes of a question (`ask/`)                     |
 | [`src/ai-contract/`](../src/ai-contract/types.ts)                 | The types between the app and the AI module, and a stand-in for tests                                                       |
 | [`src/ai/`](../src/ai/index.ts)                                   | The AI module, written by the maintainer by hand                                                                            |
