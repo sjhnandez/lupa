@@ -22,7 +22,7 @@ When a gate fails:
    Tan.)
 4. If a visual baseline changed on purpose, update it with `pnpm test:visual:update`, look at the
    new images, and say which ones changed and why.
-5. If a gate can't pass on this machine for a reason outside the code (for example WebKit missing
-   system libraries), say exactly which gate and why, and what the maintainer needs to run.
+5. If a gate can't pass on this machine for a reason outside the code (for example Docker not
+   running), say exactly which gate and why, and what the maintainer needs to run.
 
 Finish with a one-line result per gate.

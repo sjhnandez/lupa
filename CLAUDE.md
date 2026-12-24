@@ -80,6 +80,7 @@ ADR 0001.
 | `pnpm test:integration`                                         | Testcontainers Postgres 17 (Docker)                                                                                                       |
 | `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 175 KB gzipped, ADR 0017)                                                                       |
 | `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build                                                        |
+| `pnpm test:e2e:webkit`                                          | Its WebKit and iPhone 15 projects, inside the Playwright Docker image                                                                     |
 | `pnpm test:visual`, `pnpm test:visual:update`                   | Screenshots inside the Playwright Docker image                                                                                            |
 | `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                                                            |
 | `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%); `MUTATION_PART=words` runs one of six parts                                             |
@@ -98,9 +99,9 @@ Modules that Node scripts import directly (`src/core`, `src/data`, `src/db`) use
 with `.ts` extensions and no `@/` alias, because Node runs those scripts without a bundler.
 
 Visual, e2e and Lighthouse need `pnpm build` first, and Docker: `scripts/with-test-db.ts` gives each run
-a throwaway Postgres with the data as of 2026-11-18. WebKit needs system libraries this machine
-may lack: if Playwright says so, ask the maintainer to run
-`sudo env "PATH=$PATH" pnpm exec playwright install-deps`.
+a throwaway Postgres with the data as of 2026-11-18. WebKit needs system libraries this machine lacks, so
+`pnpm test:e2e` can't start its two projects here. `pnpm test:e2e:webkit` runs them in Playwright's image,
+as `pnpm check` does. Both take Playwright's options, such as a file's name or `--workers=3`.
 
 ## Architecture map (plan 7.2)
 
@@ -137,7 +138,7 @@ evals/                 the eval cases (cases/dev/, cases/test/, in YAML) and the
                        /evals shows its latest.json
 e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
 test/                  shared test helpers, setup files and repository-level tests
-scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy, the README's results and
+scripts/               check, i18n check, bundle budget, playwright-in-image, db migrate/seed/deploy, the README's results and
                        pictures (Node runs .ts)
 lint/                  our own ESLint rules (log-reasons), each with a test in test/
 infra/                 cloudflare/ (Terraform for the DNS record and the bot check: a draft the maintainer applies)
