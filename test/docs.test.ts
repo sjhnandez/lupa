@@ -500,6 +500,46 @@ describe('docs/runbook.md', () => {
   });
 });
 
+describe('docs/launch.md and infra/cloudflare/', () => {
+  const text = read('docs/launch.md');
+  const terraform = read('infra/cloudflare/lupa.tf');
+  const site = /SITE_URL = 'https:\/\/([^']+)'/.exec(read('src/app/[locale]/layout.tsx'))?.[1];
+
+  it('makes the record and the widget for the address that the app gives itself', () => {
+    expect(site).toBeDefined();
+    expect(terraform).toContain(`name    = "${site ?? ''}"`);
+    expect(terraform).toContain(`domains    = ["${site ?? ''}"]`);
+    expect(text).toContain(`https://${site ?? ''}`);
+  });
+
+  // Proxied, every visitor would share Cloudflare's addresses, and so the limits of one visitor.
+  it('keeps the record out of the proxy', () => {
+    expect([...terraform.matchAll(/^\s*proxied\s*=\s*(\w+)/gm)].map(([, on]) => on)).toEqual([
+      'false',
+    ]);
+  });
+
+  it('reads the outputs that Terraform gives, and keeps the secret one hidden', () => {
+    const outputs = [...terraform.matchAll(/^output "(\w+)" \{([\s\S]*?)^\}/gm)];
+    const read = [...text.matchAll(/terraform output -raw (\w+)/g)].map(([, name]) => name);
+    expect(read.toSorted()).toEqual(outputs.map(([, name]) => name).toSorted());
+    for (const [, name = '', body = ''] of outputs) {
+      expect(/sensitive\s*=\s*true/.test(body), name).toBe(name.includes('secret'));
+    }
+  });
+
+  it('names commands and variables that exist', () => {
+    const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    const commands = [...text.matchAll(/`pnpm ([a-z:]+)/g)].map((match) => match[1] ?? '');
+    expect(commands).toContain('examples:record');
+    expect(commands.filter((name) => !(name in scripts) && name !== 'dlx')).toEqual([]);
+    const known = read('docs/plan.md');
+    const names = [...text.matchAll(/\b([A-Z]+(?:_[A-Z]+)+)\b/g)].map((match) => match[1] ?? '');
+    expect(names).toContain('TURNSTILE_SECRET_KEY');
+    expect(names.filter((name) => !known.includes(`\`${name}\``))).toEqual([]);
+  });
+});
+
 describe('links', () => {
   const files = [
     ...readdirSync(ROOT).filter((name) => name.endsWith('.md')),

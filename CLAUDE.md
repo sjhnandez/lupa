@@ -136,8 +136,9 @@ e2e/                   Playwright specs; e2e/visual/ has the screenshot baseline
 test/                  shared test helpers, setup files and repository-level tests
 scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
 lint/                  our own ESLint rules (log-reasons), each with a test in test/
-docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, runbook, threat-model,
-                       mutation-testing, qa/ (the screen-reader script and its log), ADRs, AI log;
+infra/                 cloudflare/ (Terraform for the DNS record and the bot check: a draft the maintainer applies)
+docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, runbook, launch,
+                       threat-model, mutation-testing, qa/ (the screen-reader script and its log), ADRs, AI log;
                        test/docs.test.ts checks their examples and links against the code
 .claude/               settings (permissions, hooks), agents, commands
 ```

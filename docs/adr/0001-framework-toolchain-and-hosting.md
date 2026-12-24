@@ -74,6 +74,11 @@ Node 24. The region is `iad1`, next to Neon's us-east-1.
   and object storage; Lupa uses none of them, so their variables were removed from the project
   and Neon Auth and the Data API were switched off in Neon.
 
+- The domain `lupa.superseb.xyz` was added to the project on 2026-12-23 (M6.2). Its DNS record points to the target
+  that Vercel gives this project, `cfb00f423aa70f57.vercel-dns-017.com`, and not to the plan's
+  `cname.vercel-dns.com` (plan 13), which Vercel still accepts but now ranks second. The Terraform for it is in
+  [`infra/cloudflare/`](../../infra/cloudflare/lupa.tf), for the maintainer to apply.
+
 **Local port 3100.** On the development machine, ports 3000 and 3001 belong to other services,
 so `pnpm dev`, `pnpm start`, Playwright and Lighthouse use fixed ports from 3100 up instead of
 the plan's `localhost:3000` (plan 11.1).
