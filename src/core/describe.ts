@@ -46,9 +46,10 @@ export type SpecDescription = { sentence: string; labels: SpecLabels };
 type Unit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 /**
  * What a spec counts. `plural` may be a mass noun ("spending"); `count` is always countable
- * ("expenses"), for "number of" and ranked lists. Spanish agreement follows `feminine`.
+ * ("expenses"), for "number of" and ranked lists. Spanish agreement follows `feminine`. `one` is for a list of one when `singular` can't
+ * say it: the singular of several kinds ("purchase or refund"), in Spanish with their articles.
  */
-type Noun = { plural: string; count: string; singular: string; feminine: boolean };
+type Noun = { plural: string; count: string; singular: string; feminine: boolean; one?: string };
 /** Which English preposition a category takes: "spending on", "money in from", "purchases in". */
 type NounKind = 'spending' | 'moneyIn' | 'other';
 type GroupSort = 'value_desc' | 'value_asc' | 'label';
@@ -121,7 +122,12 @@ const WEEKDAY_NAMES: Record<Locale, Record<Weekday, { plural: string; short: str
 const toPhrase = (phrase: string) =>
   phrase.startsWith('el ') ? `al ${phrase.slice(3)}` : `a ${phrase}`;
 const art = (n: Noun) => (n.feminine ? 'las' : 'los');
+const theOne = (n: Noun) => n.one ?? `${n.feminine ? 'la' : 'el'} ${n.singular}`;
 const agree = (n: Noun, masculine: string, feminine: string) => (n.feminine ? feminine : masculine);
+const esFirst = (limit: number, n: Noun) =>
+  limit === 1
+    ? agree(n, 'el primero', 'la primera')
+    : `${art(n)} ${String(limit)} ${agree(n, 'primeros', 'primeras')}`;
 const esLastUnit = (u: Unit) =>
   `${UNITS.es[u].feminine ? 'la' : 'el'} ${UNITS.es[u].one} ${UNITS.es[u].feminine ? 'pasada' : 'pasado'}`;
 
@@ -137,23 +143,34 @@ const ES = {
   count: (n: Noun) => `número de ${n.count}`,
   avg: (n: Noun) => `promedio por ${n.singular}`,
   max: (n: Noun) => `${n.singular} más grande`,
+  one: theOne,
   largest: (limit: number | undefined, n: Noun) =>
-    `${limit === undefined ? '' : `${art(n)} ${String(limit)} `}${n.count} más grandes`,
+    limit === 1
+      ? `${theOne(n)} más grande`
+      : `${limit === undefined ? '' : `${art(n)} ${String(limit)} `}${n.count} más grandes`,
   smallest: (limit: number | undefined, n: Noun) =>
-    `${limit === undefined ? '' : `${art(n)} ${String(limit)} `}${n.count} más ${agree(n, 'pequeños', 'pequeñas')}`,
-  newest: (limit: number | undefined, n: Noun) =>
-    limit === undefined
-      ? `primero ${art(n)} más recientes`
-      : `${art(n)} ${String(limit)} más recientes`,
+    limit === 1
+      ? `${theOne(n)} más ${agree(n, 'pequeño', 'pequeña')}`
+      : `${limit === undefined ? '' : `${art(n)} ${String(limit)} `}${n.count} más ${agree(n, 'pequeños', 'pequeñas')}`,
+  newest: (limit: number | undefined, n: Noun) => {
+    if (limit === undefined) return `primero ${art(n)} más recientes`;
+    if (limit === 1) return `${agree(n, 'el', 'la')} más reciente`;
+    return `${art(n)} ${String(limit)} más recientes`;
+  },
   oldest: (limit: number | undefined, n: Noun) =>
     limit === undefined
       ? `primero ${art(n)} más ${agree(n, 'antiguos', 'antiguas')}`
-      : `${art(n)} ${String(limit)} ${agree(n, 'primeros', 'primeras')}`,
+      : esFirst(limit, n),
   byMerchant: (descending: boolean, limit: number | undefined, n: Noun) =>
     `${agree(n, 'ordenados', 'ordenadas')} por comercio${descending ? ', de la Z a la A' : ''}${
-      limit === undefined ? '' : `, ${art(n)} ${String(limit)} ${agree(n, 'primeros', 'primeras')}`
+      limit === undefined ? '' : `, ${esFirst(limit, n)}`
     }`,
   groupOrder: (sort: GroupSort, limit: number | undefined): string | null => {
+    if (limit === 1) {
+      if (sort === 'value_asc') return 'el menor';
+      if (sort === 'label') return 'el primero por nombre';
+      return 'el mayor';
+    }
     if (limit !== undefined) {
       if (sort === 'value_asc') return `los ${String(limit)} menores`;
       if (sort === 'label') return `los ${String(limit)} primeros por nombre`;
@@ -164,7 +181,9 @@ const ES = {
     return null;
   },
   weekOrder: (limit: number | undefined) =>
-    `en el orden de la semana${limit === undefined ? '' : `, los ${String(limit)} primeros`}`,
+    `en el orden de la semana${
+      limit === undefined ? '' : limit === 1 ? ', el primero' : `, los ${String(limit)} primeros`
+    }`,
   biggestChanges: (limit: number) =>
     limit === 1 ? 'el mayor cambio' : `los ${String(limit)} mayores cambios`,
   inCategories: (_kind: NounKind, names: string) => `en ${names}`,
@@ -242,6 +261,11 @@ const ES = {
   },
 };
 
+/** "the latest 3", but "the latest one". */
+const enSome = (which: string, limit: number) =>
+  `the ${which} ${limit === 1 ? 'one' : String(limit)}`;
+const enOne = (n: Noun) => n.one ?? n.singular;
+
 /** English must match the Spanish table's shape. */
 const EN: typeof ES = {
   spending: noun('spending', 'expense', false, 'expenses'),
@@ -251,26 +275,31 @@ const EN: typeof ES = {
   count: (n) => `number of ${n.count}`,
   avg: (n) => `average ${n.singular}`,
   max: (n) => `largest ${n.singular}`,
-  largest: (limit, n) =>
-    limit === undefined ? `largest ${n.count}` : `the ${String(limit)} largest ${n.count}`,
-  smallest: (limit, n) =>
-    limit === undefined ? `smallest ${n.count}` : `the ${String(limit)} smallest ${n.count}`,
-  newest: (limit) => (limit === undefined ? 'newest first' : `the latest ${String(limit)}`),
-  oldest: (limit) => (limit === undefined ? 'oldest first' : `the first ${String(limit)}`),
+  one: enOne,
+  largest: (limit, n) => {
+    if (limit === 1) return `the largest ${enOne(n)}`;
+    return limit === undefined ? `largest ${n.count}` : `the ${String(limit)} largest ${n.count}`;
+  },
+  smallest: (limit, n) => {
+    if (limit === 1) return `the smallest ${enOne(n)}`;
+    return limit === undefined ? `smallest ${n.count}` : `the ${String(limit)} smallest ${n.count}`;
+  },
+  newest: (limit) => (limit === undefined ? 'newest first' : enSome('latest', limit)),
+  oldest: (limit) => (limit === undefined ? 'oldest first' : enSome('first', limit)),
   byMerchant: (descending, limit) =>
-    `by merchant name${descending ? ', Z to A' : ''}${limit === undefined ? '' : `, the first ${String(limit)}`}`,
+    `by merchant name${descending ? ', Z to A' : ''}${limit === undefined ? '' : `, ${enSome('first', limit)}`}`,
   groupOrder: (sort, limit) => {
     if (limit !== undefined) {
-      if (sort === 'value_asc') return `the bottom ${String(limit)}`;
-      if (sort === 'label') return `the first ${String(limit)} by name`;
-      return `the top ${String(limit)}`;
+      if (sort === 'value_asc') return enSome('bottom', limit);
+      if (sort === 'label') return `${enSome('first', limit)} by name`;
+      return enSome('top', limit);
     }
     if (sort === 'value_asc') return 'smallest first';
     if (sort === 'label') return 'in alphabetical order';
     return null;
   },
   weekOrder: (limit) =>
-    `in weekday order${limit === undefined ? '' : `, the first ${String(limit)}`}`,
+    `in weekday order${limit === undefined ? '' : `, ${enSome('first', limit)}`}`,
   biggestChanges: (limit) =>
     limit === 1 ? 'the biggest change' : `the ${String(limit)} biggest changes`,
   inCategories: (kind, names) =>
@@ -442,6 +471,7 @@ function nounFor(filters: Filters, locale: Locale, intl: string): { n: Noun; kin
         ),
         singular: p.transactions.singular,
         feminine: nouns.every((x) => x.feminine),
+        one: list(nouns.map(p.one), intl, 'disjunction'),
       },
       kind: 'other',
     };
