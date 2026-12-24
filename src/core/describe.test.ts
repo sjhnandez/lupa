@@ -7,7 +7,7 @@ import { querySpecArb } from '../../test/helpers/spec-arbitrary';
 
 import { describePeriod, describeSpec } from './describe';
 import { formatAmount, intlLocale } from './format';
-import type { Period, QuerySpec, View } from './spec';
+import type { Kind, Period, QuerySpec, View } from './spec';
 
 const us = describeDataset('us');
 const co = describeDataset('co');
@@ -577,6 +577,8 @@ describe('describeSpec: sentences (plan 4.5)', () => {
         expect(sentence).toMatch(/^\p{Lu}.*\.$/su);
         // The quoted text filter is the user's own; check the words around it.
         expect(sentence.replace(/“[^”]*”/g, '“…”')).not.toMatch(/ {2}|undefined|null|NaN/);
+        // One of something is never "the 1 largest" or "los 1 mayores".
+        expect(sentence).not.toMatch(/\b(the|los|las)( (top|bottom|first|latest))? 1\b/);
         expect(labels.period.length).toBeGreaterThan(0);
         expect(labels.view.length).toBeGreaterThan(0);
       }),
@@ -734,6 +736,9 @@ describe('describeSpec: review cases', () => {
       ['value_desc', 3, 'the top 3', 'los 3 mayores'],
       ['value_asc', 3, 'the bottom 3', 'los 3 menores'],
       ['label', 3, 'the first 3 by name', 'los 3 primeros por nombre'],
+      ['value_desc', 1, 'the top one', 'el mayor'],
+      ['value_asc', 1, 'the bottom one', 'el menor'],
+      ['label', 1, 'the first one by name', 'el primero por nombre'],
     ],
   )('says a breakdown sorted %s with limit %s', (sort, limit, en, es) => {
     const spec: QuerySpec = {
@@ -777,6 +782,86 @@ describe('describeSpec: review cases', () => {
     expect(sentence({ ...week(3), view: largest }, 'en')).toMatch(/, the top 3\.$/);
     expect(sentence(week(3), 'en')).toMatch(/, in weekday order, the first 3\.$/);
     expect(sentence(week(3), 'es')).toMatch(/, en el orden de la semana, los 3 primeros\.$/);
+    expect(sentence(week(1), 'en')).toMatch(/, in weekday order, the first one\.$/);
+    expect(sentence(week(1), 'es')).toMatch(/, en el orden de la semana, el primero\.$/);
+  });
+
+  describe('with a limit of 1, says it in the singular', () => {
+    type List = Extract<View, { kind: 'list' }>;
+    const one = (kinds: Kind[], sort: List['sort']): QuerySpec => ({
+      v: 1,
+      filters: { kinds },
+      view: { kind: 'list', limit: 1, ...(sort && { sort }) },
+    });
+    const largest = { by: 'amount', dir: 'desc' } as const;
+    const smallest = { by: 'amount', dir: 'asc' } as const;
+    const byName = { by: 'merchant', dir: 'asc' } as const;
+
+    it.each<[string, QuerySpec, string, string]>([
+      [
+        'the biggest expense',
+        spending({ kind: 'list', sort: largest, limit: 1 }),
+        'The largest expense this month.',
+        'El gasto más grande este mes.',
+      ],
+      [
+        'largest, feminine',
+        one(['purchase'], largest),
+        'The largest purchase across all dates.',
+        'La compra más grande en todas las fechas.',
+      ],
+      [
+        'largest, of a mass noun',
+        one(['income'], largest),
+        'The largest income payment across all dates.',
+        'El ingreso más grande en todas las fechas.',
+      ],
+      [
+        'largest, of kinds of both genders',
+        one(['purchase', 'refund'], largest),
+        'The largest purchase or refund across all dates.',
+        'La compra o el reembolso más grande en todas las fechas.',
+      ],
+      [
+        'smallest, masculine',
+        one(['refund'], smallest),
+        'The smallest refund across all dates.',
+        'El reembolso más pequeño en todas las fechas.',
+      ],
+      [
+        'smallest, of two feminine kinds',
+        one(['purchase', 'fee'], smallest),
+        'The smallest purchase or fee across all dates.',
+        'La compra o la comisión más pequeña en todas las fechas.',
+      ],
+      [
+        'newest, masculine',
+        one(['refund'], undefined),
+        'Refunds across all dates, the latest one.',
+        'Reembolsos en todas las fechas, el más reciente.',
+      ],
+      [
+        'newest, feminine',
+        one(['purchase'], { by: 'date', dir: 'desc' }),
+        'Purchases across all dates, the latest one.',
+        'Compras en todas las fechas, la más reciente.',
+      ],
+      [
+        'oldest, feminine',
+        one(['purchase'], { by: 'date', dir: 'asc' }),
+        'Purchases across all dates, the first one.',
+        'Compras en todas las fechas, la primera.',
+      ],
+      [
+        'by merchant name, masculine',
+        one(['refund'], byName),
+        'Refunds across all dates, by merchant name, the first one.',
+        'Reembolsos en todas las fechas, ordenados por comercio, el primero.',
+      ],
+    ])('%s', (_name, spec, en, es) => {
+      expect(sentence(spec, 'en')).toBe(en);
+      expect(sentence(spec, 'es')).toBe(es);
+    });
   });
 
   it('says a limited, grouped comparison keeps the biggest changes', () => {

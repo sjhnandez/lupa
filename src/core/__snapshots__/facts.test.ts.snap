@@ -91,7 +91,7 @@ dates: "
 `;
 
 exports[`whole examples, as the model reads them > a breakdown by sum > en 1`] = `
-"Spending by subcategory this month, the top 1.
+"Spending by subcategory this month, the top one.
 main: Total
 Total: $60.00 ≈ $60 (money 6000)
 Groceries: $50.00 ≈ $50 (money 5000)
@@ -117,7 +117,7 @@ dates: "
 `;
 
 exports[`whole examples, as the model reads them > a breakdown by sum > es 1`] = `
-"Gastos por subcategoría este mes, los 1 mayores.
+"Gastos por subcategoría este mes, el mayor.
 main: Total
 Total: $60.00 ≈ $60 (money 6000)
 Mercado: $50.00 ≈ $50 (money 5000)

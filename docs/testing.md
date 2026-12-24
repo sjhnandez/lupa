@@ -8,21 +8,22 @@ failure. `pnpm check:fast` runs the static checks and the tests that need no bro
 
 ## The layers
 
-| Layer         | Command                 | CI job        | What it would catch                                                                     |
-| ------------- | ----------------------- | ------------- | --------------------------------------------------------------------------------------- |
-| Static checks | `pnpm typecheck`        | `static`      | Types, with `pnpm lint`, `pnpm format:check` and `pnpm i18n:check` beside it            |
-| Unit          | `pnpm test:unit`        | `unit`        | A wrong date, sentence, number or query, and a document that no longer matches the code |
-| Component     | `pnpm test:component`   | `unit`        | A control that doesn't do what it says, in jsdom                                        |
-| Stories       | `pnpm test:storybook`   | `unit`        | A state of a component that breaks or fails axe, in Chromium, in both themes            |
-| Contract      | `pnpm test:contract`    | `unit`        | An AI module that breaks the rules it agreed to. In CI, the stand-in's                  |
-| Evals         | `pnpm eval`             | `unit`        | A grader or a case that is wrong, since the stand-in knows every answer                 |
-| Integration   | `pnpm test:integration` | `integration` | SQL, migrations, roles, limits and the budget, on a real Postgres 17 in Docker          |
-| Build         | `pnpm build`            | `build`       | A build that fails or, with `pnpm bundle:check`, one that sends the browser too much    |
-| End to end    | `pnpm test:e2e`         | `e2e`         | A visit that doesn't work, in three browsers and on two phones, with axe on every page  |
-| Screenshots   | `pnpm test:visual`      | `visual`      | Any pixel that changed without anyone meaning it to                                     |
-| Speed         | `pnpm lighthouse`       | `lighthouse`  | A page that is slow, moves about or scores below its budget                             |
-| Security      | `pnpm security`         | `security`    | A secret in the history, a dependency with a known hole                                 |
-| Authorship    | `pnpm authorship`       | `authorship`  | A commit of Claude's that touches the maintainer's module                               |
+| Layer         | Command                 | CI job        | What it would catch                                                                                           |
+| ------------- | ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+| Static checks | `pnpm typecheck`        | `static`      | Types, with `pnpm lint`, `pnpm format:check` and `pnpm i18n:check` beside it                                  |
+| Unit          | `pnpm test:unit`        | `unit`        | A wrong date, sentence, number or query, and a document that no longer matches the code                       |
+| Component     | `pnpm test:component`   | `unit`        | A control that doesn't do what it says, in jsdom                                                              |
+| Stories       | `pnpm test:storybook`   | `unit`        | A state of a component that breaks or fails axe, in Chromium, in both themes                                  |
+| Contract      | `pnpm test:contract`    | `unit`        | An AI module that breaks the rules it agreed to. In CI, the stand-in's                                        |
+| Evals         | `pnpm eval`             | `unit`        | A grader or a case that is wrong, since the stand-in knows every answer                                       |
+| Integration   | `pnpm test:integration` | `integration` | SQL, migrations, roles, limits and the budget, on a real Postgres 17 in Docker                                |
+| Build         | `pnpm build`            | `build`       | A build that fails or, with `pnpm bundle:check`, one that sends the browser too much                          |
+| End to end    | `pnpm test:e2e`         | `e2e`         | A visit that doesn't work, in three browsers and on two phones, with axe on every page                        |
+| … in WebKit   | `pnpm test:e2e:webkit`  | `e2e`         | The same in Safari's engine, in Playwright's Docker image, for a machine that lacks WebKit's system libraries |
+| Screenshots   | `pnpm test:visual`      | `visual`      | Any pixel that changed without anyone meaning it to                                                           |
+| Speed         | `pnpm lighthouse`       | `lighthouse`  | A page that is slow, moves about or scores below its budget                                                   |
+| Security      | `pnpm security`         | `security`    | A secret in the history, a dependency with a known hole                                                       |
+| Authorship    | `pnpm authorship`       | `authorship`  | A commit of Claude's that touches the maintainer's module                                                     |
 
 [Mutation testing](mutation-testing.md) runs every week and asks whether these tests would notice a mistake. The
 [screen-reader script](qa/screen-readers.md) is for a person.
