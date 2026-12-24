@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2](https://github.com/sjhnandez/lupa/compare/v0.20.1...v0.20.2) (2026-12-24)
+
+
+### Fixes
+
+* a guard that reads shell commands as bash does ([#167](https://github.com/sjhnandez/lupa/issues/167)) ([884386e](https://github.com/sjhnandez/lupa/commit/884386e2c8384a791fcfe7075f614808038725d4))
+
 ## [0.20.1](https://github.com/sjhnandez/lupa/compare/v0.20.0...v0.20.1) (2026-12-24)
 
 
