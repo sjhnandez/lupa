@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.20.0](https://github.com/sjhnandez/lupa/compare/v0.19.0...v0.20.0) (2026-12-24)
+
+
+### Features
+
+* a picture for shared links, in the language of the page ([#164](https://github.com/sjhnandez/lupa/issues/164)) ([17f213e](https://github.com/sjhnandez/lupa/commit/17f213eef170bbb57792f45e53dc19f48bd4d271))
+
+
+### Documentation
+
+* the README in full, with a film, pictures and the eval results (M6.1) ([#163](https://github.com/sjhnandez/lupa/issues/163)) ([d1669a9](https://github.com/sjhnandez/lupa/commit/d1669a9564873e0fea630486668f9bf384b25929))
+* the Terraform draft for the domain and the bot check, and what is left to launch (M6.2) ([#161](https://github.com/sjhnandez/lupa/issues/161)) ([0295b2f](https://github.com/sjhnandez/lupa/commit/0295b2f5ee346d78ffbc7af200e011f8ca240c97))
+
 ## [0.19.0](https://github.com/sjhnandez/lupa/compare/v0.18.0...v0.19.0) (2026-12-23)
 
 
