@@ -21,7 +21,7 @@ function treeOrUndefined(): string | undefined {
 
 const checkedTree = treeOrUndefined();
 
-const steps: { name: string; script: string; fast: boolean }[] = [
+const steps: { name: string; script: string; args?: string[]; fast: boolean }[] = [
   { name: 'Types', script: 'typecheck', fast: true },
   { name: 'Lint', script: 'lint', fast: true },
   { name: 'Formatting', script: 'format:check', fast: true },
@@ -35,7 +35,14 @@ const steps: { name: string; script: string; fast: boolean }[] = [
   { name: 'Integration tests (Docker)', script: 'test:integration', fast: false },
   { name: 'Production build', script: 'build', fast: false },
   { name: 'Bundle budget', script: 'bundle:check', fast: false },
-  { name: 'End-to-end tests', script: 'test:e2e', fast: false },
+  {
+    name: 'End-to-end tests',
+    script: 'test:e2e',
+    args: ['--project=chromium', '--project=firefox', '--project=pixel-7'],
+    fast: false,
+  },
+  // WebKit needs system libraries that a machine may lack. Playwright's image has them.
+  { name: 'End-to-end tests in WebKit (Docker)', script: 'test:e2e:webkit', fast: false },
   { name: 'Visual tests (Docker)', script: 'test:visual', fast: false },
   { name: 'Lighthouse', script: 'lighthouse', fast: false },
   { name: 'Secrets and dependency audit', script: 'security', fast: false },
@@ -44,7 +51,9 @@ const steps: { name: string; script: string; fast: boolean }[] = [
 const started = Date.now();
 for (const step of steps.filter((s) => s.fast || !fast)) {
   console.log(`\n▶ ${step.name} (pnpm ${step.script})`);
-  const result = spawnSync('pnpm', ['run', '--silent', step.script], { stdio: 'inherit' });
+  const result = spawnSync('pnpm', ['run', '--silent', step.script, ...(step.args ?? [])], {
+    stdio: 'inherit',
+  });
   if (result.status !== 0) {
     console.error(`\n✗ ${step.name} failed.`);
     process.exit(result.status ?? 1);

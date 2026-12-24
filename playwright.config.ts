@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 3100;
+const START = `node node_modules/next/dist/bin/next start --port ${String(PORT)}`;
 
 // End-to-end tests (plan 10.1): the production build, the fake AI, a fixed date and a database of
 // their own (scripts/with-test-db.ts). Run `pnpm build` first. Visual tests have their own config (playwright.visual.config.ts).
@@ -24,7 +25,8 @@ export default defineConfig({
     { name: 'iphone-15', use: { ...devices['iPhone 15'] } },
   ],
   webServer: {
-    command: `node scripts/with-test-db.ts node node_modules/next/dist/bin/next start --port ${String(PORT)}`,
+    // Inside Playwright's image there is no Docker, so the database is already there (scripts/playwright-in-image.ts).
+    command: process.env.LUPA_PLAYWRIGHT_IMAGE ? START : `node scripts/with-test-db.ts ${START}`,
     url: `http://localhost:${String(PORT)}/en`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
