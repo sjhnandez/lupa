@@ -36,6 +36,8 @@ HTTP_CLIENTS = {"curl", "wget", "http", "xh"}
 WITH_VALUE = {
     "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit",
 }  # fmt: skip
+# For all the questions together, below the 60 s that a hook may take.
+MOST_SECONDS_FOR_GITHUB = 45
 REPO = {"-R", "--repo"}
 
 
@@ -87,7 +89,6 @@ def changes_branch(part: Part) -> bool:
 
 
 def gh(args: list[str], folder: str) -> str:
-    give_up_after(0)  # the command has been read, and gh has a time limit of its own
     result = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=60, cwd=folder)
     if result.returncode != 0:
         raise Blocked(f"couldn't ask GitHub ({' '.join(args[:3])}): {result.stderr.strip()[:200]}")
@@ -106,11 +107,14 @@ def files_of(target: str | None, repo: str | None, folder: str) -> list[str]:
     return [line for line in listed.splitlines() if line]
 
 
-def check_merge(part: Part, targets: list[str], repo: str | None, options: set[str], cwd: str) -> None:
+def check_words(targets: list[str], repos: list[str | None], options: set[str]) -> None:
     if "--admin" in options:
         raise Blocked("`--admin` merges past branch protection; wait for the checks instead")
-    if any(ANY in word for word in [*targets, *options, repo or ""]):
+    if any(ANY in word for word in [*targets, *options, *filter(None, repos)]):
         raise Blocked("can't tell which pull request this merges; write its number in the command")
+
+
+def check_files(part: Part, targets: list[str], repo: str | None, cwd: str) -> None:
     for target in targets or [None]:
         # A full link, or a target with -R, says the same everywhere.
         is_anywhere = target is not None and (repo is not None or target.startswith("https://"))
@@ -140,14 +144,15 @@ def check(command: str, cwd: str) -> None:
         calls_api = {"gh", "api"} <= words or bool(words & HTTP_CLIENTS)
         if calls_api and any(API_MERGE.search(text) for part in pipeline for text in [*part.heredocs, *part.given]):
             raise Blocked("merging through the API skips this guard; use `gh pr merge`")
-    for part in walk.parts:
-        call = merge_call(part)
-        if call:
-            targets, repos, options = call
-            if not targets and any(map(changes_branch, walk.parts)):
-                raise Blocked("can't tell which pull request this merges after changing branch; write its number")
-            for repo in repos:
-                check_merge(part, targets, repo, options, cwd)
+    merges = [(part, *call) for part in walk.parts if (call := merge_call(part))]
+    for _, targets, repos, options in merges:
+        check_words(targets, repos, options)
+        if not targets and any(map(changes_branch, walk.parts)):
+            raise Blocked("can't tell which pull request this merges after changing branch; write its number")
+    give_up_after(MOST_SECONDS_FOR_GITHUB)
+    for part, targets, repos, _ in merges:
+        for repo in repos:
+            check_files(part, targets, repo, cwd)
 
 
 def main() -> int:

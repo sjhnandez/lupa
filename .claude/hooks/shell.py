@@ -75,11 +75,12 @@ class TooMuch(Exception):
 
 
 def give_up_after(seconds: int) -> None:
-    """Raises an error, on which a guard blocks, if it is still busy by then. A hook that Claude Code
-    stops for taking too long doesn't block anything. 0 calls it off."""
+    """Blocks the call if the guard is still busy by then: a hook that Claude Code stops for taking too
+    long doesn't block anything. It exits on the spot, since an error could be caught on its way."""
 
     def give_up(*_: object) -> None:
-        raise TimeoutError(f"reading the command took more than {seconds} s")
+        os.write(2, f"Blocked: checking this command took more than {seconds} s.\n".encode())
+        os._exit(2)
 
     signal.signal(signal.SIGALRM, give_up)
     signal.alarm(seconds)
@@ -141,7 +142,7 @@ class Reader:
                     cases[-1] = "pattern"
                 elif word == "esac" and cases and (starts or cases[-1] == "pattern"):
                     cases.pop()
-                is_name = last == "function"
+                is_name = last in ("function", "coproc")
                 starts, last = is_name or (starts and word in OPENERS), word if starts else ""
             word = None
 
@@ -195,7 +196,7 @@ class Reader:
                 word = word[:-1] + STAR
             elif self.rest("((") and word is None and (starts or last == "for") and self.arithmetic(self.at, out):
                 out.append(Token("arithmetic"))
-                starts, last = False, ""
+                starts, last = True, ""
             elif char == ")":
                 finish()
                 self.at += 1
@@ -286,13 +287,14 @@ class Reader:
             end = self.closing(self.at + 1, "{}", is_quoted)
             inside = self.text[self.at + 2 : end - 1]
             self.at = end
-            name = re.fullmatch(r"(\w+(?:\[[^\]]*\])?)", inside)
+            name = re.fullmatch(r"(\w+(?:\[[^\]]*\])?|[@*]|(?:\w+\[[@*]\]|[@*]):\s*\d+(?::\d+)?)", inside)
             if name:
                 return f"{VAR if is_quoted else LOOSE}{name[1]}{END}"
             # Such as ${x:-src/ai} or ${x:-$(rm …)}
             default = re.sub(r"^[!#]?\w+(\[[^\]]*\])?:?[-=+?]?", "", inside)
             out.append(Token("text", Reader(default).double_quoted(out, to_the_end=True)))
-            return ANY
+            named = re.match(r"(\w+):?[-=?]", inside)
+            return f"{VAR if is_quoted else LOOSE}{named[1]}?{END}" if named else ANY
         name = re.compile(r"\$([A-Za-z_]\w*|[0-9@*#?$!-])").match(self.text, self.at)
         self.at = name.end() if name else self.at + 1
         return f"{VAR if is_quoted else LOOSE}{name[1]}{END}" if name else "$"
@@ -418,6 +420,10 @@ def parts_of(path: str, cwd: str | None) -> tuple[list[str], bool]:
         path = os.path.expanduser("~") + path[1:]
     elif re.match(r"~\+(/|$)", path):
         path = "." + path[2:]
+    elif re.match(r"~-(/|$)", path):
+        path = ANY + path[2:]  # $OLDPWD
+    elif re.match(r"~\w", path):
+        path = os.path.expanduser(path)
     is_rooted = path.startswith("/")
     if not is_rooted and cwd is not None and not path.startswith(ANY):
         path, is_rooted = f"{cwd}/{path}", True
@@ -483,7 +489,8 @@ class Walk:
 
     def __init__(self, folders: Folders, parent: "Walk | None" = None):
         self.folders = folders
-        self.is_over = False  # after `exit`
+        self.is_over = False  # after `exit`, or a jump
+        self.jumped = NOWHERE  # where `break`, `continue` and `return` left the shell
         self.variables: dict[str, tuple[str, ...]] = dict(parent.variables) if parent else {}
         self.functions: dict[str, list[Token]] = dict(parent.functions) if parent else {}
         self.calls: tuple[str, ...] = parent.calls if parent else ()
@@ -497,6 +504,7 @@ class Walk:
         self.visited: set[str | None] = parent.visited if parent else {None}
         self.visited |= folders
         self.texts: dict[str, str] = parent.texts if parent else {}
+        self.paths: dict[str, str] = parent.paths if parent else {}  # what `$(pwd)` gives
         self.called: set[str] = parent.called if parent else set()
         self.defined: list[tuple[str, Walk]] = parent.defined if parent else []
         self.traps: list[str] = parent.traps if parent else []
@@ -521,6 +529,8 @@ class Walk:
                 self.at += 1
                 walk = self.apart(token.inner)
                 self.texts[token.text] = "\n".join(filter(None, map(self.printed, walk.own)))
+                if len(walk.own) == 1 and (path := printed_path(walk.own[0])):
+                    self.paths[token.text] = path
             elif token.kind == "text":
                 self.at += 1
                 self.mention([token])
@@ -600,6 +610,7 @@ class Walk:
     def and_or(self) -> tuple[Folders, Folders]:
         """The folders it may leave the shell in, for when it succeeds and for when it fails."""
         succeeded, failed = self.pipeline()
+        names = set(self.variables)
         while self.next_is("&&", "||"):
             is_and = self.next_is("&&")
             self.at += 1
@@ -613,13 +624,17 @@ class Walk:
                 succeeded, failed = then_succeeded, failed | then_failed
             else:
                 succeeded, failed = succeeded | then_succeeded, then_failed
+        self.doubt(names)
         return succeeded, failed
 
     def pipeline(self) -> tuple[Folders, Folders]:
         is_negated = False
         while self.next_is("!", "time", "coproc", kind="word"):
             is_negated ^= self.next_is("!", kind="word")
+            is_coproc = self.next_is("coproc", kind="word")
             self.at += 1
+            if is_coproc and [(t.kind, t.text) for t in self.tokens[self.at + 1 : self.at + 2]] in ([("op", "{")], [("op", "(")]):
+                self.at += 1  # its name
             if self.next_is("-p", kind="word"):
                 self.at += 1
         before, first = self.folders, len(self.own)
@@ -701,10 +716,11 @@ class Walk:
 
     def branch(self, *ends: str) -> Folders:
         """The folders after a branch that starts where the shell is now, which stays there."""
-        before = self.folders
+        before, names = self.folders, set(self.variables)
         self.commands(*ends)
         after = NOWHERE if self.is_over else self.folders
         self.folders, self.is_over = before, False
+        self.doubt(names)
         return after
 
     def leave(self, after: Folders) -> None:
@@ -730,16 +746,19 @@ class Walk:
 
     def repeat(self, body: Callable[[], None]) -> None:
         """Follows a loop until going round again leads to no other folder and no other value."""
-        start = self.at
+        start, outer, names = self.at, self.jumped, set(self.variables)
         for _ in range(MOST_ROUNDS):
-            self.at, before, known = start, self.folders, dict(self.variables)
+            self.at, before, known, self.jumped = start, self.folders, dict(self.variables), NOWHERE
             body()
-            self.go(before | self.folders)
+            self.go(before | self.folders | self.jumped)
             self.is_over = False
             if self.folders == before and self.variables == known:
-                return
-        if self.folders != before:
-            self.go(self.folders | {None})
+                break
+        else:
+            if self.folders != before:
+                self.go(self.folders | {None})
+        self.jumped = outer | self.jumped  # `break 2`
+        self.doubt(names)
 
     def loop(self) -> None:
         def body() -> None:
@@ -808,7 +827,7 @@ class Walk:
         for token in words:
             for chosen in self.choices([token.text]):
                 part.marked += self.fill(token.text, chosen)
-        part.mentions = [SOURCE.sub(ANY, word) for word in part.marked]
+        part.mentions = list(map(self.without_marks, part.marked))
         self.add(part)
         return list(dict.fromkeys(part.marked))
 
@@ -905,8 +924,7 @@ class Walk:
                 at = names.index("xargs")
                 part.marked[at:] = with_input(part.marked[at:])
             part.words, part.settings, part.outputs, part.mentions = (
-                [SOURCE.sub(lambda m: ANY if m[0][0] == ANY else "", word) for word in words]
-                for words in (part.marked, part.marked_settings, outputs, inputs)
+                list(map(self.without_marks, words)) for words in (part.marked, part.marked_settings, outputs, inputs)
             )
             part.settings = [
                 f"{name}={element}"
@@ -917,6 +935,9 @@ class Walk:
             part.given = [self.texts[mark] for mark in marks if self.texts.get(mark)]
             parts.append(part)
         return parts
+
+    def without_marks(self, word: str) -> str:
+        return SOURCE.sub(lambda mark: self.paths.get(mark[1], ANY) if mark[0][0] == ANY else "", word)
 
     def add(self, part: Part) -> None:
         part.folders, part.variables = self.folders, dict(self.variables)
@@ -945,12 +966,13 @@ class Walk:
             found = chosen[variable[2]]
             if is_loose and splits:
                 return re.sub(r"\s+", BREAK, found).translate({ord(c): SPECIAL[c] for c in "*?["})
-            return found.replace(BREAK, " ") if variable[2] in ("*",) or variable[2].endswith("[*]") else found
+            is_joined = variable[2].split(":")[0] == "*" or "[*]" in variable[2]
+            return found.replace(BREAK, " ") if is_joined else found
 
         filled = VARIABLE.sub(value, text)
         if not splits:
             return [filled if f"={BREAK}" in text else filled.replace(BREAK, " ")]
-        can_vanish = LOOSE in text or f"@{END}" in text or f"@]{END}" in text
+        can_vanish = LOOSE in text or bool(re.search(f"[{VAR}]([^{END}]*\\[@\\]|@)[^{END}]*{END}", text))
         return [word for word in filled.split(BREAK) if word or not can_vanish]
 
     def value(self, name: str) -> tuple[str, ...]:
@@ -958,6 +980,13 @@ class Walk:
             return tuple(folder or ANY for folder in self.folders)
         if name == "OLDPWD":
             return tuple(folder or ANY for folder in self.visited)
+        if name.endswith("?"):  # ${x:-…}
+            return tuple(dict.fromkeys((*self.value(name[:-1]), ANY)))
+        if ":" in name:  # ${@:2}, where the first is 1, or ${a[@]:1:3}, where it is 0
+            name, start, *length = name.split(":")
+            first = max(int(start) - (name in ("@", "*")), 0)
+            last = first + int(length[0]) if length else None
+            return tuple(BREAK.join(value.split(BREAK)[first:last]) for value in self.value(name))
         if name == "*":
             name = "@"
         if name.isdigit() and name != "0" and "@" in self.variables:
@@ -974,6 +1003,12 @@ class Walk:
     def position(self, args: list[str]) -> None:
         """Sets $1, $2 and so on."""
         self.variables["@"] = (BREAK.join(args),)
+
+    def doubt(self, names: set[str]) -> None:
+        """A variable that isn't in `names` was first set in a part that may have been skipped."""
+        for name in self.variables.keys() - names:
+            if ANY not in self.variables[name]:
+                self.variables[name] += (ANY,)
 
     def know(self, name: str, values: list[str]) -> None:
         """Adds values that a variable may have: an earlier one may still hold, if this is skipped."""
@@ -1009,7 +1044,8 @@ class Walk:
                 self.know(name, [ANY])
         elif program in {"cd", "pushd", "popd"}:
             return self.change_folder(program, words[1:])
-        elif program == "exit":
+        elif program in {"exit", "break", "continue", "return"}:
+            self.jumped |= NOWHERE if program == "exit" else self.folders
             return NOWHERE, NOWHERE
         elif program == "set" and "--" in args:
             self.position(args[args.index("--") + 1 :])
@@ -1025,18 +1061,22 @@ class Walk:
         elif program in self.functions:
             self.called.add(program)
             if self.calls.count(program) < MOST_CALLS_DEEP:
-                outer, self.calls = (self.calls, self.variables.get("@")), (*self.calls, program)
+                calls, outer_args, jumped = self.calls, self.variables.get("@"), self.jumped
+                self.calls, self.jumped = (*calls, program), NOWHERE
                 self.position(args)
                 self.follow(self.functions[program])
-                self.calls = outer[0]
+                self.calls = calls
                 self.variables.pop("@")
-                self.variables |= {"@": outer[1]} if outer[1] else {}
+                self.variables |= {"@": outer_args} if outer_args else {}
+                after = (NOWHERE if self.is_over else self.folders) | self.jumped
+                self.folders, self.is_over, self.jumped = here, False, jumped
+                return after, after
         else:
             command = part.command()
             if os.path.basename(command[0]) in SHELLS:
                 self.shell_script(part.marked[len(words) - len(command) + 1 :])
             elif program in TAKES_SCRIPT:
-                for word in filter(lambda word: re.search(r"\s", word), map(self.spelled, args)):
+                for word in scripts_in(program, list(map(self.spelled, args))):
                     self.script(word)
         after = NOWHERE if self.is_over else self.folders
         self.folders, self.is_over = here, False
@@ -1065,6 +1105,37 @@ class Walk:
         is_certain = all(folder is not None and os.path.isdir(folder) for folder in found)
         self.visited |= found
         return frozenset(found), NOWHERE if is_certain else self.folders
+
+
+def repository_of(folder: str) -> str | None:
+    """The top of the working tree this folder is in."""
+    while not os.path.exists(os.path.join(folder, ".git")):
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            return None
+        folder = parent
+    return folder
+
+
+def printed_path(part: Part) -> str | None:
+    """What `pwd` and `git rev-parse --show-toplevel` print, if there is one folder they can run in."""
+    folder = next(iter(part.folders)) if len(part.folders) == 1 else None
+    if folder is None or part.settings:
+        return None
+    if part.words in (["git", "rev-parse", "--show-toplevel"], ["git", "rev-parse", "--show-toplevel", ANY]):
+        return repository_of(folder)
+    return folder if part.words in (["pwd"], ["pwd", "-P"], ["pwd", "-L"]) else None
+
+
+def scripts_in(program: str, args: list[str]) -> list[str]:
+    """The arguments that hold a whole command."""
+    if program != "env":
+        return [arg for arg in args if re.search(r"\s", arg)]
+    found = []
+    for arg, after in zip(args, [*args[1:], ""]):  # env -S 'git status'
+        option = re.fullmatch(r"(?:-[a-zA-Z]*S|--split-string(?:=|$))(.*)", arg, re.S)
+        found += [option[1] or after] if option else []
+    return found
 
 
 def formatted(template: str = "", words: list[str] | None = None) -> str:

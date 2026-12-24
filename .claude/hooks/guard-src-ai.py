@@ -28,6 +28,7 @@ Apart from the unreadable case above, any error inside the guard also blocks (it
 """
 
 import glob as files
+import itertools
 import json
 import os
 import re
@@ -38,7 +39,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from shell import (  # noqa: E402 - python3 -I leaves this folder out of the path
     ANY, ASSIGNMENT, BRACKET, CLOSE, COMMA, MOST_SECONDS, OPEN, PLAIN, QUESTION, STAR,
-    Part, Unparseable, braces, give_up_after, is_literal, parts_of, read_command, resolve, unquoted,
+    Part, Unparseable, braces, give_up_after, is_literal, parts_of, read_command,
+    repository_of, resolve, unquoted,
 )  # fmt: skip
 
 READ_ONLY = {
@@ -80,6 +82,13 @@ GIT_OTHERS = {
 }  # fmt: skip
 # Programs that remove what a folder holds. For mv, that is every path but the last.
 REMOVERS = {"rm", "mv", "rsync", "rimraf", "trash", "shred"}
+RSYNC_VALUES = {
+    "-e", "--rsh", "-f", "--filter", "--exclude", "--include", "--exclude-from", "--include-from", "--files-from",
+    "--backup-dir", "--suffix", "--log-file", "--partial-dir", "--compare-dest", "--copy-dest", "--link-dest", "-T",
+    "--temp-dir", "-B", "--block-size", "--max-size", "--min-size", "--timeout", "--port", "--bwlimit", "--chmod",
+}  # fmt: skip
+# What may stand in a loop over files, or behind xargs, without changing the files it is given.
+GIVEN_FILES_ONLY = {"read", "sh", "bash", "gh", "sort", "uniq", "awk", "tr", "xargs", "for", "cd", "exit", "break", "continue"}
 # Programs that take a script as a word, as in `python3 -c "$(cat <<'EOF' … EOF)"`.
 INTERPRETERS = re.compile(r"python[\d.]*|node|deno|bun|tsx|perl|ruby|php")
 PATHS_FROM_FILE = "--pathspec-from-file"
@@ -90,10 +99,11 @@ SRC_DIR = re.compile(r"(^|[^\w.-])src/?$")
 # Where the paths inside a quoted text or a script end.
 BETWEEN_PATHS = re.compile(r"[\s'\"`()=,:;<>|&]+")
 IN_BRACES = re.compile(r"[^\s'\"`()=,:;<>|&]*\{[^{}\s]*,[^{}\s]*\}[^\s'\"`()=,:;<>|&]*")
-# What to look for in a command that can't be read: its parts could be about a whole folder.
+# What to look for in a command that can't be read: its parts could be about a whole folder, or ../ai.
 WHOLE_FOLDER = re.compile(
     r"\bgit\b.*\b(reset|clean|restore|checkout|switch|stash|rm|checkout-index|read-tree|sparse-checkout)\b"
-    r"|\bfind\b.*\s-(delete|exec|execdir|ok|okdir)\b",
+    r"|\bfind\b.*\s-(delete|exec|execdir|ok|okdir)\b"
+    r"|\b(rm|mv|rsync|rimraf|trash|shred|ai)\b",
     re.S,
 )
 MOST_FILES = 5000
@@ -152,6 +162,8 @@ def could_hold_src(parts: list[str], is_rooted: bool, needs_proof: bool) -> bool
 def files_of_ai(top: str) -> list[str]:
     """What is in src/ai, by its path from the top, with every folder on the way."""
     found = ["src", "src/ai", "src/ai/index.ts"]
+    if top == SOMEWHERE:
+        return found
     for folder, folders, files in os.walk(os.path.join(top, "src", "ai")):
         found += (os.path.relpath(os.path.join(folder, name), top) for name in [*folders, *files])
         if len(found) > MOST_FILES:
@@ -170,14 +182,15 @@ def crosses_into_ai(parts: list[str], is_rooted: bool) -> bool:
     return any(glob(rest).fullmatch(file.removeprefix("src/") if is_in_src else file) for file in known)
 
 
-def path_reaches(path: str, cwd: str | None, is_quoted_text: bool = False) -> bool:
+def path_reaches(path: str, cwd: str | None, is_quoted_text: bool = False, with_vague: bool = True) -> bool:
+    """`with_vague`: also by a glob that names nothing, such as `*`."""
     if "{" in path and "," in path:  # braces in quotes, which some programs expand themselves
         marked = path.translate({ord("{"): OPEN, ord(","): COMMA, ord("}"): CLOSE})
         try:
             choices = braces(marked)
         except Unparseable:  # too many
             choices = [re.sub(r"\{.*\}", ANY, path, flags=re.S)]
-        return any(path_reaches(choice.replace("{", ""), cwd, is_quoted_text) for choice in choices)
+        return any(path_reaches(choice.replace("{", ""), cwd, is_quoted_text, with_vague) for choice in choices)
     parts, is_rooted = parts_of(path, cwd)
     parts = [part.replace(STAR, "*") if part.count(STAR) > 1 else part for part in parts]
     if any("**" in part for part in parts) and crosses_into_ai(parts, is_rooted):
@@ -201,7 +214,7 @@ def path_reaches(path: str, cwd: str | None, is_quoted_text: bool = False) -> bo
             continue
         # `$a/$b` says nothing. `*/*` does where src/ai is two folders down.
         is_vague = not any(map(has_letters, pair))
-        if is_vague and (is_quoted_text or any(ANY in p for p in pair)):
+        if is_vague and (not with_vague or is_quoted_text or any(ANY in p for p in pair)):
             continue
         # In a last part, only what bash itself expands is a path: '*' in quotes is just a star.
         if after is None and not re.search(f"[{STAR}{QUESTION}{BRACKET}{ANY}]", part):
@@ -228,7 +241,7 @@ def text_reaches(text: str, cwd: str | None) -> bool:
     return any(path_reaches(piece, cwd, is_quoted_text=True) for piece in pieces)
 
 
-def word_reaches(word: str, cwd: str | None) -> bool:
+def word_reaches(word: str, cwd: str | None, with_vague: bool = True) -> bool:
     word = word.replace("{}", ANY)  # what xargs -I{} and find -exec put there
     plain = normalized(word.translate(PLAIN))
     if AI_MENTION.search(plain) or SRC_DIR.search(plain):
@@ -237,24 +250,25 @@ def word_reaches(word: str, cwd: str | None) -> bool:
         return text_reaches(word, cwd)
     option = re.fullmatch(r"-[\w-]*(?:=(.*))?", word, re.S)
     if option:
-        return bool(option[1]) and path_reaches(option[1], cwd)
+        return bool(option[1]) and path_reaches(option[1], cwd, with_vague=with_vague)
     if "," in word and "{" not in word:  # a list, such as 'docs/**,!src/**'
-        return any(word_reaches(piece.lstrip("!"), cwd) for piece in word.split(","))
+        return any(word_reaches(piece.lstrip("!"), cwd, with_vague) for piece in word.split(","))
     assigned = ASSIGNMENT.fullmatch(word)
-    return path_reaches(word, cwd) or bool(assigned and assigned[3] and path_reaches(assigned[3], cwd))
+    values = [word, assigned[3]] if assigned and assigned[3] else [word]
+    return any(path_reaches(value, cwd, with_vague=with_vague) for value in values)
 
 
-def reaches(part: Part) -> bool:
+def reaches(part: Part, with_vague: bool = True) -> bool:
     # A program's bare name is no path.
     is_name = bool(part.words) and is_literal(part.words[0]) and "/" not in part.words[0]
     said = [*part.words[is_name:], *part.settings, *part.outputs, *part.mentions]
     for folder in part.folders:
         if folder is not None and AI_FILE.search(folder) and part.words and part.program not in FOLDER_CHANGES:
             return True
-        if any(word_reaches(word, folder) for word in said):
+        if any(word_reaches(word, folder, with_vague) for word in said):
             return True
     # The paths after `git -C folder` start from that folder.
-    return any(word_reaches(word, call.cwd) for call in calls_git(part) for word in call.args)
+    return any(word_reaches(word, call.cwd, with_vague) for call in calls_git(part) for word in call.args)
 
 
 # --- Git -----------------------------------------------------------------------------------------
@@ -362,7 +376,7 @@ class GitCall:
             case "clean":
                 is_dry = self.says("-n", "--dry-run")
                 # clean.requireForce can be off
-                forced = self.has("-f", "--force") or any("requireforce" in c.lower() for c in self.config)
+                forced = self.has("-f", "--force", "-i", "--interactive") or any("requireforce" in c.lower() for c in self.config)
                 return forced and not is_dry and self.covers(".")
             case "restore":
                 is_index_only = self.says("-S", "--staged") and not self.has("-W", "--worktree")
@@ -385,18 +399,18 @@ class GitCall:
             case "read-tree":
                 return self.has("-u") and self.is_ours()
             case "sparse-checkout":
-                return self.paths[:1] in (["set"], ["reapply"]) and self.is_ours()
+                return self.paths[:1] in (["set"], ["reapply"], ["init"]) and self.is_ours()
+            case "worktree":
+                folders = [resolve(path, self.cwd) for path in self.paths[1:]]
+                is_forced = self.paths[:1] == ["remove"] and self.has("-f", "--force")
+                return is_forced and any(folder is None or top_with_ai(folder) for folder in folders)
         return False
 
 
 def top_with_ai(folder: str) -> str | None:
     """The top of the working tree this folder is in, if that tree has a src/ai."""
-    while not os.path.exists(os.path.join(folder, ".git")):
-        parent = os.path.dirname(folder)
-        if parent == folder:
-            return None
-        folder = parent
-    return folder if os.path.isdir(os.path.join(folder, "src", "ai")) else None
+    top = repository_of(folder)
+    return top if top and os.path.isdir(os.path.join(top, "src", "ai")) else None
 
 
 def is_exclusion(pathspec: str) -> bool:
@@ -466,18 +480,23 @@ def find_changes(words: list[str]) -> bool:
 
 
 def checkouts_near(folder: str) -> list[str]:
-    """The checkouts with a src/ai that belong together with the one this folder is in."""
-    top = top_with_ai(folder)
-    if top is None:
-        return []
-    main = top.split("/.claude/worktrees/")[0]
-    tops = [top, main, *files.glob(files.escape(main) + "/.claude/worktrees/*")]
+    """The checkouts with a src/ai that belong together with the one this folder is in, and with the
+    one this hook is for."""
+    hooks = os.path.dirname(os.path.abspath(__file__))
+    tops = []
+    for start in (folder, hooks, os.environ.get("CLAUDE_PROJECT_DIR") or hooks):
+        top = top_with_ai(start)
+        if top:
+            main = top.split("/.claude/worktrees/")[0]
+            tops += [top, main, *files.glob(files.escape(main) + "/.claude/worktrees/*")]
     return [t for t in dict.fromkeys(tops) if os.path.isdir(os.path.join(t, "src", "ai"))]
 
 
 def holds(path: str, cwd: str | None, checkouts: list[str]) -> bool:
     """Whether a path is a checkout with a src/ai, or a folder above one."""
     parts, is_rooted = parts_of(path, cwd)
+    if not is_rooted and not path.startswith(ANY):  # all of a folder that can't be told
+        return all(part == ".." or not has_letters(part) for part in parts)
     if not is_rooted or any(ANY in part for part in parts):
         return False
     path = "/" + "/".join(parts)
@@ -496,8 +515,15 @@ def check_removal(part: Part, checkouts: list[str]) -> None:
     program = os.path.basename(command[0]) if command else ""
     if program not in REMOVERS or (program == "rsync" and not any(w.startswith("--del") for w in command)):
         return
-    paths = [word for word in command[1:] if not word.startswith("-")]
-    paths = paths[:-1] if program == "mv" else paths[-1:] if program == "rsync" else paths
+    with_value = {"mv": {"-t", "--target-directory", "-S", "--suffix"}, "rsync": RSYNC_VALUES}.get(program, set())
+    paths = [
+        word for before, word in zip(command, command[1:]) if not word.startswith("-") and before not in with_value
+    ]
+    has_target = any(re.match(r"-\w*t|--target", word) for word in command[1:])
+    if program == "mv" and not has_target:
+        paths = paths[:-1]
+    if program == "rsync":
+        paths = paths[-1:]
     if any(holds(path, folder, checkouts) for path in paths for folder in part.folders):
         raise Blocked(f"`{program}` on a folder that holds src/ai/")
 
@@ -545,6 +571,50 @@ def check_heredocs(pipeline: list[Part]) -> None:
                 )
 
 
+def lists_ai(part: Part) -> bool:
+    """Whether it lists files, and src/ai is where it looks."""
+    words = [word for word in part.words[1:] if not word.startswith("-")]
+    match part.program:
+        case "find":
+            paths = list(itertools.takewhile(lambda word: not re.match(r"[-(!]", word), part.words[1:]))
+        case "grep" | "egrep" | "fgrep" if any(re.match(r"-\w*[rR]|--recursive", word) for word in part.words):
+            paths = words[1:]
+        case "rg":
+            paths = words[1:]
+        case "ls":
+            paths = words
+        case "git" if words[:1] in (["ls-files"], ["grep"], ["diff"], ["status"]):
+            paths = words[2:] if words[0] == "grep" else words[1:] if words[0] == "ls-files" else []
+        case _:
+            return False
+    names = [word.partition("=")[2] for word in part.words if word.startswith("--include=")]
+    takes_name = ("-name", "-iname", "-g", "--glob", "--include")
+    names += [after for word, after in zip(part.words, part.words[1:]) if word in takes_name]
+    for folder in part.folders:
+        if any(covers_ai(path, folder) for path in paths or ["."]):
+            known = files_of_ai(top_with_ai(folder) or SOMEWHERE) if folder else files_of_ai(SOMEWHERE)
+            return not names or any(glob(name).fullmatch(os.path.basename(file)) for name in names for file in known)
+    return False
+
+
+def check_lists(pipeline: list[Part]) -> None:
+    """`git ls-files | xargs sed -i …`: a list with src/ai in it, for a program that may write."""
+    if len(pipeline) < 2 or not any(map(lists_ai, pipeline)):
+        return
+    has_read = any(part.program == "read" for part in pipeline)
+    for part in pipeline:
+        names = [os.path.basename(word) for word in part.words]
+        if "xargs" in names and names[0] in {"xargs", "timeout", "env", "nice"}:
+            rest = names[names.index("xargs") + 1 :]
+            runs = next((name for name in rest if re.fullmatch(r"[a-z][\w.-]*", name)), "echo")
+        elif has_read and any(ANY in word for word in part.words[1:]):
+            runs = names[0]
+        else:
+            continue
+        if runs not in READ_ONLY and runs not in GIVEN_FILES_ONLY:
+            raise Blocked(f"`{runs}` on a list of files with src/ai/ in it (leave it out of the list)")
+
+
 def check_part(part: Part) -> None:
     for output in part.outputs:
         path = os.path.normpath(output.translate(PLAIN))
@@ -585,8 +655,11 @@ def check_command(command: str, cwd: str) -> None:
         check_scripts(part)
     for pipeline in walk.pipelines:
         check_heredocs(pipeline)
-    if any(map(reaches, walk.parts)):
-        for part in walk.parts:
+        check_lists(pipeline)
+    names_ai = any(reaches(part, with_vague=False) for part in walk.parts)
+    for part in walk.parts:
+        # `ls *; pnpm test` doesn't name src/ai: only the part with the star is about it.
+        if names_ai or reaches(part):
             check_part(part)
 
 

@@ -66,6 +66,7 @@ describe('guard-merge', () => {
     'gh pr merge https://github.com/owner/repo/pull/7 --squash --delete-branch',
     'gh pr merge -R owner/repo 7 --squash',
     'gh pr merge 7 --squash --auto',
+    'for ((i = 0; i < 3; i++)) { echo $i; }; gh pr merge 7',
   ])('allows %s when no file is under src/ai/', (command) => {
     const result = run(command);
     expect(result.status).toBe(0);
@@ -134,6 +135,8 @@ describe('guard-merge', () => {
     'echo 7 | xargs gh pr merge --squash',
     'cd "$X" && gh pr merge 7',
     'gh pr $ACTION 7',
+    'if pnpm test; then N=5; fi; gh pr merge $N --squash',
+    'gh pr merge ${N:-7}',
     'echo 7 | timeout 60 xargs gh pr merge --squash',
     'gh pr checkout 12 && gh pr merge --squash',
     'git switch other; gh pr merge --squash',
@@ -185,6 +188,7 @@ describe('guard-merge', () => {
     "F='--squash --admin'; gh pr merge 7 $F",
     'cmd=(gh pr merge 5 --admin); "${cmd[@]}"',
     'args=(pr merge 5 --admin); gh "${args[@]}"',
+    'm() { gh "${@}"; }; m pr merge 5 --admin',
     "trap 'gh pr merge 7 --admin' EXIT",
     'm() { gh pr merge "$@"; }; m 7 --admin',
   ])('finds --admin in %j', (command) => {

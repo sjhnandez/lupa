@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir, userInfo } from 'node:os';
+import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -630,6 +630,74 @@ describe('guard-src-ai: the gaps of issue 61', () => {
       } finally {
         rmSync(other, { recursive: true });
       }
+    });
+  });
+
+  // What the fourth review found, and commands like them.
+  describe('the rest of what the reviews found', () => {
+    const here = process.cwd();
+
+    it.each([
+      // Valid bash that wasn't read
+      'for ((;;)) { :; }; rm -rf .',
+      'env MSG="it\'s fine" true; mv . /tmp/x',
+      'coproc NAME { git reset --hard; }',
+      // Text that can't be read
+      "rm -rf .\necho it's done",
+      "touch ../ai/x.ts\necho it's done",
+      // Options of mv and rsync
+      'mv -t /tmp/old $PWD',
+      'mv --target-directory=/tmp/old .',
+      'rsync -a --delete /tmp/empty/ . --exclude node_modules',
+      'rsync -a --delete /tmp/empty/ . -e ssh',
+      // Jumps
+      `cd /tmp && while true; do cd ${here}; if x; then break; fi; cd /tmp; done; git reset --hard`,
+      `f() { cd ${here}; if x; then return; fi; cd /tmp; }; cd /tmp; f; git reset --hard`,
+      // Folders and values from elsewhere
+      'cd "$(git rev-parse --show-toplevel)" && rm -rf .',
+      'rm -rf "$(pwd)"',
+      'cd "$X" && rm -rf ./*',
+      '[ -n "$1" ] && P=docs; git stash push $P',
+      'run() { "${@}"; }; run git reset --hard',
+      'run() { shift; "${@:2}"; }; run a b git reset --hard',
+      'cmd=(x git reset --hard); "${cmd[@]:1}"',
+      'cd /tmp && cd ~- && git reset --hard',
+      `rm -rf ~${userInfo().username}/${relative(homedir(), here)}`,
+      // Lists
+      'grep -rl foo . | xargs sed -i s/a/b/',
+      "find . -name '*.ts' | xargs sed -i s/a/b/",
+      'git ls-files | xargs rm',
+      'git ls-files | while read -r f; do sed -i s/a/b/ "$f"; done',
+      // Git
+      'git clean -id',
+      'git sparse-checkout init --cone',
+      `git worktree remove --force ${here}`,
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it('blocks a folder above the project wherever the call runs', () => {
+      expect(bash(`rm -rf ${join(here, '..')}`, '/tmp')).toBe(2);
+      expect(bash(`find ${join(here, '..')} -delete`, '/tmp')).toBe(2);
+    });
+
+    it.each([
+      'env MSG="it\'s fine" pnpm test',
+      'for ((i = 0; i < 3; i++)) { echo $i; }; pnpm test',
+      // A star is only about the part it is in
+      'wc -l *; pnpm test',
+      'git add * && pnpm check',
+      'for f in *; do echo $f; done; pnpm test',
+      'cd "$(mktemp -d)" && git init && git checkout -- \'*.txt\'',
+      'cd "$X" && cat src/**/*.md',
+      'cd "$(git rev-parse --show-toplevel)" && git restore docs',
+      'for d in docs e2e; do cd $d || continue; git restore .; cd ..; done',
+      "git ls-files '*.md' | xargs sed -i s/a/b/",
+      'git ls-files | xargs wc -l | tail -1',
+      "grep -rl --include='*.md' foo . | xargs sed -i s/a/b/",
+      'git worktree remove ../old',
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
     });
   });
 
