@@ -633,6 +633,18 @@ describe('guard-src-ai: the gaps of issue 61', () => {
     });
   });
 
+  it('blocks a command that takes too long to follow, before the hook itself is stopped', () => {
+    const loops = 'for i in 1 2; do cd x$i; a+=$i; '.repeat(14) + 'true; ' + 'done; '.repeat(14);
+    const input = JSON.stringify({
+      tool_name: 'Bash',
+      tool_input: { command: loops },
+      cwd: '/tmp',
+    });
+    const result = spawnSync('bash', [GUARD], { input, encoding: 'utf8' });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/too many commands|took more than/);
+  }, 30_000);
+
   it('blocks when its own code is broken, since only exit code 2 stops a call', () => {
     const copy = mkdtempSync(join(tmpdir(), 'lupa-guard-'));
     try {

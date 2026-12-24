@@ -25,7 +25,9 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from shell import ANY, PLAIN, Part, Unparseable, read_command, unquoted  # noqa: E402 - python3 -I leaves it out
+from shell import (  # noqa: E402 - python3 -I leaves this folder out of the path
+    ANY, MOST_SECONDS, PLAIN, Part, Unparseable, give_up_after, read_command, unquoted,
+)  # fmt: skip
 
 AI_FILE = re.compile(r"^src/ai(/|$)")
 API_MERGE = re.compile(r"pulls/[^/\s]+/merge\b|mergePullRequest|enablePullRequestAutoMerge", re.IGNORECASE)
@@ -85,6 +87,7 @@ def changes_branch(part: Part) -> bool:
 
 
 def gh(args: list[str], folder: str) -> str:
+    give_up_after(0)  # the command has been read, and gh has a time limit of its own
     result = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=60, cwd=folder)
     if result.returncode != 0:
         raise Blocked(f"couldn't ask GitHub ({' '.join(args[:3])}): {result.stderr.strip()[:200]}")
@@ -149,6 +152,7 @@ def check(command: str, cwd: str) -> None:
 
 def main() -> int:
     try:
+        give_up_after(MOST_SECONDS)
         event = json.load(sys.stdin)
         if event.get("tool_name") != "Bash":
             return 0

@@ -17,6 +17,7 @@ import itertools
 import math
 import os
 import re
+import signal
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -59,6 +60,7 @@ MOST_FOLDERS = 16
 MOST_PARTS = 20000
 MOST_CALLS_DEEP = 3
 MOST_ROUNDS = 3
+MOST_SECONDS = 10
 
 Folders = frozenset[str | None]
 NOWHERE: Folders = frozenset()
@@ -66,6 +68,21 @@ NOWHERE: Folders = frozenset()
 
 class Unparseable(Exception):
     pass
+
+
+class TooMuch(Exception):
+    """A command that would take too long to follow. Unlike one that can't be read, it always blocks."""
+
+
+def give_up_after(seconds: int) -> None:
+    """Raises an error, on which a guard blocks, if it is still busy by then. A hook that Claude Code
+    stops for taking too long doesn't block anything. 0 calls it off."""
+
+    def give_up(*_: object) -> None:
+        raise TimeoutError(f"reading the command took more than {seconds} s")
+
+    signal.signal(signal.SIGALRM, give_up)
+    signal.alarm(seconds)
 
 
 SOURCES = itertools.count(FIRST_SOURCE)
@@ -555,7 +572,7 @@ class Walk:
         self.parts += walk.parts
         self.pipelines += walk.pipelines
         if len(self.parts) > MOST_PARTS:
-            raise Unparseable("too many commands")
+            raise TooMuch("too many commands to follow")
 
     def script(self, text: str, folders: Folders = NOWHERE, args: list[str] | None = None) -> None:
         self.apart(Reader(text).read(), folders, args)
@@ -906,7 +923,7 @@ class Walk:
         self.parts.append(part)
         self.own.append(part)
         if len(self.parts) > MOST_PARTS:
-            raise Unparseable("too many commands")
+            raise TooMuch("too many commands to follow")
 
     # Variables
 

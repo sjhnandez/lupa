@@ -37,8 +37,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from shell import (  # noqa: E402 - python3 -I leaves this folder out of the path
-    ANY, ASSIGNMENT, BRACKET, CLOSE, COMMA, OPEN, PLAIN, QUESTION, STAR,
-    Part, Unparseable, braces, is_literal, parts_of, read_command, resolve, unquoted,
+    ANY, ASSIGNMENT, BRACKET, CLOSE, COMMA, MOST_SECONDS, OPEN, PLAIN, QUESTION, STAR,
+    Part, Unparseable, braces, give_up_after, is_literal, parts_of, read_command, resolve, unquoted,
 )  # fmt: skip
 
 READ_ONLY = {
@@ -598,6 +598,7 @@ def check_file(path: str, cwd: str) -> None:
 
 def main() -> int:
     try:
+        give_up_after(MOST_SECONDS)
         call = json.load(sys.stdin)
         tool = call.get("tool_name", "")
         tool_input = call.get("tool_input") or {}
