@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -21,7 +21,7 @@ beforeAll(() => {
     stub,
     [
       '#!/usr/bin/env bash',
-      'echo "$*" >> "$GH_LOG"',
+      'echo "$*" >> "$GH_LOG"; echo "in $PWD" >> "$GH_LOG"',
       'if [ -n "$GH_FAIL" ]; then echo "HTTP 502" >&2; exit 1; fi',
       'case "$1 $2" in',
       `  "pr view") echo '{"number":7,"url":"https://github.com/owner/repo/pull/7"}' ;;`,
@@ -36,9 +36,9 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-function run(command: string, env: { files?: string; fail?: boolean } = {}) {
+function run(command: string, env: { files?: string; fail?: boolean; cwd?: string } = {}) {
   writeFileSync(log, '');
-  const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
+  const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: env.cwd });
   const result = spawnSync('bash', [GUARD], {
     input,
     encoding: 'utf8',
@@ -98,6 +98,56 @@ describe('guard-merge', () => {
     expect(run(`echo $(gh pr merge 7 --squash)`, { files: 'src/ai/index.ts' }).status).toBe(2);
   });
 
+  it.each([
+    "echo hi # it's a note\ngh pr merge 7",
+    "bash <<'EOF'\ngh pr merge 7\nEOF",
+    "cat <<'EOF' | bash\ngh pr merge 7\nEOF",
+    "bash -c 'gh pr merge 7'",
+    "echo 'gh pr merge 7' | sh",
+    'echo "$(gh pr merge 7)"',
+    'gh pr -R owner/repo merge 7',
+    'gh -R owner/repo pr merge 7',
+    'GH_REPO=owner/repo gh pr merge 7',
+    'if pnpm test; then gh pr merge 7; fi',
+    'ship() { gh pr merge 7; }; ship',
+    'for n in 7 8; do gh pr merge $n; done',
+    "gh pr mer''ge 7",
+  ])('finds the merge in %j', (command) => {
+    const result = run(command, { files: 'src/ai/index.ts' });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('touches src/ai/');
+    expect(run(command).status).toBe(0);
+  });
+
+  it.each([
+    'gh pr merge $N --squash',
+    'gh pr merge 7 $FLAGS',
+    'echo 7 | xargs gh pr merge --squash',
+    'cd "$X" && gh pr merge 7',
+  ])('blocks %s: which pull request, or how, cannot be told', (command) => {
+    const result = run(command);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("can't tell which");
+    expect(result.calls).toBe('');
+  });
+
+  it('checks every pull request that a loop merges', () => {
+    const { status, calls } = run('for n in 7 8; do gh pr merge $n --squash; done');
+    expect(status).toBe(0);
+    expect(calls).toContain('pr view 7');
+    expect(calls).toContain('pr view 8');
+  });
+
+  it('asks from the folder that the merge runs in', () => {
+    const inFolder = realpathSync(dir);
+    expect(run(`cd ${inFolder} && gh pr merge --squash`).calls).toContain(`in ${inFolder}`);
+    expect(run('gh pr merge --squash', { cwd: inFolder }).calls).toContain(`in ${inFolder}`);
+    // It may still be in the first folder if cd is skipped, so both are asked about.
+    const { calls } = run(`true || cd ${inFolder}; gh pr merge 7`);
+    expect(calls).toContain(`in ${inFolder}`);
+    expect(calls).toContain(`in ${process.cwd()}`);
+  });
+
   it('blocks --admin without asking GitHub', () => {
     const result = run('gh pr merge 7 --squash --admin');
     expect(result.status).toBe(2);
@@ -108,6 +158,10 @@ describe('guard-merge', () => {
     'gh api -X PUT repos/owner/repo/pulls/7/merge -f merge_method=squash',
     `gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'`,
     `gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: "x"}) { clientMutationId } }'`,
+    'curl -X PUT https://api.github.com/repos/owner/repo/pulls/7/merge',
+    'gh api graphql --input - <<\'EOF\'\n{"query":"mutation { mergePullRequest }"}\nEOF',
+    'cat <<\'EOF\' | gh api graphql --input -\n{"query":"mutation { mergePullRequest }"}\nEOF',
+    "gh api -X PUT repos/owner/repo/pulls/7/mer''ge",
   ])('blocks merging through the API: %s', (command) => {
     expect(run(command).status).toBe(2);
   });
@@ -127,6 +181,7 @@ describe('guard-merge', () => {
     'gh pr view 7 --json mergeable,mergeStateStatus',
     'echo "gh pr merge 7"',
     'git commit -F - <<EOF\ndocs: why gh pr merge 7 --admin is blocked\nEOF',
+    "git commit -F - <<'EOF'\ndocs: it's what mergePullRequest does\nEOF",
     'pnpm test',
   ])('lets %s run without asking GitHub', (command) => {
     const result = run(command);

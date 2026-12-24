@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -265,6 +265,194 @@ describe('guard-src-ai: the gaps of issue 61', () => {
         rmSync(other, { recursive: true });
       }
     });
+  });
+
+  // What `/code-review` found in the first version of this parser (pull request 167).
+  describe('names that a program fills in', () => {
+    it.each([
+      'ls docs | xargs -I{} rm -rf src/{}',
+      'ls docs | xargs -I% rm -rf src/%',
+      'ls docs | xargs --replace=NAME rm -rf src/NAME',
+      'find docs -type d -exec rm -rf src/{} \\;',
+      "ls docs | xargs -I{} bash -c 'rm -rf src/{}'",
+      "pnpm exec prettier --write 'src/**/*.ts'",
+      "pnpm exec prettier --write '**/*.ts'",
+      "pnpm exec rimraf 'src/{ai,core}'",
+      "pnpm exec prettier --write 'docs/**,!src/**'",
+      'python3 -c "for p in glob(\'src/{ai,core}/x.ts\'): p.unlink()"',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'ls docs | xargs -I{} cp docs/{} /tmp',
+      'ls docs | xargs cat',
+      "find docs -name '*.md' -exec sed -i s/a/b/ {} +",
+      "pnpm exec prettier --write '**/*.md' 'src/{core,server}/*.ts'",
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('every folder that a part may run in', () => {
+    it.each([
+      // In a pipeline or in the background, cd changes nothing for what follows
+      'cd src/core | cat; echo x > src/ai/x.ts',
+      'cd src/core && cd docs | cat; touch ../ai/x.ts',
+      'cd docs & touch src/ai/x.ts',
+      'cd /tmp & git restore .',
+      'cd /tmp | cat; git restore .',
+      // It may be skipped, or fail
+      'false && cd /tmp; git restore .',
+      'cd /tmp/no-such-folder-here; git restore .',
+      'if [ -d docs ]; then cd /tmp; fi; git restore .',
+      'if [ -d docs ]; then cd /tmp; else cd docs; fi; git reset --hard',
+      'case $1 in a) cd /tmp ;; esac; git restore .',
+      'true || cd /tmp && git restore .',
+      // Back again
+      'pushd src/ai; pushd /tmp; popd; touch x.ts',
+      'cd src/ai; cd /tmp; cd -; touch x.ts',
+      'cd /tmp; cd "$OLDPWD"; git restore .',
+      'cd src/core && touch $PWD/../ai/x.ts',
+      // Round again, and by way of a function
+      'for i in 1 2; do touch ai/x.ts; cd src; done',
+      'f() { cd src/core; }; f; touch ../ai/x.ts',
+      'f() { touch ../ai/x.ts; }; cd src/core; f',
+      '{ cd src/core; }; touch ../ai/x.ts',
+      // Nobody can tell
+      'cd "$X" && git restore .',
+      'cd "$X" && git restore ./',
+      'cd "$X" && git restore :/',
+      'cd "$X" && git restore ../..',
+      'cd "$X" && git checkout -- \'*.ts\'',
+      'cd "$X" && touch ../ai/x.ts',
+      // Scripts use paths from there too
+      "cd src/core && python3 -c \"open('../ai/x.ts', 'w')\"",
+      "cd src/core && python3 <<'EOF'\nopen('../ai/x.ts', 'w')\nEOF",
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'cd /tmp && git restore .',
+      'cd /tmp; git restore .',
+      'cd /tmp/no-such-folder-here && git restore .',
+      'cd /tmp/no-such-folder-here || exit 1; git restore .',
+      'cd docs; git restore .; cd ../e2e && git clean -fd',
+      'if cd /tmp; then git restore .; fi',
+      '(cd /tmp && git restore .); pnpm test',
+      'cd "$X" && git restore docs README.md',
+      'cd ~ && git restore .',
+      "cd src/core && python3 -c \"open('../server/x.ts', 'w')\"",
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('git subcommands and options', () => {
+    it.each([
+      // They write files where they run, or where -o says
+      'cd src/ai && git format-patch -1',
+      'git archive -o src/ai/x.tar HEAD',
+      'git bundle create src/ai/x.bundle HEAD',
+      "git -c alias.z='!rm -rf src/ai' z",
+      "git -c core.pager='tee src/ai/x.ts' log",
+      'git diff --outp src/ai/patch.txt',
+      // The value of an option is no path, so these are about the whole tree
+      'git clean -fd -e docs',
+      'git clean -fd --exclude docs',
+      'git clean -fdedocs',
+      'git restore -s main .',
+      'git reset --har',
+      'git reset --merge',
+      'git restore --pathspec-from-file=list.txt',
+      'git -c clean.requireForce=false clean -d',
+      `cd /tmp && git --work-tree=${process.cwd()} --git-dir=${process.cwd()}/.git checkout -- .`,
+      `cd /tmp && GIT_WORK_TREE=${process.cwd()} git checkout -- .`,
+      'LC_ALL=C git restore .',
+      'env LC_ALL=C git reset --hard',
+      "x='git reset --hard'; $x",
+      'git stash',
+      'git stash -u -m wip',
+      'git stash push -- .',
+      'git sparse-checkout set docs',
+      'find . -delete',
+      "find . -name '*.log' -exec rm {} +",
+      'cd docs && find .. -delete',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'git clean -fd -e docs .next',
+      'git restore -s main docs',
+      'git reset --soft HEAD~1',
+      'git stash push -u -m wip docs',
+      'git stash list && git stash pop',
+      'LC_ALL=C git log --oneline -- src/ai',
+      "git commit -qm 'docs: what src/ai does'",
+      'git format-patch -1 -o /tmp/patches',
+      'find docs -name "*.log" -delete',
+      "find . -name '*.md' -exec grep -l plan {} +",
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('what bash reads and a simpler reader gets wrong', () => {
+    it.each([
+      'echo $(case x in x) echo hi;; esac); rm -rf src/ai',
+      'echo $(case x in (x) echo hi;; esac; rm -rf src/ai)',
+      '((x = 1 << 2))\nrm -rf src/ai',
+      'for ((i = 0; i < 1 << 2; i++)); do rm -rf src/ai; done',
+      'echo $((1 << 2)) $((1 + $(rm -rf src/ai; echo 1)))',
+      'echo $((cd docs); rm -rf src/ai)',
+      'x=a}b; echo ${x//\\}/c}; rm -rf src/ai',
+      'echo "${x//\\}/\\"}"; rm -rf src/ai',
+      'x=src; x+=/ai; rm -rf $x',
+      'a=(docs src/ai); rm -rf "${a[@]}"',
+      'diff <(rm -rf src/ai) <(ls)',
+      'rm -rf src/!(core)',
+      "echo 'rm -rf src/ai' | bash",
+      "echo 'cd src/core; touch ../ai/x.ts' | bash",
+      "eval 'cd src/core'; touch ../ai/x.ts",
+      "bash -lc -- 'rm -rf src/ai'",
+      '[[ -f x ]] && rm -rf src/ai',
+      'while :; do rm -rf src/ai; done',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'x=$(case "$1" in a) echo b;; *) echo c;; esac); echo "$x" > out.txt',
+      '((x = 1 << 2)); echo $x > out.txt',
+      'for ((i = 0; i < 3; i++)); do echo $i >> out.txt; done',
+      'x=a}b; echo "${x//\\}/c}" > out.txt',
+      'files=(docs/a.md docs/b.md); pnpm exec prettier --write "${files[@]}"',
+      '[[ $a < $b && $c =~ ^(x|y)$ ]] && pnpm test',
+      'if [[ -f src/ai/index.ts ]]; then cat src/ai/index.ts; fi',
+      'for f in src/ai/*.ts; do head -5 "$f"; done',
+      'log() { echo "$1" >> out.txt; }; log hi && log there',
+      'pnpm test 2>&1 | tee >(grep -c fail > /tmp/count) | tail -5',
+      'until pnpm test; do sleep 1; done &',
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  it('blocks when its own code is broken, since only exit code 2 stops a call', () => {
+    const copy = mkdtempSync(join(tmpdir(), 'lupa-guard-'));
+    try {
+      cpSync(GUARD, join(copy, 'guard-src-ai.sh'));
+      cpSync('.claude/hooks/guard-src-ai.py', join(copy, 'guard-src-ai.py'));
+      const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm test' } });
+      const run = () => spawnSync('bash', [join(copy, 'guard-src-ai.sh')], { input }).status;
+      expect(run()).toBe(2); // shell.py is missing
+      cpSync('.claude/hooks/shell.py', join(copy, 'shell.py'));
+      expect(run()).toBe(0);
+    } finally {
+      rmSync(copy, { recursive: true });
+    }
   });
 
   // Found with the same probes, and not in the issue.

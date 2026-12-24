@@ -1,24 +1,23 @@
 """PreToolUse guard (plan 0.2 rule 1, 11.5, 11.7): src/ai/ is written by the maintainer only.
 
 File tools (Edit, Write, MultiEdit, NotebookEdit) are blocked on any path that resolves under
-src/ai/. A shell command is read the way bash would read it (quotes, $'…', comments, heredocs,
-$(…), braces), following `cd` from the folder the call runs in and variables set in the same
-command. Then:
+src/ai/. A shell command is read by shell.py the way bash would read it, starting from the folder the
+call runs in and keeping every folder that each part of it could be running in. Then:
 
-1. If any word reaches src/ai (its path, a path relative to where the command is by then, a glob
-   or an unknown variable that could match it, or the src folder itself), every part of the command
-   must be a read-only program or `cd`, git may not rewrite files, and output may only be redirected
-   to /dev/null or /tmp. Commands that don't reach src/ai run as usual.
-2. A heredoc's body is data to a read-only program, such as `git commit -F -` or `cat`. A shell's
-   body is checked as commands. For any other program (python3, node, gh) the body may not
-   mention src/ai, or a glob that reaches it.
-3. Git commands that throw away changes in the whole working tree name no path: `git reset --hard`,
-   `git clean -f`, `git restore .`, `git checkout -- .` and the like are blocked wherever src/ai/ is
-   in that tree. Changing branches, merging and pulling are not: git refuses to overwrite changes.
+1. If any word reaches src/ai (its path, a path relative to where the command may be by then, a glob
+   or an unknown value that could match it, or the src folder itself), every part of the command must
+   be a read-only program or `cd`, git may only run subcommands that leave the files alone, and output
+   may only be redirected to /dev/null or /tmp. Commands that don't reach src/ai run as usual.
+2. A heredoc's body is data to a read-only program, such as `git commit -F -` or `cat`. A shell's body
+   is checked as commands. For any other program (python3, node, gh) the body may not mention src/ai,
+   or a path that reaches it.
+3. Commands that change a whole folder don't name what is in it. `git reset --hard`, `git clean -f`,
+   `git restore .`, `git checkout -- .`, `git stash` and the like, and `find . -delete`, are blocked
+   when src/ai/ is in what they cover, or when the folder they run in can't be told. Changing branches,
+   merging and pulling are not: git refuses to overwrite changes.
 
-A command with unbalanced quotes can't be read. It is blocked if its text, with quotes,
-backslashes and line continuations removed as bash would, mentions src in any case, and runs
-otherwise.
+A command that can't be read, such as one with unbalanced quotes, is blocked if its text, with quotes,
+backslashes and line continuations removed as bash would, mentions src in any case, and runs otherwise.
 
 This is a seatbelt, not a sandbox: a script in a file, or a path that a program puts together
 itself, isn't seen. The permission rules in settings.json deny the file tools too, and the
@@ -26,314 +25,94 @@ itself, isn't seen. The permission rules in settings.json deny the file tools to
 Apart from the unreadable case above, any error inside the guard also blocks (it fails closed).
 """
 
-import itertools
 import json
 import os
 import re
 import sys
-from dataclasses import dataclass, field
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from shell import (  # noqa: E402 - python3 -I leaves this folder out of the path
+    ANY, ASSIGNMENT, BRACKET, CLOSE, COMMA, OPEN, PLAIN, QUESTION, STAR,
+    Part, Reader, Unparseable, Walk, braces, is_literal, parts_of, resolve, unquoted,
+)  # fmt: skip
 
 READ_ONLY = {
     "cat", "less", "more", "head", "tail", "grep", "egrep", "fgrep", "rg", "wc", "ls", "stat",
     "diff", "cmp", "nl", "cut", "jq", "sha256sum", "md5sum", "echo", "printf", "true", "false",
-    "test", "[", "realpath", "basename", "dirname", "readlink", "du", "find", "git",
+    "test", "[", "[[", "realpath", "basename", "dirname", "readlink", "du", "find", "git", "pwd", ":",
+}  # fmt: skip
+FOLDER_CHANGES = {"cd", "pushd", "popd", "exit"}
+FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}
+FIND_WRITES = {"-delete", "-fprint", "-fprint0", "-fprintf", "-fls", *FIND_RUNS}
+# The git subcommands that leave the files in the working tree alone. "" is `git --version`.
+GIT_READS = {
+    "", "add", "annotate", "blame", "branch", "cat-file", "check-attr", "check-ignore", "commit",
+    "count-objects", "describe", "diff", "diff-files", "diff-index", "diff-tree", "fetch",
+    "for-each-ref", "fsck", "grep", "hash-object", "help", "interpret-trailers", "log", "ls-files",
+    "ls-remote", "ls-tree", "merge-base", "name-rev", "notes", "push", "range-diff", "reflog", "remote",
+    "rev-list", "rev-parse", "shortlog", "show", "show-branch", "show-ref", "status", "symbolic-ref",
+    "tag", "var", "verify-commit", "version", "whatchanged",
+}  # fmt: skip
+GIT_GLOBALS_WITH_VALUE = {
+    "-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--attr-source",
+}  # fmt: skip
+# The options that take a value as the next word, so that it isn't read as a path.
+GIT_VALUES = {
+    "checkout": {"-b", "-B", "--orphan", "--conflict"},
+    "checkout-index": {"--prefix", "--stage"},
+    "clean": {"-e", "--exclude"},
+    "read-tree": {"--prefix", "--index-output", "--exclude-per-directory"},
+    "restore": {"-s", "--source", "--conflict"},
+    "stash": {"-m", "--message"},
+    "switch": {"-c", "-C", "--create", "--force-create", "--orphan", "--conflict"},
 }
-FIND_WRITES = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"}
-GIT_TREE_WRITERS = {
-    "checkout", "switch", "restore", "rm", "mv", "apply", "am", "stash", "reset", "clean",
-    "cherry-pick", "revert", "merge", "rebase", "pull", "worktree", "submodule",
-    "sparse-checkout", "update-index", "read-tree", "checkout-index",
-}
-GIT_GLOBAL_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
-# Programs that run the command that follows them.
-WRAPPERS = {"env", "command", "exec", "nohup", "nice", "time", "timeout", "xargs", "mise", "stdbuf", "sudo"}
-KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!"}
-OPERATORS = (
-    "&>>", "<<<", "<<-", "&&", "||", ";;", "|&", "&>", ">>", ">|", ">&", "<>", "<<", "<&", "<(", ">(",
-    ";", "|", "&", "(", ")", "<", ">",
-)
-OUTPUT = {">", ">>", ">|", "&>", "&>>", ">&", "<>"}
+PATHS_FROM_FILE = "--pathspec-from-file"
 
 AI_FILE = re.compile(r"(^|/)src/ai(/|$)")
 AI_MENTION = re.compile(r"(^|[^\w.-])src/ai($|[^\w-])")
 SRC_DIR = re.compile(r"(^|[^\w.-])src/?$")
-ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)\+?=(.*)", re.S)
 # Where the paths inside a quoted text or a script end.
 BETWEEN_PATHS = re.compile(r"[\s'\"`()=,:;<>|&]+")
-
-# What bash treats as special, told apart from the same characters in quotes.
-STAR, QUESTION, BRACKET, OPEN, COMMA, CLOSE, VAR, END, ANY = map(chr, range(0xE000, 0xE009))
-SPECIAL = {"*": STAR, "?": QUESTION, "[": BRACKET, "{": OPEN, ",": COMMA, "}": CLOSE}
-PLAIN = str.maketrans({**{mark: char for char, mark in SPECIAL.items()}, ANY: "$", VAR: "$", END: ""})
-ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "v": "\v"}
-MOST_ALTERNATIVES = 256
+IN_BRACES = re.compile(r"[^\s'\"`()=,:;<>|&]*\{[^{}\s]*,[^{}\s]*\}[^\s'\"`()=,:;<>|&]*")
+# Stands for the top of a working tree that can't be told.
+SOMEWHERE = "/\0"
 
 
 class Blocked(Exception):
     pass
 
 
-class Unparseable(Exception):
-    pass
-
-
-# --- Reading a command ---------------------------------------------------------------------------
-
-
-@dataclass
-class Token:
-    """`op`, `word`, `heredoc` (its body), `commands` (the tokens of a substitution) or `text`."""
-
-    kind: str
-    text: str = ""
-    inner: list["Token"] = field(default_factory=list)
-
-
-class Reader:
-    def __init__(self, text: str):
-        self.text = re.sub("[\ue000-\ue008]", "", text)
-        self.at = 0
-
-    def rest(self, prefix: str) -> bool:
-        return self.text.startswith(prefix, self.at)
-
-    def read(self, in_parentheses: bool = False) -> list[Token]:
-        """The tokens up to the end, or up to the `)` that closes a substitution."""
-        out: list[Token] = []
-        heredocs: list[tuple[Token, str, bool, bool]] = []
-        word: str | None = None
-        depth = 0
-
-        def finish() -> None:
-            nonlocal word
-            if word in (OPEN, CLOSE):
-                out.append(Token("op", word.translate(PLAIN)))
-            elif word is not None:
-                out.extend(Token("word", w) for w in braces(word))
-            word = None
-
-        while self.at < len(self.text):
-            char = self.text[self.at]
-            if char == "\n":
-                finish()
-                self.at += 1
-                out.append(Token("op", ";"))
-                for heredoc in heredocs:
-                    self.heredoc_body(*heredoc, out)
-                heredocs = []
-            elif char.isspace():
-                finish()
-                self.at += 1
-            elif char == "#" and word is None:
-                end = self.text.find("\n", self.at)
-                self.at = len(self.text) if end < 0 else end
-            elif char == "\\":
-                if not self.rest("\\\n"):
-                    word = (word or "") + self.text[self.at + 1 : self.at + 2]
-                self.at += 2
-            elif char == "'":
-                end = self.text.find("'", self.at + 1)
-                if end < 0:
-                    raise Unparseable("no closing quote")
-                word = (word or "") + self.text[self.at + 1 : end]
-                self.at = end + 1
-            elif char == '"':
-                self.at += 1
-                word = (word or "") + self.double_quoted(out)
-            elif char == "$" and self.rest("$'"):
-                word = (word or "") + self.escaped_text()
-            elif char == "$" and self.rest('$"'):
-                self.at += 1
-            elif char in "$`":
-                word = (word or "") + self.expansion(out)
-            elif char == ")" and in_parentheses and depth == 0:
-                finish()
-                self.at += 1
-                return out
-            elif operator := next((o for o in OPERATORS if self.rest(o)), None):
-                # In `2>file` the 2 is no word.
-                if operator[0] in "<>" and word is not None and word.isdigit():
-                    word = None
-                finish()
-                self.at += len(operator)
-                depth += operator.endswith("(") - (operator == ")")
-                if operator in ("<<", "<<-"):
-                    heredocs.append(self.heredoc_start(operator == "<<-"))
-                    out.append(heredocs[-1][0])
-                else:
-                    out.append(Token("op", operator))
-            else:
-                word = (word or "") + SPECIAL.get(char, char)
-                self.at += 1
-        if in_parentheses:
-            raise Unparseable("no closing parenthesis")
-        finish()
-        return out
-
-    def double_quoted(self, out: list[Token], to_the_end: bool = False) -> str:
-        """What is in double quotes. With `to_the_end`, a heredoc's body, where a quote is a quote."""
-        text = ""
-        while self.at < len(self.text):
-            char = self.text[self.at]
-            if char == '"' and not to_the_end:
-                self.at += 1
-                return text
-            if char == "\\" and self.text[self.at + 1 : self.at + 2] in tuple('$`"\\\n'):
-                text += self.text[self.at + 1].replace("\n", "")
-                self.at += 2
-            elif char in "$`":
-                text += self.expansion(out)
-            else:
-                text += char
-                self.at += 1
-        if to_the_end:
-            return text
-        raise Unparseable("no closing quote")
-
-    def escaped_text(self) -> str:
-        """$'…', with its escapes: $'\\x73rc' is src."""
-        body = re.compile(r"\$'((?:[^'\\]|\\.)*)'", re.S).match(self.text, self.at)
-        if not body:
-            raise Unparseable("no closing quote")
-        self.at = body.end()
-
-        def decode(match: re.Match[str]) -> str:
-            code = match[1]
-            if code[0] in "xuU":
-                return chr(int(code[1:], 16))
-            if code[0] in "01234567":
-                return chr(int(code, 8) & 0xFF)
-            return ESCAPES.get(code, code)
-
-        escape = r"\\(x[0-9a-fA-F]{1,2}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|[0-7]{1,3}|.)"
-        return re.sub(escape, decode, body[1], flags=re.S)
-
-    def expansion(self, out: list[Token]) -> str:
-        """$name, ${…}, $(…), $((…)) or `…`. A substitution's own commands go to `out`."""
-        if self.rest("`"):
-            body = re.compile(r"`((?:[^`\\]|\\.)*)`", re.S).match(self.text, self.at)
-            if not body:
-                raise Unparseable("no closing backtick")
-            self.at = body.end()
-            out.append(Token("commands", inner=Reader(re.sub(r"\\([`\\$])", r"\1", body[1])).read()))
-            return ANY
-        if self.rest("$(("):
-            self.at = self.closing(self.at + 1, "()")
-            return ANY
-        if self.rest("$("):
-            self.at += 2
-            out.append(Token("commands", inner=self.read(in_parentheses=True)))
-            return ANY
-        if self.rest("${"):
-            end = self.closing(self.at + 1, "{}")
-            inside = self.text[self.at + 2 : end - 1]
-            self.at = end
-            if re.fullmatch(r"\w+", inside):
-                return f"{VAR}{inside}{END}"
-            # Such as ${x:-src/ai} or ${x:-$(rm …)}
-            default = re.sub(r"^[!#]?\w+(\[[^\]]*\])?:?[-=+?]?", "", inside)
-            out.append(Token("text", Reader(default).double_quoted(out, to_the_end=True)))
-            return ANY
-        name = re.compile(r"\$([A-Za-z_]\w*|[0-9@*#?$!-])").match(self.text, self.at)
-        self.at = name.end() if name else self.at + 1
-        return f"{VAR}{name[1]}{END}" if name else "$"
-
-    def closing(self, start: int, pair: str) -> int:
-        """Where the bracket that opens at `start` has been closed."""
-        depth = 0
-        for at in range(start, len(self.text)):
-            depth += (self.text[at] == pair[0]) - (self.text[at] == pair[1])
-            if depth == 0:
-                return at + 1
-        raise Unparseable("no closing bracket")
-
-    def heredoc_start(self, tabs: bool) -> tuple[Token, str, bool, bool]:
-        mark = re.compile(r"[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;|&<>()'\"\\])+)").match(self.text, self.at)
-        if not mark:
-            raise Unparseable("a heredoc without an end mark")
-        self.at = mark.end()
-        end = re.sub(r"['\"\\]", "", mark[1])
-        return Token("heredoc"), end, tabs, end == mark[1]
-
-    def heredoc_body(self, token: Token, end: str, tabs: bool, expands: bool, out: list[Token]) -> None:
-        lines: list[str] = []
-        while self.at < len(self.text):
-            stop = self.text.find("\n", self.at)
-            stop = len(self.text) if stop < 0 else stop
-            line = self.text[self.at : stop]
-            if (line.lstrip("\t") if tabs else line) == end:
-                self.at = stop
-                break
-            lines.append(line)
-            self.at = stop + 1
-        token.text = "\n".join(lines)
-        if expands:
-            Reader(token.text).double_quoted(out, to_the_end=True)
-
-
-def braces(word: str) -> list[str]:
-    """{a,b} as bash expands it. A range of letters could be anything; one of numbers spells no name."""
-    match = re.search(f"{OPEN}([^{OPEN}{CLOSE}]*){CLOSE}", word)
-    if not match:
-        return [word.translate({ord(OPEN): "{", ord(COMMA): ",", ord(CLOSE): "}"})]
-    before, after = word[: match.start()], word[match.end() :]
-    if COMMA in match[1]:
-        choices = match[1].split(COMMA)
-    else:
-        is_range = ".." in match[1]
-        choices = ["0" if match[1][0].isdigit() else STAR] if is_range else ["{" + match[1] + "}"]
-    words = [w for choice in choices for w in braces(before + choice + after)]
-    if len(words) > MOST_ALTERNATIVES:
-        raise Blocked("a command with too many alternatives in braces to check")
-    return words
-
-
 # --- Does a path reach src/ai? -------------------------------------------------------------------
 
 
-def pattern(segment: str) -> re.Pattern[str]:
-    """One part of a path as a glob, whether bash expands it or the program that gets it."""
-    text = segment.translate(str.maketrans({STAR: "*", QUESTION: "?", BRACKET: "["}))
+def glob(text: str) -> re.Pattern[str]:
+    """A glob, whether bash expands it or the program that gets it. A star may cross folders here, so
+    a path is matched one part at a time where that matters."""
+    text = text.translate({ord(STAR): "*", ord(QUESTION): "?", ord(BRACKET): "["})
     out, at = "", 0
     while at < len(text):
         char = text[at]
-        choice = re.compile(r"\[([!^]?)(\]?[^\]]*)\]").match(text, at)
+        choice = re.compile(r"\[([!^]?)(\]?[^\]/]*)\]").match(text, at)
         if choice:
             inside = re.sub(r"([\\\[&~|])", r"\\\1", choice[2])
             out += f"[{'^' if choice[1] else ''}{inside}]"
             at = choice.end()
-            continue
-        out += ".*" if char in ("*", ANY) else "." if char == "?" else re.escape(char)
-        at += 1
+        elif text.startswith("**/", at):
+            out += "(?:.*/)?"
+            at += 3
+        else:
+            out += ".*" if char in ("*", ANY) else "." if char == "?" else re.escape(char)
+            at += 1
     try:
         return re.compile(out, re.S)
     except re.error:  # a class such as [z-a], which matches nothing
         return re.compile(re.escape(text))
 
 
-def is_literal(segment: str) -> bool:
-    return not re.search(f"[*?\\[{STAR}{QUESTION}{BRACKET}{ANY}]", segment)
-
-
 def has_letters(segment: str) -> bool:
     return bool(re.sub(f"[*?{STAR}{QUESTION}{ANY}]", "", segment))
-
-
-def parts_of(path: str, cwd: str | None) -> tuple[list[str], bool]:
-    """The parts of a path, from the root of the disk if that is known."""
-    if path.startswith("~/"):
-        path = os.path.expanduser("~") + path[1:]
-    is_rooted = path.startswith("/")
-    if not is_rooted and cwd is not None and not path.startswith(ANY):
-        path, is_rooted = f"{cwd}/{path}", True
-    parts: list[str] = []
-    for part in path.split("/"):
-        if part == ".." and parts and ANY not in parts[-1] and parts[-1] != "..":
-            parts.pop()
-        elif part not in ("", "."):
-            parts.append(part)
-    return parts, is_rooted
 
 
 def could_hold_src(parts: list[str], is_rooted: bool, needs_proof: bool) -> bool:
@@ -346,8 +125,27 @@ def could_hold_src(parts: list[str], is_rooted: bool, needs_proof: bool) -> bool
     return not needs_proof
 
 
+def crosses_into_ai(parts: list[str], is_rooted: bool) -> bool:
+    """Whether a `**`, which crosses folders, takes in the files of src/ai."""
+    at = next(at for at, part in enumerate(parts) if "**" in part)
+    rest = "/".join(parts[at:])
+    if parts[at - 1 : at] == ["src"] and glob(rest).fullmatch("ai/index.ts"):
+        return True
+    return could_hold_src(parts[:at], is_rooted, needs_proof=True) and bool(glob(rest).fullmatch("src/ai/index.ts"))
+
+
 def path_reaches(path: str, cwd: str | None, is_quoted_text: bool = False) -> bool:
+    if "{" in path and "," in path:  # braces in quotes, which some programs expand themselves
+        marked = path.translate({ord("{"): OPEN, ord(","): COMMA, ord("}"): CLOSE})
+        return any(path_reaches(p.replace("{", ""), cwd, is_quoted_text) for p in braces(marked))
     parts, is_rooted = parts_of(path, cwd)
+    parts = [part.replace(STAR, "*") if part.count(STAR) > 1 else part for part in parts]
+    if any("**" in part for part in parts) and crosses_into_ai(parts, is_rooted):
+        return True
+    if not is_rooted and "ai" in parts[:-1]:  # ../ai/x.ts from a folder that can't be told
+        before = parts[: parts.index("ai")]
+        if set(before) == {".."} or (not before and not is_quoted_text):
+            return True
     for at, part in enumerate(parts):
         after = parts[at + 1] if at + 1 < len(parts) else None
         if after is None and is_quoted_text:
@@ -357,7 +155,7 @@ def path_reaches(path: str, cwd: str | None, is_quoted_text: bool = False) -> bo
             if pair in (["src"], ["src", "ai"]):
                 return True
             continue
-        if not all(pattern(p).fullmatch(name) for p, name in zip(pair, ("src", "ai"))):
+        if not all(glob(p).fullmatch(name) for p, name in zip(pair, ("src", "ai"))):
             continue
         # `$a/$b` says nothing. `*/*` does where src/ai is two folders down.
         is_vague = not any(map(has_letters, pair))
@@ -380,199 +178,155 @@ def normalized(text: str) -> str:
     return f"{head}{sep}{value}"
 
 
-def text_reaches(text: str) -> bool:
-    """Whether a text, such as a script, names src/ai or a glob that reaches it."""
+def text_reaches(text: str, cwd: str | None) -> bool:
+    """Whether a text, such as a script, names src/ai or a path that reaches it."""
     if AI_MENTION.search(text):
         return True
-    paths = (piece for piece in BETWEEN_PATHS.split(text) if "/" in piece)
-    return any(path_reaches(path, None, is_quoted_text=True) for path in paths)
+    pieces = (piece for piece in (*BETWEEN_PATHS.split(text), *IN_BRACES.findall(text)) if "/" in piece)
+    return any(path_reaches(piece, cwd, is_quoted_text=True) for piece in pieces)
 
 
 def word_reaches(word: str, cwd: str | None) -> bool:
+    word = word.replace("{}", ANY)  # what xargs -I{} and find -exec put there
     plain = normalized(word.translate(PLAIN))
     if AI_MENTION.search(plain) or SRC_DIR.search(plain):
         return True
     if re.search(r"\s", word):
-        return text_reaches(word)
+        return text_reaches(word, cwd)
     option = re.fullmatch(r"-[\w-]*(?:=(.*))?", word, re.S)
     if option:
         return bool(option[1]) and path_reaches(option[1], cwd)
+    if "," in word and "{" not in word:  # a list, such as 'docs/**,!src/**'
+        return any(word_reaches(piece.lstrip("!"), cwd) for piece in word.split(","))
     assigned = ASSIGNMENT.fullmatch(word)
-    return path_reaches(word, cwd) or bool(assigned and assigned[2] and path_reaches(assigned[2], cwd))
+    return path_reaches(word, cwd) or bool(assigned and assigned[3] and path_reaches(assigned[3], cwd))
 
 
-# --- Following a command -------------------------------------------------------------------------
+def reaches(part: Part) -> bool:
+    # A program's bare name is no path.
+    is_name = bool(part.words) and is_literal(part.words[0]) and "/" not in part.words[0]
+    said = [*part.words[is_name:], *part.settings, *part.outputs, *part.mentions]
+    for folder in part.folders:
+        if folder is not None and AI_FILE.search(folder) and part.words and part.program not in FOLDER_CHANGES:
+            return True
+        if any(word_reaches(word, folder) for word in said):
+            return True
+    return False
 
 
-@dataclass
-class Part:
-    """One program with its arguments, in the folder where it runs."""
-
-    words: list[str] = field(default_factory=list)
-    outputs: list[str] = field(default_factory=list)
-    heredocs: list[str] = field(default_factory=list)
-    mentions: list[str] = field(default_factory=list)
-    cwd: str | None = None
-
-    @property
-    def program(self) -> str:
-        return os.path.basename(self.words[0]) if self.words else ""
-
-    def command(self) -> list[str]:
-        """The words from the program that runs in the end: git in `timeout 9 git status`."""
-        if self.program in WRAPPERS:
-            for at, word in enumerate(self.words):
-                if os.path.basename(word) in {"git", *SHELLS}:
-                    return self.words[at:]
-        return self.words
-
-    def reaches(self) -> bool:
-        # A program's bare name is no path.
-        is_name = bool(self.words) and is_literal(self.words[0]) and "/" not in self.words[0]
-        said = [*self.words[is_name:], *self.outputs, *self.mentions]
-        is_inside = self.cwd is not None and bool(AI_FILE.search(self.cwd))
-        return (is_inside and self.program != "cd") or any(word_reaches(w, self.cwd) for w in said)
-
-    def only_reads(self) -> bool:
-        subcommand, _, _ = git_call(self.words, self.cwd) if self.program == "git" else ("", [], None)
-        return self.program in READ_ONLY and subcommand not in GIT_TREE_WRITERS
+# --- Git -----------------------------------------------------------------------------------------
 
 
-class Walk:
-    """Every part of a command, with its variables filled in and the folder it runs in."""
+class GitCall:
+    """`git [globals] subcommand [options] [paths]`, run from one folder."""
 
-    def __init__(self, cwd: str | None, variables: dict[str, tuple[str, ...]] | None = None):
+    def __init__(self, words: list[str], settings: list[str], cwd: str | None):
+        words = [word.translate({ord(BRACKET): "["}) for word in words]
         self.cwd = cwd
-        self.variables = dict(variables or {})
-        self.parts: list[Part] = []
+        self.tree: str | None = None  # where --work-tree says the files are
+        self.has_tree = False
+        self.config: list[str] = []
+        for match in filter(None, map(ASSIGNMENT.fullmatch, settings)):
+            self.use(f"--{match[1].removeprefix('GIT_').lower().replace('_', '-')}", match[3])
+        rest = words[1:]
+        while rest and rest[0].startswith("-"):
+            option, has_value, value = rest.pop(0).partition("=")
+            if option in GIT_GLOBALS_WITH_VALUE and not has_value and rest:
+                value = rest.pop(0)
+            self.use(option, value)
+        self.subcommand = rest[0] if rest else ""
+        self.options: set[str] = set()  # long ones as they are written, short ones one by one
+        self.paths: list[str] = []
+        self.read_options(rest[1:])
 
-    def fill(self, word: str) -> list[str]:
-        """The word with its variables filled in: one for each value they may have."""
-        pieces = re.split(f"{VAR}([^{END}]*){END}", word)
-        values = [
-            (piece,) if at % 2 == 0 else self.variables.get(piece, (ANY,)) for at, piece in enumerate(pieces)
-        ]
-        count = 1
-        for value in values:
-            count *= len(value)
-        if count > MOST_ALTERNATIVES:
-            values = [value if at % 2 == 0 else (ANY,) for at, value in enumerate(values)]
-        return ["".join(choice) for choice in itertools.product(*values)]
+    def use(self, option: str, value: str) -> None:
+        if option == "-C":
+            self.cwd = resolve(value, self.cwd)
+        elif option == "--work-tree":
+            self.tree, self.has_tree = resolve(value, self.cwd), True
+        elif option in ("-c", "--config-env", "--exec-path"):
+            self.config.append(value)
 
-    def inside(self, tokens: list[Token]) -> None:
-        """Commands in a shell of their own: what they change stays there."""
-        walk = Walk(self.cwd, self.variables)
-        walk.follow(tokens)
-        self.parts += walk.parts
-
-    def follow(self, tokens: list[Token]) -> None:
-        pipeline: list[Part] = []
-        part = Part()
-        folders: list[str | None] = []
-        after = ""  # the redirection whose file comes next
-        in_pattern = False  # after `case … in` or `;;`, up to the `)`: text to match, not a command
-
-        def end_part() -> None:
-            nonlocal part
-            if part.words or part.outputs or part.heredocs or part.mentions:
-                part.cwd = self.cwd
-                pipeline.append(part)
-                self.parts.append(part)
-                self.apply(part)
-            part = Part()
-
-        for token in [*tokens, Token("op", ";")]:
-            if token.kind == "commands":
-                self.inside(token.inner)
-            elif token.kind == "text":
-                part.mentions += self.fill(token.text)
-            elif token.kind == "heredoc":
-                part.heredocs.append(token)  # its body is read at the end of the line
-            elif token.kind == "word":
-                words = self.fill(token.text)
-                if after in OUTPUT:
-                    is_number = after == ">&" and re.fullmatch(r"\d+|-", token.text)
-                    part.outputs += [] if is_number else words
-                elif after == "<<<":
-                    part.heredocs += [Token("heredoc", w.translate(PLAIN)) for w in words]
-                    part.mentions += words
-                elif after:
-                    part.mentions += words
-                elif part.words or token.text not in KEYWORDS:
-                    part.words += words
-                    in_pattern = in_pattern or (words[-1] == "in" and part.words[0] == "case")
-                after = ""
-            elif token.text in OUTPUT or token.text in ("<", "<&", "<<<"):
-                after = token.text
-            elif in_pattern and token.text in ("|", ")", ";") and "esac" not in part.words:
-                in_pattern = token.text != ")"
-                part = Part()
+    def read_options(self, args: list[str]) -> None:
+        with_value = GIT_VALUES.get(self.subcommand, set())
+        while args:
+            arg = args.pop(0)
+            if arg == "--":
+                self.paths += args
+                return
+            if arg.startswith("--"):
+                name, has_value, _ = arg.partition("=")
+                self.options.add(name)
+                if name in with_value and not has_value and args:
+                    args.pop(0)
+            elif arg.startswith("-") and len(arg) > 1:
+                for at, letter in enumerate(arg[1:], start=2):
+                    self.options.add(f"-{letter}")
+                    if f"-{letter}" in with_value:
+                        if at == len(arg) and args:
+                            args.pop(0)
+                        break
             else:
-                in_pattern = token.text == ";;"
-                end_part()
-                after = ""
-                if token.text.endswith("("):
-                    folders.append(self.cwd)
-                elif token.text == ")" and folders:
-                    self.cwd = folders.pop()
-                if token.text not in ("|", "|&", "(", ")", "{", "}"):
-                    self.check_heredocs(pipeline)
-                    pipeline = []
+                self.paths.append(arg)
 
-    def apply(self, part: Part) -> None:
-        """What a part changes for the ones after it: the folder and the variables."""
-        words = part.words
-        assigned = [m for m in map(ASSIGNMENT.fullmatch, words) if m]
-        if words and (len(assigned) == len(words) or part.program in {"export", "local", "declare", "readonly"}):
-            for match in assigned:
-                known = self.variables.get(match[1], ())
-                self.variables[match[1]] = tuple(dict.fromkeys((*known, match[2])))
-        elif part.program == "for" and len(words) > 3 and words[2] == "in":
-            self.variables[words[1]] = tuple(words[3:])
-        elif part.program in {"read", "mapfile", "readarray", "unset"}:
-            for word in words[1:]:
-                self.variables.pop(word, None)
-        elif part.program in {"cd", "pushd"}:
-            folder = next((w for w in words[1:] if not re.fullmatch(r"--|-[LPe@]+", w)), "~/")
-            parts, is_rooted = parts_of(folder, self.cwd)
-            is_known = is_rooted and folder != "-" and all(map(is_literal, parts))
-            self.cwd = "/" + "/".join(parts) if is_known else None
-        elif part.program == "eval":
-            self.follow(Reader(" ".join(words[1:]).translate(PLAIN)).read())
-        else:
-            command = part.command()
-            if command and os.path.basename(command[0]) in SHELLS:
-                for option, script in zip(command[1:], command[2:]):
-                    if re.fullmatch(r"-\w*c", option):
-                        self.inside(Reader(script.translate(PLAIN)).read())
+    def has(self, *names: str) -> bool:
+        """Whether an option is given. Git takes the start of a long one too: --har is --hard."""
+        return any(
+            option == name or (name.startswith("--") and len(option) > 3 and name.startswith(option))
+            for option in self.options
+            for name in names
+        )
 
-    def check_heredocs(self, pipeline: list[Part]) -> None:
-        bodies = [heredoc.text for part in pipeline for heredoc in part.heredocs]
-        if not bodies or all(part.only_reads() for part in pipeline):
-            return
-        runs_it = any(os.path.basename((part.command() or [""])[0]) in SHELLS for part in pipeline)
-        for body in bodies:
-            if runs_it:
-                self.inside(Reader(body).read())
-            elif text_reaches(body):
-                reader = next(part.program for part in pipeline if not part.only_reads())
-                raise Blocked(f"a heredoc for `{reader}` that mentions src/ai/ (write the text to a file first)")
+    def says(self, *names: str) -> bool:
+        """The same for an option that makes a command harmless, which has to be written in full."""
+        return bool(self.options.intersection(names))
 
+    def is_ours(self) -> bool:
+        """Whether src/ai is in the working tree, or that can't be told."""
+        folder = self.tree if self.has_tree else self.cwd
+        return folder is None or top_with_ai(folder) is not None
 
-# --- The rules -----------------------------------------------------------------------------------
+    def covers(self, default: str | None = None) -> bool:
+        """Whether one of the paths takes in src/ai."""
+        if self.has(PATHS_FROM_FILE):
+            return self.is_ours()
+        paths = self.paths or ([default] if default else [])
+        folders = [self.cwd]
+        if self.has_tree:
+            folders.append(self.tree)  # git works from there if it is started somewhere else
+        return any(covers_ai(path, folder) for path in paths for folder in folders)
 
-
-def git_call(words: list[str], cwd: str | None) -> tuple[str, list[str], str | None]:
-    """The subcommand, its arguments, and the folder it works in."""
-    rest = words[1:]
-    while rest and rest[0].startswith("-"):
-        option = rest.pop(0)
-        if option in GIT_GLOBAL_WITH_VALUE and rest:
-            value = rest.pop(0)
-            if option in ("-C", "--work-tree"):
-                parts, is_rooted = parts_of(value, cwd)
-                cwd = "/" + "/".join(parts) if is_rooted and all(map(is_literal, parts)) else None
-    return (rest[0], rest[1:], cwd) if rest else ("", [], cwd)
+    def drops_changes(self) -> bool:
+        match self.subcommand:
+            case "reset":
+                return self.has("--hard", "--merge") and self.is_ours()
+            case "clean":
+                is_dry = self.says("-n", "--dry-run")
+                # clean.requireForce can be off
+                forced = self.has("-f", "--force") or any("requireforce" in c.lower() for c in self.config)
+                return forced and not is_dry and self.covers(".")
+            case "restore":
+                is_index_only = self.says("-S", "--staged") and not self.has("-W", "--worktree")
+                return not is_index_only and self.covers()
+            case "checkout":
+                return (self.has("-f", "--force") and self.is_ours()) or self.covers()
+            case "switch":
+                return self.has("-f", "--force", "--discard-changes") and self.is_ours()
+            case "rm":
+                return not self.says("--cached", "--dry-run", "-n") and self.covers()
+            case "stash":
+                action, *paths = self.paths or ["push"]
+                if action == "save" or (action == "push" and not paths and not self.has(PATHS_FROM_FILE)):
+                    return self.is_ours()
+                self.paths = paths
+                return action == "push" and self.covers()
+            case "checkout-index":
+                return self.has("-a", "--all") and self.is_ours()
+            case "read-tree":
+                return self.has("-u") and self.is_ours()
+            case "sparse-checkout":
+                return self.paths[:1] in (["set"], ["reapply"]) and self.is_ours()
+        return False
 
 
 def top_with_ai(folder: str) -> str | None:
@@ -585,66 +339,86 @@ def top_with_ai(folder: str) -> str | None:
     return folder if os.path.isdir(os.path.join(folder, "src", "ai")) else None
 
 
-def covers_ai(pathspec: str, cwd: str, top: str) -> bool:
-    """Whether a path given to git takes in src/ai. Git's stars cross folders."""
+def covers_ai(pathspec: str, cwd: str | None) -> bool:
+    """Whether a path given to git takes in src/ai. Git's stars cross folders. Where the folder can't
+    be told, it could be any in a checkout of this project."""
+    top = SOMEWHERE if cwd is None else top_with_ai(cwd)
     magic = re.match(r":(?:\(([^)]*)\)|([/!^]*))", pathspec)
+    is_from_top = False
     if magic:
         kinds, signs = (magic[1] or "").split(","), magic[2] or ""
         if "exclude" in kinds or "!" in signs or "^" in signs:
             return False
         pathspec = pathspec[magic.end() :]
-        if "top" in kinds or "/" in signs:
-            cwd = top
-    parts, _ = parts_of(pathspec, cwd)
+        is_from_top = "top" in kinds or "/" in signs
+    if pathspec.startswith(("/", "~")) and not is_from_top:
+        known = resolve(pathspec, None)
+        top = top_with_ai(known if known and os.path.isdir(known) else os.path.dirname(known or "/")) or top
+    if top is None:
+        return False
+    if cwd is None and set(filter(None, pathspec.split("/"))) == {".."}:
+        return True  # some folders up
+    parts, _ = parts_of(pathspec.lstrip("/") if is_from_top else pathspec, top if is_from_top or cwd is None else cwd)
     path, ai = "/" + "/".join(parts), f"{top}/src/ai"
     if ANY in path:
         return False
     if is_literal(path):
-        return f"{ai}/".startswith(f"{path}/")
-    return bool(pattern(path).match(f"{ai}/index.ts"))
+        return f"{ai}/".startswith(f"{path.rstrip('/')}/")
+    return bool(glob(path).match(f"{ai}/index.ts"))
 
 
-def check_whole_tree(part: Part) -> None:
+def calls_git(part: Part) -> list[GitCall]:
+    """One for each folder it may run in."""
     command = part.command()
     if not command or os.path.basename(command[0]) != "git":
+        return []
+    settings = [*part.settings, *part.words[: len(part.words) - len(command)]]
+    return [GitCall(command, settings, folder) for folder in part.folders]
+
+
+def only_reads(part: Part) -> bool:
+    if part.program == "git":
+        return all(call.subcommand in GIT_READS for call in calls_git(part))
+    return part.program in READ_ONLY
+
+
+# --- The rules -----------------------------------------------------------------------------------
+
+
+def find_changes(words: list[str]) -> bool:
+    """Whether a find deletes, or runs a program that isn't read-only."""
+    runs = [os.path.basename(after) for word, after in zip(words, [*words[1:], ""]) if word in FIND_RUNS]
+    return "-delete" in words or any(program not in READ_ONLY - {"find", "git"} for program in runs)
+
+
+def check_whole_folder(part: Part) -> None:
+    for call in calls_git(part):
+        if call.drops_changes():
+            raise Blocked(
+                f"git {call.subcommand} on the whole working tree, which holds src/ai/ (name the paths it's for)"
+            )
+    if part.program == "find" and find_changes(part.words):
+        starts = []
+        for word in part.words[1:]:
+            if re.match(r"[-(!]", word) and word not in ("-L", "-P", "-H"):
+                break
+            starts.append(word)
+        for folder in part.folders:
+            if any(covers_ai(start, folder) for start in starts or ["."] if not start.startswith("-")):
+                raise Blocked("find with an action that writes, on a folder that holds src/ai/ (start it lower)")
+
+
+def check_heredocs(pipeline: list[Part]) -> None:
+    """The bodies that a program which isn't read-only gets. A shell's were read as commands."""
+    readers = [part for part in pipeline if part.words and not only_reads(part) and part.program not in FOLDER_CHANGES]
+    if not readers or any(part.is_shell() for part in pipeline):
         return
-    subcommand, args, cwd = git_call(command, part.cwd)
-    options = {a for a in args[: args.index("--") if "--" in args else None] if a.startswith("-")}
-    letters = {letter for o in options if not o.startswith("--") for letter in o[1:]}
-    paths = [a for a in args if not a.startswith("-")]
-
-    def any_covers(default: str | None = None) -> bool:
-        if cwd is None:
-            return "." in (paths or [default])
-        top = top_with_ai(cwd)
-        where = paths or ([default] if default else [])
-        return top is not None and any(covers_ai(path, cwd, top) for path in where)
-
-    def is_ours() -> bool:
-        return cwd is None or top_with_ai(cwd) is not None
-
-    match subcommand:
-        case "reset":
-            drops = "--hard" in options and is_ours()
-        case "clean":
-            is_dry = "n" in letters or "--dry-run" in options
-            drops = not is_dry and ("f" in letters or "--force" in options) and any_covers(".")
-        case "restore":
-            only_index = ("--staged" in options or "S" in letters) and not ("--worktree" in options or "W" in letters)
-            drops = not only_index and any_covers()
-        case "checkout" | "switch":
-            forced = "f" in letters or bool(options & {"--force", "--discard-changes"})
-            drops = (forced and is_ours()) or (subcommand == "checkout" and any_covers())
-        case "rm":
-            drops = not options & {"--cached", "--dry-run"} and "n" not in letters and any_covers()
-        case "checkout-index":
-            drops = ("a" in letters or "--all" in options) and is_ours()
-        case "read-tree":
-            drops = "u" in letters and is_ours()
-        case _:
-            drops = False
-    if drops:
-        raise Blocked(f"git {subcommand} on the whole working tree, which holds src/ai/ (name the paths it's for)")
+    for part in pipeline:
+        for body in part.heredocs:
+            if any(text_reaches(body.text, folder) for folder in part.folders):
+                raise Blocked(
+                    f"a heredoc for `{readers[0].program}` that mentions src/ai/ (write the text to a file first)"
+                )
 
 
 def check_part(part: Part) -> None:
@@ -653,40 +427,35 @@ def check_part(part: Part) -> None:
         if path != "/dev/null" and not path.startswith("/tmp/"):
             raise Blocked(f"a redirection to {path} in a command that names src/ai/")
     words, program = part.words, part.program
-    if not words or program == "cd" or all(map(ASSIGNMENT.fullmatch, words)):
+    if not words or program in FOLDER_CHANGES:
         return
     if program not in READ_ONLY:
-        raise Blocked(f"`{words[0]}` in a command that names src/ai/ (only read-only commands may)")
+        raise Blocked(f"`{words[0].translate(PLAIN)}` in a command that names src/ai/ (only read-only commands may)")
     if program == "find" and FIND_WRITES.intersection(words):
         raise Blocked("find with an action that writes or runs commands, on src/ai/")
-    if program == "git":
-        if any(w == "--output" or w.startswith("--output=") for w in words):
+    for call in calls_git(part) if program == "git" else []:
+        if call.subcommand not in GIT_READS:
+            raise Blocked(f"git {call.subcommand}, which may write files, in a command that names src/ai/")
+        if call.has("--output") and not call.says("--output-indicator-new", "--output-indicator-old"):
             raise Blocked("git writing its output to a file, in a command that names src/ai/")
-        subcommand, _, _ = git_call(words, part.cwd)
-        if subcommand in GIT_TREE_WRITERS:
-            raise Blocked(f"git {subcommand}, which rewrites files, in a command that names src/ai/")
-
-
-def unquoted(command: str) -> str:
-    """The text with what bash removes before it reads a word taken out: line continuations, the
-    $ of $'…' and $"…", quotes and backslashes. Spellings such as s''rc, s\\rc and s$''rc read src."""
-    text = re.sub(r"\\\n", "", command)
-    text = re.sub(r"\$(?=['\"])", "", text)
-    return re.sub(r"['\"\\]", "", text)
+        if any(word_reaches(value, call.cwd) for value in call.config):
+            raise Blocked("a git setting that names src/ai/")
 
 
 def check_command(command: str, cwd: str) -> None:
-    walk = Walk(cwd, {"PWD": (cwd,), "HOME": (os.path.expanduser("~"),)})
+    walk = Walk(frozenset({cwd}))
     try:
         walk.follow(Reader(command).read())
-    except Unparseable:
+    except Unparseable as problem:
         # Its parts can't be checked one by one, so only a command that can't spell src runs.
         if re.search("src", unquoted(command), re.I):
-            raise Blocked("a command the guard can't parse (check its quoting) that mentions src") from None
+            raise Blocked(f"a command the guard can't parse ({problem}) that mentions src") from None
         return
     for part in walk.parts:
-        check_whole_tree(part)
-    if any(part.reaches() for part in walk.parts):
+        check_whole_folder(part)
+    for pipeline in walk.pipelines:
+        check_heredocs(pipeline)
+    if any(map(reaches, walk.parts)):
         for part in walk.parts:
             check_part(part)
 

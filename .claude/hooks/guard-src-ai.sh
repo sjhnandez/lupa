@@ -6,4 +6,5 @@ if ! command -v python3 >/dev/null 2>&1; then
   echo "Blocked: python3 isn't available, so the src/ai/ guard can't check this call." >&2
   exit 2
 fi
-exec python3 -I "$(dirname "${BASH_SOURCE[0]}")/guard-src-ai.py"
+# Any other failure blocks too: only 0 and 2 mean something to Claude Code.
+python3 -I "$(dirname "${BASH_SOURCE[0]}")/guard-src-ai.py" || exit 2
