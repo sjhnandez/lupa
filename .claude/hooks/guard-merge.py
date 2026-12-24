@@ -45,8 +45,11 @@ def merge_call(part: Part) -> tuple[list[str], list[str | None], set[str]] | Non
     """The pull requests that a `gh pr merge` names, the repository it may be about and its options,
     or None if the part isn't one."""
     at = next((at for at, word in enumerate(part.words) if word.rsplit("/", 1)[-1] == "gh"), None)
+    is_gh = at is not None
     if at is None:
-        return None
+        if not part.words or ANY not in part.words[0]:
+            return None
+        at = 0  # `$GH pr merge`: a program that can't be told is gh if it's used like it
     named: list[str] = []
     options: set[str] = set()
     repo = next((s.split("=", 1)[1] for s in [*part.settings, *part.words[:at]] if s.startswith("GH_REPO=")), None)
@@ -69,8 +72,16 @@ def merge_call(part: Part) -> tuple[list[str], list[str | None], set[str]] | Non
     if len(named) < 2:
         return None
     if ANY in named[:2]:
+        if not is_gh:
+            return None
         raise Blocked("can't tell which gh command this is; write it out")
-    return named[2:], [repo] if repo else list(part.variables.get("GH_REPO", (None,))), options
+    # A GH_REPO that this shell knows may not be exported, so the folder's own repository counts too.
+    return named[2:], [repo] if repo else [None, *part.variables.get("GH_REPO", ())], options
+
+
+def changes_branch(part: Part) -> bool:
+    names = {os.path.basename(word) for word in part.words}
+    return bool(names & {"git", "gh"}) and bool(names & {"checkout", "switch", "co"})
 
 
 def gh(args: list[str], folder: str) -> str:
@@ -130,6 +141,8 @@ def check(command: str, cwd: str) -> None:
         call = merge_call(part)
         if call:
             targets, repos, options = call
+            if not targets and any(map(changes_branch, walk.parts)):
+                raise Blocked("can't tell which pull request this merges after changing branch; write its number")
             for repo in repos:
                 check_merge(part, targets, repo, options, cwd)
 

@@ -520,7 +520,90 @@ describe('guard-src-ai: the gaps of issue 61', () => {
     });
   });
 
+  // What the third review found, and commands like them.
+  describe('values that are put together', () => {
+    it.each([
+      'cmd=(git reset --hard); "${cmd[@]}"',
+      'args=(reset --hard); git "${args[@]}"',
+      'args=(reset); args+=(--hard); git ${args[*]}',
+      'a=(\'docs x\' src/ai); rm -rf "${a[1]}"',
+      "printf 'git %s --hard\\n' reset | bash",
+      "printf '%s %s\\n' git stash | bash",
+      'run() { bash -c "$*"; }; run git reset --hard',
+      "x='s*'; rm -rf $x",
+      'rm -rf src/{a..c}i',
+      'git "$1" --hard',
+      'git $CMD .',
+      'GIT=$(command -v git); $GIT reset --hard',
+      "env -S 'git reset --hard'",
+      'pnpm exec git reset --hard',
+      "bash --rcfile /dev/null -c 'git reset --hard'",
+      'git ls-files -m | timeout 60 xargs git checkout --',
+      'git ls-files -m | /usr/bin/xargs git checkout --',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'cmd=(git status --short); "${cmd[@]}"',
+      'files=(\'docs/a b.md\' docs/c.md); git restore "${files[@]}"',
+      "printf '%s\\n' docs e2e | xargs ls",
+      "printf 'a%.0s' {1..400} > out.txt",
+      'touch docs/{1..3}.md docs/{a..c}.md',
+      'x=$(command -v node); $x --version',
+      'for ((i = 0; i < 3; i++)); do git status; done; git restore docs',
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('settings that git may not see', () => {
+    it.each([
+      'GIT_WORK_TREE=/tmp/x; git reset --hard',
+      'WORK_TREE=/tmp/x git reset --hard',
+      '[ -n "$CI" ] && export GIT_WORK_TREE=/tmp/x; git reset --hard',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+  });
+
+  describe('a folder with src/ai/ in it, as a whole', () => {
+    const here = process.cwd();
+
+    it.each([
+      'rm -rf "$PWD"',
+      'cd docs && rm -rf ../',
+      `mv ${here} /tmp/elsewhere`,
+      `cd / && rm -rf ${here.slice(1)}`,
+      'timeout 9 rm -rf .',
+      'rsync -a --delete /tmp/x/ ./',
+      'pnpm exec rimraf .',
+      'find -L -type f -delete',
+      `find ${join(here, '..')} -delete`,
+      'cd "$D" && rm -rf ai',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'rm -rf .next coverage docs/old',
+      'mv docs/a.md .',
+      'rsync -a docs/ ./',
+      'rsync -a --delete ./ /tmp/copy/',
+      'rm -rf /tmp/lupa-copy',
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
   describe('paths that git reads its own way', () => {
+    it.each(["git restore ':!docs'", "git checkout -- ':(exclude)docs'", "git clean -fd ':^docs'"])(
+      'blocks %j: with only exclusions, it is about everything else',
+      (command) => {
+        expect(bash(command)).toBe(2);
+      },
+    );
+
     it.each([
       'git diff --output=src/ai/x --output-indicator-new=+',
       'git stash -- .',

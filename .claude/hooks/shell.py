@@ -25,9 +25,10 @@ SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 WRAPPERS = {
     "env", "command", "builtin", "exec", "nohup", "nice", "ionice", "setsid", "time", "timeout", "xargs",
     "mise", "stdbuf", "sudo", "find", "flock", "watch", "parallel", "su", "script",
+    "pnpm", "pnpx", "npx",
 }
 # The ones that take a whole command as one word.
-TAKES_SCRIPT = {"flock", "watch", "parallel", "su", "script"}
+TAKES_SCRIPT = {"env", "flock", "watch", "parallel", "su", "script"}
 # Words after which a new command starts.
 OPENERS = {"do", "then", "else", "elif", "if", "while", "until", "!", "time", "coproc"}
 CLOSERS = {"do", "done", "then", "elif", "else", "fi", "esac"}
@@ -76,7 +77,7 @@ SOURCES = itertools.count(FIRST_SOURCE)
 @dataclass
 class Token:
     """`op`, `word`, `heredoc` (its body), `commands` (the tokens of a substitution, whose mark is in
-    `text`), `text` (what a ${…} mentions) or `arithmetic`."""
+    `text`), `text` (what a ${…} mentions), `arithmetic`, or `changes` (a variable that one sets)."""
 
     kind: str
     text: str = ""
@@ -169,9 +170,9 @@ class Reader:
                 name = ARRAY_START.fullmatch(word)[1]  # type: ignore[index]
                 self.at += 1
                 elements = self.read(in_parentheses=True)
-                out += [Token("word", f"{name}={t.text}") if t.kind == "word" else t for t in elements if t.kind != "op"]
-                word = f"{name}=" if not elements else None
-                starts = starts and word is not None
+                out += [t for t in elements if t.kind not in ("op", "word")]
+                plus = "+" if word.endswith("+=") else ""
+                word = f"{name}{plus}=" + "".join(BREAK + t.text for t in elements if t.kind == "word")
             elif char == "(" and word and word[-1] in f"!@+{STAR}{QUESTION}" and not (starts and word == "!"):
                 self.at = self.closing(self.at, "()")  # an extended glob: !(docs)
                 word = word[:-1] + STAR
@@ -268,7 +269,7 @@ class Reader:
             end = self.closing(self.at + 1, "{}", is_quoted)
             inside = self.text[self.at + 2 : end - 1]
             self.at = end
-            name = re.fullmatch(r"(\w+)(?:\[[^\]]*\])?", inside)
+            name = re.fullmatch(r"(\w+(?:\[[^\]]*\])?)", inside)
             if name:
                 return f"{VAR if is_quoted else LOOSE}{name[1]}{END}"
             # Such as ${x:-src/ai} or ${x:-$(rm …)}
@@ -285,7 +286,9 @@ class Reader:
         if self.closing(start + 1, "()") != end - 1:
             return False
         self.at = end
-        Reader(self.text[start + 2 : end - 2]).double_quoted(out, to_the_end=True)
+        inside = self.text[start + 2 : end - 2]
+        out += [Token("changes", name) for name in changed_by(inside)]
+        Reader(inside).double_quoted(out, to_the_end=True)
         return True
 
     def closing(self, start: int, pair: str, is_quoted: bool = False) -> int:
@@ -342,8 +345,14 @@ class Reader:
             Reader(token.text).double_quoted(out, to_the_end=True)
 
 
+def changed_by(arithmetic: str) -> list[str]:
+    """The variables that an expression such as n++ or n += 2 sets."""
+    after = r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)?(?:\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=))"
+    return re.findall(after, arithmetic) + re.findall(r"(?:\+\+|--)\s*([A-Za-z_]\w*)", arithmetic)
+
+
 def braces(word: str) -> list[str]:
-    """{a,b} as bash expands it. A range of letters could be anything; one of numbers spells no name."""
+    """{a,b} and {1..9} as bash expands them."""
     match = re.search(f"{OPEN}([^{OPEN}{CLOSE}]*){CLOSE}", word)
     if not match:
         return [word.translate({ord(OPEN): "{", ord(COMMA): ",", ord(CLOSE): "}"})]
@@ -351,14 +360,24 @@ def braces(word: str) -> list[str]:
     if COMMA in match[1]:
         choices = match[1].split(COMMA)
     else:
-        is_range = ".." in match[1]
-        choices = ["0" if match[1][0].isdigit() else STAR] if is_range else ["{" + match[1] + "}"]
+        choices = in_range(match[1]) if ".." in match[1] else ["{" + match[1] + "}"]
     words: list[str] = []
     for choice in choices:
         words += braces(before + choice + after)
         if len(words) > MOST_ALTERNATIVES:
             raise Unparseable("too many alternatives in braces")
     return words
+
+
+def in_range(text: str) -> list[str]:
+    """What {1..9} or {a..e} stands for, or ANY if that is too much or can't be told."""
+    ends = re.fullmatch(r"(-?\d+)\.\.(-?\d+)(?:\.\.-?\d+)?|([A-Za-z])\.\.([A-Za-z])", text)
+    if not ends:
+        return [ANY]
+    first, last = (int(ends[1]), int(ends[2])) if ends[1] else (ord(ends[3]), ord(ends[4]))
+    if abs(last - first) >= MOST_ALTERNATIVES // 2 or re.match(r"-?0\d", text):
+        return [ANY]
+    return [str(n) if ends[1] else chr(n) for n in range(min(first, last), max(first, last) + 1)]
 
 
 def unquoted(command: str) -> str:
@@ -488,6 +507,9 @@ class Walk:
             elif token.kind == "text":
                 self.at += 1
                 self.mention([token])
+            elif token.kind == "changes":
+                self.at += 1
+                self.know(token.text, [ANY])
             else:
                 return token
         return None
@@ -613,7 +635,7 @@ class Walk:
             words = [self.spelled(word) for word in part.marked[1:]]
             while words and re.fullmatch(r"-[neE]+" if part.program == "echo" else "--", words[0]):
                 words.pop(0)
-            text = " ".join(words) if part.program == "echo" else "\n".join(words).replace("%s", "")
+            text = " ".join(words) if part.program == "echo" else formatted(*words[:1], words=words[1:])
             texts.append(text.replace("\\n", "\n"))
         return "\n".join(texts)
 
@@ -861,12 +883,19 @@ class Walk:
                         part.heredocs += map(self.spelled, words)
             while part.marked[:1] in (["builtin"], ["command"]) and part.marked[1:2] not in (["-v"], ["-V"]):
                 part.marked = part.marked[2 if part.marked[1:2] in (["-p"], ["--"]) else 1 :]
-            if part.marked[:1] == ["xargs"]:
-                part.marked = with_input(part.marked)
+            names = [os.path.basename(word) for word in part.marked]
+            if names[:1] and names[0] in WRAPPERS and "xargs" in names:
+                at = names.index("xargs")
+                part.marked[at:] = with_input(part.marked[at:])
             part.words, part.settings, part.outputs, part.mentions = (
                 [SOURCE.sub(lambda m: ANY if m[0][0] == ANY else "", word) for word in words]
                 for words in (part.marked, part.marked_settings, outputs, inputs)
             )
+            part.settings = [
+                f"{name}={element}"
+                for name, _, value in (setting.partition("=") for setting in part.settings)
+                for element in (value.split(BREAK)[1:] if value.startswith(BREAK) else [value])
+            ]
             marks = SOURCE.findall("".join([*part.marked, *part.marked_settings]))
             part.given = [self.texts[mark] for mark in marks if self.texts.get(mark)]
             parts.append(part)
@@ -896,12 +925,15 @@ class Walk:
 
         def value(variable: re.Match[str]) -> str:
             is_loose = variable[1] == LOOSE
-            return re.sub(r"\s+", BREAK, chosen[variable[2]]) if is_loose else chosen[variable[2]]
+            found = chosen[variable[2]]
+            if is_loose and splits:
+                return re.sub(r"\s+", BREAK, found).translate({ord(c): SPECIAL[c] for c in "*?["})
+            return found.replace(BREAK, " ") if variable[2] in ("*",) or variable[2].endswith("[*]") else found
 
         filled = VARIABLE.sub(value, text)
         if not splits:
-            return [filled.replace(BREAK, " ")]
-        can_vanish = LOOSE in text or f"{VAR}@{END}" in text
+            return [filled if f"={BREAK}" in text else filled.replace(BREAK, " ")]
+        can_vanish = LOOSE in text or f"@{END}" in text or f"@]{END}" in text
         return [word for word in filled.split(BREAK) if word or not can_vanish]
 
     def value(self, name: str) -> tuple[str, ...]:
@@ -914,7 +946,13 @@ class Walk:
         if name.isdigit() and name != "0" and "@" in self.variables:
             args = [value.split(BREAK) for value in self.variables["@"]]
             return tuple(dict.fromkeys(a[int(name) - 1] if int(name) <= len(a) else "" for a in args))
-        return self.variables.get(name, (ANY,))
+        name, _, subscript = name.partition("[")
+        values = self.variables.get(name, (ANY,))
+        if subscript in ("@]", "*]"):
+            return tuple(value.removeprefix(BREAK) for value in values)
+        # One element of an array could be any of them.
+        elements = [e for v in values for e in (v.split(BREAK)[1:] if v.startswith(BREAK) else [v])]
+        return tuple(dict.fromkeys(elements)) or ("",)
 
     def position(self, args: list[str]) -> None:
         """Sets $1, $2 and so on."""
@@ -949,6 +987,9 @@ class Walk:
         elif program in {"read", "mapfile", "readarray", "unset", "getopts"} or words[:2] == ["printf", "-v"]:
             for word in words[1:]:
                 self.know(word, [ANY])
+        elif program == "let":
+            for name in changed_by(" ; ".join(words[1:])):
+                self.know(name, [ANY])
         elif program in {"cd", "pushd", "popd"}:
             return self.change_folder(program, words[1:])
         elif program == "exit":
@@ -993,7 +1034,7 @@ class Walk:
         at, has_script = 0, False
         while at < len(args) and re.match(r"[-+]", args[at]):
             has_script = has_script or bool(re.fullmatch(r"-\w*c\w*", args[at]))
-            at += 2 if re.fullmatch(r"[-+]\w*[oO]", args[at]) else 1
+            at += 2 if re.fullmatch(r"[-+]\w*[oO]|--rcfile|--init-file", args[at]) else 1
         if at < len(args) and has_script:
             self.script(self.spelled(args[at]), args=args[at + 2 :])
         elif at < len(args) and args[at].startswith("/dev/fd/"):
@@ -1007,6 +1048,20 @@ class Walk:
         is_certain = all(folder is not None and os.path.isdir(folder) for folder in found)
         self.visited |= found
         return frozenset(found), NOWHERE if is_certain else self.folders
+
+
+def formatted(template: str = "", words: list[str] | None = None) -> str:
+    """What printf makes of its format and its words, going round as long as there are words left."""
+    left, out = list(words or []), ""
+    while True:
+        count = len(left)
+
+        def fill(directive: re.Match[str]) -> str:
+            return "%" if directive[0] == "%%" else left.pop(0) if left else ""
+
+        out += re.sub(r"%(?:%|[-+ #0-9.]*(?:\([^)]*\))?[a-zA-Z])", fill, template)
+        if not left or len(left) == count:
+            return out
 
 
 def with_input(words: list[str]) -> list[str]:

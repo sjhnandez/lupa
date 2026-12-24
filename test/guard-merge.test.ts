@@ -116,6 +116,10 @@ describe('guard-merge', () => {
     "trap 'gh pr merge 7' EXIT",
     "flock /tmp/l -c 'gh pr merge 7'",
     'command gh pr merge 7',
+    'cmd=(gh pr merge 7); "${cmd[@]}"',
+    "printf 'gh pr merge %s --squash\\n' 7 | bash",
+    'GH=$(command -v gh); $GH pr merge 7',
+    "bash --rcfile /dev/null -c 'gh pr merge 7'",
     'bash -c "$(cat <<\'EOF\'\ngh pr merge 7\nEOF\n)"',
   ])('finds the merge in %j', (command) => {
     const result = run(command, { files: 'src/ai/index.ts' });
@@ -130,6 +134,9 @@ describe('guard-merge', () => {
     'echo 7 | xargs gh pr merge --squash',
     'cd "$X" && gh pr merge 7',
     'gh pr $ACTION 7',
+    'echo 7 | timeout 60 xargs gh pr merge --squash',
+    'gh pr checkout 12 && gh pr merge --squash',
+    'git switch other; gh pr merge --squash',
   ])('blocks %s: which pull request, or how, cannot be told', (command) => {
     const result = run(command);
     expect(result.status).toBe(2);
@@ -142,6 +149,19 @@ describe('guard-merge', () => {
     expect(status).toBe(0);
     expect(calls).toContain('pr view 7');
     expect(calls).toContain('pr view 8');
+  });
+
+  it('checks every pull request of a range, and none that a counter reaches unseen', () => {
+    const { calls } = run('for n in 16{5..7}; do gh pr merge $n --squash; done');
+    for (const number of [165, 166, 167]) expect(calls).toContain(`pr view ${number}`);
+    for (const command of [
+      'n=165; while [ $n -lt 168 ]; do gh pr merge $n; ((n++)); done',
+      'n=165; while [ $n -lt 168 ]; do gh pr merge $n; let n++; done',
+      'for ((n = 165; n < 168; n++)); do gh pr merge $n; done',
+      'n=165; : $((n += 1)); gh pr merge $n',
+    ]) {
+      expect(run(command).status, command).toBe(2);
+    }
   });
 
   it('asks from the folder that the merge runs in', () => {
@@ -157,10 +177,14 @@ describe('guard-merge', () => {
   it('asks about the repository that GH_REPO names', () => {
     expect(run('export GH_REPO=owner/repo; gh pr merge 7').calls).toContain('view 7 -R owner/repo');
     expect(run('export GH_REPO=$X; gh pr merge 7').status).toBe(2);
+    // Without export gh doesn't see it, so this folder's repository is asked about too.
+    expect(run('GH_REPO=owner/repo; gh pr merge 7').calls).toContain('view 7 --json');
   });
 
   it.each([
     "F='--squash --admin'; gh pr merge 7 $F",
+    'cmd=(gh pr merge 5 --admin); "${cmd[@]}"',
+    'args=(pr merge 5 --admin); gh "${args[@]}"',
     "trap 'gh pr merge 7 --admin' EXIT",
     'm() { gh pr merge "$@"; }; m 7 --admin',
   ])('finds --admin in %j', (command) => {
