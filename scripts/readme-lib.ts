@@ -51,6 +51,9 @@ export function evalSection(report: EvalReport): string {
   const parts = [
     `Measured on ${createdAt.slice(0, 10)}. Each was asked ${times}${report.complete ? '' : ' at most, since the run stopped at its cost cap'}.`,
   ];
+  if (!report.everyCase || report.split !== 'all') {
+    parts.push('**Only some of the questions were asked,** so this is not the full measurement.');
+  }
   if (parse.length > 0) {
     parts.push(
       `**Understanding questions**${hasTest ? ', on the ones held back while the prompt was written' : ''}:`,

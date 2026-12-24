@@ -62,7 +62,8 @@ works and the ask bar says why it doesn't. That makes this part safe to do early
    log yet. They don't need the launch, or the AI.
 
 5. **Maintainer:** film the README again, now with the real AI: `pnpm readme:media --url https://lupa.superseb.xyz`. It
-   asks one question and one explanation live, for a cent or two.
+   asks one question and one explanation live, for a cent or two. It opens browser windows, so run it on a computer
+   with a screen. If Cloudflare shows its check in one, complete it there: the film waits, and leaves it out.
 6. **Claude Code:** take the notes about demo mode and the launch out of the README.
 
 ## 4. Releasing 1.0.0

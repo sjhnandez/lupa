@@ -55,6 +55,14 @@ describe('evalSection', () => {
     expect(evalSection({ ...comparison, complete: false })).toContain('stopped at its cost cap');
     expect(evalSection(comparison)).not.toContain('cost cap');
   });
+
+  it.each([{ everyCase: false }, { split: 'dev' as const }])(
+    'says when only a part was asked: %o',
+    (part) => {
+      expect(evalSection({ ...comparison, ...part })).toContain('Only some of the questions');
+      expect(evalSection(comparison)).not.toContain('Only some of the questions');
+    },
+  );
 });
 
 describe('README.md', () => {

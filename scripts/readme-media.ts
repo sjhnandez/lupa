@@ -6,7 +6,8 @@
  *
  * `pnpm readme:media --url https://lupa.superseb.xyz` films that site instead. There the examples are recorded
  * answers, but the question that needs a choice and the explanation ask the real AI and cost a few cents, so
- * that one is the maintainer's to run (plan 0.2 rule 2).
+ * that one is the maintainer's to run (plan 0.2 rule 2). It opens a window, because Cloudflare may ask for a click
+ * before a live answer: the film waits for it, and leaves it out.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -40,6 +41,9 @@ const TYPED = 'Uber rides over $20 since August';
 const UNCLEAR = isDemo ? 'How much have I spent on Uber?' : "How much have I spent at Rosa's?";
 
 const SIZE = { width: 1000, height: 720 };
+
+/** Cloudflare's check needs a person, who needs a moment. */
+const PATIENCE_MS = isDemo ? 30_000 : 180_000;
 
 /** Cloudflare's widget, as in e2e/ask.spec.ts: the demo reaches nothing outside this machine. */
 const WIDGET = `window.turnstile = {
@@ -116,6 +120,7 @@ async function film(browser: Browser, frames: string): Promise<string> {
     colorScheme: 'light',
     reducedMotion: 'reduce',
   });
+  context.setDefaultTimeout(PATIENCE_MS);
   const page = await context.newPage();
   await prepare(page);
 
@@ -181,11 +186,18 @@ async function film(browser: Browser, frames: string): Promise<string> {
   await shot(0.6);
   await explain.click();
   const again = page.getByRole('button', { name: 'Try again', exact: true });
-  for (let taken = 0; taken < 200 && !(await again.isVisible()); taken += 1) {
-    await shot(0.12);
+  const botCheck = page.getByText('Cloudflare needs you to confirm');
+  const deadline = Date.now() + PATIENCE_MS;
+  while (Date.now() < deadline && !(await again.isVisible())) {
+    if (!(await botCheck.isVisible())) await shot(0.12);
     await page.waitForTimeout(100);
   }
   await again.waitFor();
+  // The button says the same after a failure, which leaves this place empty, or with only a notice.
+  const explanation = await page.getByRole('status', { name: 'Explanation' }).innerText();
+  if (explanation === '' || /^Stopped|isn't shown/.test(explanation)) {
+    throw new Error(`There is no explanation to film: ${explanation || 'it failed'}.`);
+  }
   await shot(3.5);
 
   await type(TYPED);
@@ -281,7 +293,10 @@ const frames = mkdtempSync(join(tmpdir(), 'lupa-film-'));
 try {
   mkdirSync(OUT, { recursive: true });
   // Without it, letters stand at whole pixels, unevenly.
-  const browser = await chromium.launch({ args: ['--font-render-hinting=none'] });
+  const browser = await chromium.launch({
+    headless: isDemo,
+    args: ['--font-render-hinting=none'],
+  });
   try {
     const [list] = await Promise.all([film(browser, frames), takeStills(browser)]);
     makeGif(list, join(OUT, 'demo.gif'));
