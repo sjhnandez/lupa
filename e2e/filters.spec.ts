@@ -131,7 +131,7 @@ test.describe('with the keyboard', () => {
 
 const PANELS = {
   en: ['Period', 'Category', 'Merchant', 'Amount'],
-  es: ['Período', 'Categoría', 'Comercio', 'Monto'],
+  es: ['Periodo', 'Categoría', 'Comercio', 'Monto'],
 } as const;
 
 for (const locale of LOCALES) {

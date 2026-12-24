@@ -69,29 +69,30 @@ ADR 0001.
 
 ## Commands
 
-| Command                                                         | What it does                                                                                   |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                                      | Dev server on http://localhost:3100 (3000 and 3001 are taken on this machine)                  |
-| `pnpm check`                                                    | Every local gate, in CI order; stops at the first failure. `pnpm check:fast` for static + unit |
-| `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm i18n:check` | Static checks                                                                                  |
-| `pnpm test`                                                     | Unit and component tests (`test:unit`, `test:component`, `test:coverage`)                      |
-| `pnpm test:contract`                                            | The AI contract on the fake. `--real` runs it on src/ai/ and calls the API: the maintainer's   |
-| `pnpm test:storybook`                                           | Every story in Chromium, in both themes, with axe failing on any violation                     |
-| `pnpm test:integration`                                         | Testcontainers Postgres 17 (Docker)                                                            |
-| `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 175 KB gzipped, ADR 0017)                            |
-| `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build             |
-| `pnpm test:visual`, `pnpm test:visual:update`                   | Screenshots inside the Playwright Docker image                                                 |
-| `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                 |
-| `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%); `MUTATION_PART=words` runs one of six parts  |
-| `pnpm security`                                                 | gitleaks over the history and `pnpm audit --prod`                                              |
-| `pnpm retro`                                                    | At a milestone's end: churn, quick fixes and reverts, as AI-log clues (`--since`)              |
-| `pnpm storybook`                                                | Storybook on port 6006                                                                         |
-| `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                           |
-| `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)            |
-| `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`   |
-| `pnpm examples:record`                                          | Asks the fake the 48 examples, as a dry run. `--real` records `src/ai/`: the maintainer's      |
-| `pnpm eval`                                                     | Grades 144 cases on the fake: all must be right. `--impl real` asks src/ai/: the maintainer's  |
-| `pnpm bench:query`                                              | Times `/api/query` per view kind on `pnpm start`; fails over 300 ms at p95; see `/measure`     |
+| Command                                                         | What it does                                                                                                                              |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                                      | Dev server on http://localhost:3100 (3000 and 3001 are taken on this machine)                                                             |
+| `pnpm check`                                                    | Every local gate, in CI order; stops at the first failure. `pnpm check:fast` for static + unit                                            |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm i18n:check` | Static checks                                                                                                                             |
+| `pnpm test`                                                     | Unit and component tests (`test:unit`, `test:component`, `test:coverage`)                                                                 |
+| `pnpm test:contract`                                            | The AI contract on the fake. `--real` runs it on src/ai/ and calls the API: the maintainer's                                              |
+| `pnpm test:storybook`                                           | Every story in Chromium, in both themes, with axe failing on any violation                                                                |
+| `pnpm test:integration`                                         | Testcontainers Postgres 17 (Docker)                                                                                                       |
+| `pnpm build`, `pnpm bundle:check`                               | Production build; first-load JS budget (≤ 175 KB gzipped, ADR 0017)                                                                       |
+| `pnpm test:e2e`                                                 | Playwright: Chromium, Firefox, WebKit, Pixel 7, iPhone 15, on the production build                                                        |
+| `pnpm test:visual`, `pnpm test:visual:update`                   | Screenshots inside the Playwright Docker image                                                                                            |
+| `pnpm lighthouse`                                               | Lighthouse CI, mobile, on the production build                                                                                            |
+| `pnpm mutation`                                                 | StrykerJS on `src/core` and `src/server` (≥ 70%); `MUTATION_PART=words` runs one of six parts                                             |
+| `pnpm security`                                                 | gitleaks over the history and `pnpm audit --prod`                                                                                         |
+| `pnpm retro`                                                    | At a milestone's end: churn, quick fixes and reverts, as AI-log clues (`--since`)                                                         |
+| `pnpm storybook`                                                | Storybook on port 6006                                                                                                                    |
+| `pnpm db:up`, `pnpm db:down`                                    | Local Postgres 17 (`docker compose`)                                                                                                      |
+| `pnpm db:generate`                                              | SQL migration from `src/db/schema.ts` (commit it; hand-written ones use `--custom`)                                                       |
+| `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:materialize`        | Migrations, catalog, rolling window. Docker database unless `.env.local` sets `DATABASE_URL`                                              |
+| `pnpm examples:record`                                          | Asks the fake the 48 examples, as a dry run. `--real` records `src/ai/`: the maintainer's                                                 |
+| `pnpm eval`                                                     | Grades 144 cases on the fake: all must be right. `--impl real` asks src/ai/: the maintainer's                                             |
+| `pnpm bench:query`                                              | Times `/api/query` per view kind on `pnpm start`; fails over 300 ms at p95; see `/measure`                                                |
+| `pnpm readme:evals`, `pnpm readme:media`                        | The README's results, from `latest.json`, and its pictures, in demo mode. `--url` films the live site and calls the API: the maintainer's |
 
 Modules that Node scripts import directly (`src/core`, `src/data`, `src/db`) use relative imports
 with `.ts` extensions and no `@/` alias, because Node runs those scripts without a bundler.
@@ -134,11 +135,13 @@ evals/                 the eval cases (cases/dev/, cases/test/, in YAML) and the
                        /evals shows its latest.json
 e2e/                   Playwright specs; e2e/visual/ has the screenshot baselines
 test/                  shared test helpers, setup files and repository-level tests
-scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy (Node runs .ts)
+scripts/               check, i18n check, bundle budget, visual, db migrate/seed/deploy, the README's results and
+                       pictures (Node runs .ts)
 lint/                  our own ESLint rules (log-reasons), each with a test in test/
 infra/                 cloudflare/ (Terraform for the DNS record and the bot check: a draft the maintainer applies)
 docs/                  plan, architecture, interpretation rules, data, the AI contract, evals, runbook, launch,
-                       threat-model, mutation-testing, qa/ (the screen-reader script and its log), ADRs, AI log;
+                       threat-model, testing, mutation-testing, accessibility, i18n-glossary, qa/ (the screen-reader
+                       script and its log), media/ (the README's pictures), ADRs, AI log;
                        test/docs.test.ts checks their examples and links against the code
 .claude/               settings (permissions, hooks), agents, commands
 ```

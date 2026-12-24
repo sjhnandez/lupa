@@ -12,10 +12,9 @@ or hands (plan 0.3); Claude Code does the rest. Parts 1 and 2 don't wait for eac
 | Decide which models to compare ([#142](https://github.com/sjhnandez/lupa/issues/142)), before paying for the comparison                                              | Maintainer  |
 | Write `src/ai/` ([ai-contract.md](ai-contract.md)), until `pnpm test:contract --real` passes                                                                         | Maintainer  |
 | Add the repository secret `ANTHROPIC_API_KEY_EVALS` on GitHub                                                                                                        | Maintainer  |
-| Ask everything: `pnpm eval --impl real --max-cost 10` ([evals.md](evals.md)). Merge the report it writes                                                             | Maintainer  |
+| Ask everything: `pnpm eval --impl real --max-cost 10` ([evals.md](evals.md)). Put the results in the README with `pnpm readme:evals`, and merge both                 | Maintainer  |
 | Record the 48 examples with the model that the report recommends for questions: `pnpm examples:record --real --model <model>`. Merge `data/examples/recordings.json` | Maintainer  |
 | Put the report's two models in `AI_MODEL_PARSE` and `AI_MODEL_EXPLAIN`, for production                                                                               | Claude Code |
-| Take the README's pictures again, now of recorded answers, and put the results in its table                                                                          | Claude Code |
 
 If the report misses the launch gate (plan 9.7), the launch moves a week. Nothing else in this list changes.
 
@@ -61,6 +60,11 @@ works and the ask bar says why it doesn't. That makes this part safe to do early
 
 4. **Maintainer:** the 30 minutes with a screen reader ([the script](qa/screen-readers.md)), if they aren't in its
    log yet. They don't need the launch, or the AI.
+
+5. **Maintainer:** film the README again, now with the real AI: `pnpm readme:media --url https://lupa.superseb.xyz`. It
+   asks one question and one explanation live, for a cent or two. It opens browser windows, so run it on a computer
+   with a screen. If Cloudflare shows its check in one, complete it there: the film waits, and leaves it out.
+6. **Claude Code:** take the notes about demo mode and the launch out of the README.
 
 ## 4. Releasing 1.0.0
 
