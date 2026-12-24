@@ -67,6 +67,9 @@ describe('guard-merge', () => {
     'gh pr merge -R owner/repo 7 --squash',
     'gh pr merge 7 --squash --auto',
     'for ((i = 0; i < 3; i++)) { echo $i; }; gh pr merge 7',
+    'gh pr merge --squash && git checkout main',
+    'gh pr merge --squash --delete-branch && git switch main && git pull',
+    '(N=7; gh pr merge $N)',
   ])('allows %s when no file is under src/ai/', (command) => {
     const result = run(command);
     expect(result.status).toBe(0);
@@ -137,6 +140,9 @@ describe('guard-merge', () => {
     'gh pr $ACTION 7',
     'if pnpm test; then N=5; fi; gh pr merge $N --squash',
     'gh pr merge ${N:-7}',
+    '(N=5); gh pr merge $N',
+    'echo x | N=5; gh pr merge $N',
+    'while x; do gh pr merge --squash; git switch other; done',
     'echo 7 | timeout 60 xargs gh pr merge --squash',
     'gh pr checkout 12 && gh pr merge --squash',
     'git switch other; gh pr merge --squash',
@@ -165,6 +171,11 @@ describe('guard-merge', () => {
     ]) {
       expect(run(command).status, command).toBe(2);
     }
+  });
+
+  it('checks the arguments of a function with and without a shift that may be skipped', () => {
+    const { calls } = run('m() { [ "$1" = -q ] && shift; gh pr merge "$@"; }; m 5 --squash');
+    expect(calls).toContain('pr view 5 --json');
   });
 
   it('asks from the folder that the merge runs in', () => {

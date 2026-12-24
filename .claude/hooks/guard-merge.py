@@ -16,6 +16,7 @@ command mentions merging and can't be read, if the pull request or its repositor
 the command, or if GitHub can't be asked for the files. Exit code 2 blocks the call.
 """
 
+import itertools
 import json
 import os
 import re
@@ -145,9 +146,10 @@ def check(command: str, cwd: str) -> None:
         if calls_api and any(API_MERGE.search(text) for part in pipeline for text in [*part.heredocs, *part.given]):
             raise Blocked("merging through the API skips this guard; use `gh pr merge`")
     merges = [(part, *call) for part in walk.parts if (call := merge_call(part))]
-    for _, targets, repos, options in merges:
+    for part, targets, repos, options in merges:
         check_words(targets, repos, options)
-        if not targets and any(map(changes_branch, walk.parts)):
+        earlier = walk.parts if part.repeats else itertools.takewhile(lambda other: other is not part, walk.parts)
+        if not targets and any(map(changes_branch, earlier)):
             raise Blocked("can't tell which pull request this merges after changing branch; write its number")
     give_up_after(MOST_SECONDS_FOR_GITHUB)
     for part, targets, repos, _ in merges:

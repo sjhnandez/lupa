@@ -461,6 +461,7 @@ class Part:
     given: list[str] = field(default_factory=list)
     folders: Folders = NOWHERE
     variables: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    repeats: bool = False  # in a loop, where what follows it may also come before it
     # The words and settings with the marks of substitutions still in them.
     marked: list[str] = field(default_factory=list)
     marked_settings: list[str] = field(default_factory=list)
@@ -494,6 +495,7 @@ class Walk:
         self.variables: dict[str, tuple[str, ...]] = dict(parent.variables) if parent else {}
         self.functions: dict[str, list[Token]] = dict(parent.functions) if parent else {}
         self.calls: tuple[str, ...] = parent.calls if parent else ()
+        self.loops: int = parent.loops if parent else 0  # how many it is in
         self.parts: list[Part] = []
         self.pipelines: list[list[Part]] = []
         self.own: list[Part] = []  # without the parts that have a shell, and an input, of their own
@@ -594,10 +596,10 @@ class Walk:
                 self.at += 1
             if self.next() is None or self.next_ends(ends):
                 return
-            before = self.folders
+            before, variables = self.folders, dict(self.variables)
             succeeded, failed = self.and_or()
             if self.next_is("&"):
-                self.folders = before
+                self.folders, self.variables = before, variables
             elif succeeded | failed:
                 self.go(succeeded | failed)
             else:
@@ -610,7 +612,7 @@ class Walk:
     def and_or(self) -> tuple[Folders, Folders]:
         """The folders it may leave the shell in, for when it succeeds and for when it fails."""
         succeeded, failed = self.pipeline()
-        names = set(self.variables)
+        variables = dict(self.variables)
         while self.next_is("&&", "||"):
             is_and = self.next_is("&&")
             self.at += 1
@@ -624,7 +626,7 @@ class Walk:
                 succeeded, failed = then_succeeded, failed | then_failed
             else:
                 succeeded, failed = succeeded | then_succeeded, then_failed
-        self.doubt(names)
+        self.doubt(variables)
         return succeeded, failed
 
     def pipeline(self) -> tuple[Folders, Folders]:
@@ -637,14 +639,15 @@ class Walk:
                 self.at += 1  # its name
             if self.next_is("-p", kind="word"):
                 self.at += 1
-        before, first = self.folders, len(self.own)
+        before, first, variables = self.folders, len(self.own), dict(self.variables)
         succeeded, failed, is_whole = self.command()
         while self.next_is("|", "|&"):
+            # Each command of a pipeline has a shell of its own.
             self.at += 1
-            self.folders = before
+            self.folders, self.variables = before, dict(variables)
             self.newlines()
             self.command()
-            # Each command of a pipeline has a shell of its own.
+            self.variables = dict(variables)
             succeeded = failed = before
             is_whole = True
         self.folders = before
@@ -687,11 +690,11 @@ class Walk:
         if token.kind == "arithmetic":
             self.at += 1
         elif token.kind == "op" and token.text == "(":
-            before = self.folders
+            before, variables = self.folders, dict(self.variables)
             self.at += 1
             self.commands(")")
             self.expect(")")
-            self.folders, self.is_over = before, False
+            self.folders, self.variables, self.is_over = before, variables, False
         elif token.kind == "op" and token.text == "{":
             self.at += 1
             self.commands("}")
@@ -716,11 +719,11 @@ class Walk:
 
     def branch(self, *ends: str) -> Folders:
         """The folders after a branch that starts where the shell is now, which stays there."""
-        before, names = self.folders, set(self.variables)
+        before, variables = self.folders, dict(self.variables)
         self.commands(*ends)
         after = NOWHERE if self.is_over else self.folders
         self.folders, self.is_over = before, False
-        self.doubt(names)
+        self.doubt(variables)
         return after
 
     def leave(self, after: Folders) -> None:
@@ -746,7 +749,8 @@ class Walk:
 
     def repeat(self, body: Callable[[], None]) -> None:
         """Follows a loop until going round again leads to no other folder and no other value."""
-        start, outer, names = self.at, self.jumped, set(self.variables)
+        start, outer, variables = self.at, self.jumped, dict(self.variables)
+        self.loops += 1
         for _ in range(MOST_ROUNDS):
             self.at, before, known, self.jumped = start, self.folders, dict(self.variables), NOWHERE
             body()
@@ -757,8 +761,9 @@ class Walk:
         else:
             if self.folders != before:
                 self.go(self.folders | {None})
+        self.loops -= 1
         self.jumped = outer | self.jumped  # `break 2`
-        self.doubt(names)
+        self.doubt(variables)
 
     def loop(self) -> None:
         def body() -> None:
@@ -940,7 +945,7 @@ class Walk:
         return SOURCE.sub(lambda mark: self.paths.get(mark[1], ANY) if mark[0][0] == ANY else "", word)
 
     def add(self, part: Part) -> None:
-        part.folders, part.variables = self.folders, dict(self.variables)
+        part.folders, part.variables, part.repeats = self.folders, dict(self.variables), self.loops > 0
         self.parts.append(part)
         self.own.append(part)
         if len(self.parts) > MOST_PARTS:
@@ -1004,11 +1009,13 @@ class Walk:
         """Sets $1, $2 and so on."""
         self.variables["@"] = (BREAK.join(args),)
 
-    def doubt(self, names: set[str]) -> None:
-        """A variable that isn't in `names` was first set in a part that may have been skipped."""
-        for name in self.variables.keys() - names:
+    def doubt(self, before: dict[str, tuple[str, ...]]) -> None:
+        """What changed since `before` did so in a part that may have been skipped."""
+        for name in self.variables.keys() - before.keys():
             if ANY not in self.variables[name]:
                 self.variables[name] += (ANY,)
+        if "@" in before:  # the arguments, which `shift` and `set --` replace
+            self.variables["@"] = tuple(dict.fromkeys((*before["@"], *self.variables["@"])))
 
     def know(self, name: str, values: list[str]) -> None:
         """Adds values that a variable may have: an earlier one may still hold, if this is skipped."""

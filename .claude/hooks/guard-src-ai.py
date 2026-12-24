@@ -18,11 +18,11 @@ call runs in and keeping every folder that each part of it could be running in. 
    take away a checkout, or a folder above one.
 
 A command that can't be read, such as one with unbalanced quotes, is blocked if its text, with quotes,
-backslashes and line continuations removed as bash would, mentions src in any case or a git or find
-command from rule 3, and runs otherwise.
+backslashes and line continuations removed as bash would, mentions src in any case or a command from
+rule 3, and runs otherwise. One that takes too long to follow is blocked.
 
 This is a seatbelt, not a sandbox: a script in a file, or a path that a program puts together
-itself, isn't seen. The permission rules in settings.json deny the file tools too, and the
+itself, isn't seen, and issue 169 lists commands that are known to get past. The permission rules in settings.json deny the file tools too, and the
 `authorship` CI job is the backstop for anything a shell command hides. Exit code 2 blocks the call.
 Apart from the unreadable case above, any error inside the guard also blocks (it fails closed).
 """
@@ -571,6 +571,21 @@ def check_heredocs(pipeline: list[Part]) -> None:
                 )
 
 
+def paths_of_diff(part: Part, words: list[str]) -> list[str]:
+    """The paths of a git diff or status: after `--`, or else the words that are a file or folder in
+    every place it may run, or that can't be told. With only exclusions, it is about everything else."""
+    if "--" in part.words:
+        paths = part.words[part.words.index("--") + 1 :]
+    else:
+        folders = [folder or SOMEWHERE for folder in part.folders]
+        paths = [
+            word
+            for word in words
+            if ANY in word or all(folder != SOMEWHERE and os.path.exists(os.path.join(folder, word)) for folder in folders)
+        ]
+    return [] if all(map(is_exclusion, paths)) else paths
+
+
 def lists_ai(part: Part) -> bool:
     """Whether it lists files, and src/ai is where it looks."""
     words = [word for word in part.words[1:] if not word.startswith("-")]
@@ -583,8 +598,10 @@ def lists_ai(part: Part) -> bool:
             paths = words[1:]
         case "ls":
             paths = words
-        case "git" if words[:1] in (["ls-files"], ["grep"], ["diff"], ["status"]):
-            paths = words[2:] if words[0] == "grep" else words[1:] if words[0] == "ls-files" else []
+        case "git" if words[:1] in (["ls-files"], ["grep"]):
+            paths = words[2:] if words[0] == "grep" else words[1:]
+        case "git" if words[:1] in (["diff"], ["status"]):
+            paths = paths_of_diff(part, words[1:])
         case _:
             return False
     names = [word.partition("=")[2] for word in part.words if word.startswith("--include=")]

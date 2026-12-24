@@ -30,13 +30,14 @@ reads the log for mistakes that happened twice and turns each into a check.
   past commands wrote a file there through one, but a `git reset --hard` in M1 would have discarded any work in it.
 - **How it was caught:** `/code-review` on #60, and for the two others, reading the code for #61 and trying them.
 - **Fix:** both hooks read a command as bash would (`.claude/hooks/shell.py`) and follow folders and variables through
-  it. The first version had holes of its own: `/code-review` on #167 found 20, two of which the old hook had blocked. It
-  kept one folder where a `cd` that fails, or is skipped, leaves several possible. The second version keeps them all.
-  It was compared with the old one on 6,872 commands from past sessions: 70 more are blocked, 64 of them Python heredocs
-  that mention the folder, and 54 fewer, mostly `cd` before a command that only reads.
+  it. The first version had holes of its own: `/code-review` on #167 found 20, two of which the old hook had blocked.
+  Four more reviews found 19, 17, 16 and 15 cases. The maintainer had #167 merged with the last 11 of those open: the
+  old hook had them too, and they are in #169. On 6,990 commands from past sessions the new hook blocks 83 more, 64 of
+  them Python heredocs that mention the folder, and 54 fewer, mostly `cd` before a command that only reads.
 - **Lesson:** a check on a language needs a reader of that language. A list of known holes is a reason to look for
   others of the same kind, in the same place and in its siblings. And a stricter guard should be tried on
-  past work first, or it gets in the way until someone turns it off.
+  past work first, or it gets in the way until someone turns it off. When every review finds as much as the one
+  before, more of the same won't finish it: say so and ask, and look for a guard of another kind.
 - **Enforced by:** "the gaps of issue 61" in `test/claude-hooks.test.ts`, which also lists what must stay allowed, and
   the merges that `test/guard-merge.test.ts` hides in comments, heredocs and scripts. A script in a file is still not seen: for
   that there is the `authorship` job.
