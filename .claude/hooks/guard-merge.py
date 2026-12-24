@@ -25,7 +25,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from shell import ANY, PLAIN, Part, Reader, Unparseable, Walk, unquoted  # noqa: E402 - python3 -I leaves it out
+from shell import ANY, PLAIN, Part, Unparseable, read_command, unquoted  # noqa: E402 - python3 -I leaves it out
 
 AI_FILE = re.compile(r"^src/ai(/|$)")
 API_MERGE = re.compile(r"pulls/[^/\s]+/merge\b|mergePullRequest|enablePullRequestAutoMerge", re.IGNORECASE)
@@ -41,9 +41,9 @@ class Blocked(Exception):
     pass
 
 
-def merge_call(part: Part) -> tuple[list[str], str | None, set[str]] | None:
-    """The pull requests that a `gh pr merge` names, its repository and its options, or None if the
-    part isn't one."""
+def merge_call(part: Part) -> tuple[list[str], list[str | None], set[str]] | None:
+    """The pull requests that a `gh pr merge` names, the repository it may be about and its options,
+    or None if the part isn't one."""
     at = next((at for at, word in enumerate(part.words) if word.rsplit("/", 1)[-1] == "gh"), None)
     if at is None:
         return None
@@ -64,9 +64,13 @@ def merge_call(part: Part) -> tuple[list[str], str | None, set[str]] | None:
             options.add(name)
         else:
             named.append(word)
-        if len(named) == 2 and named != ["pr", "merge"]:
+        if len(named) == 2 and not all(word in (wanted, ANY) for word, wanted in zip(named, ("pr", "merge"))):
             return None
-    return (named[2:], repo, options) if named[:2] == ["pr", "merge"] else None
+    if len(named) < 2:
+        return None
+    if ANY in named[:2]:
+        raise Blocked("can't tell which gh command this is; write it out")
+    return named[2:], [repo] if repo else list(part.variables.get("GH_REPO", (None,))), options
 
 
 def gh(args: list[str], folder: str) -> str:
@@ -108,25 +112,26 @@ def check_merge(part: Part, targets: list[str], repo: str | None, options: set[s
 
 
 def check(command: str, cwd: str) -> None:
-    walk = Walk(frozenset({cwd}))
     try:
-        walk.follow(Reader(command).read())
+        walk = read_command(command, cwd)
     except Unparseable as problem:
         if "merge" in unquoted(command).lower():
             raise Blocked(f"couldn't read the command to check it ({problem})") from None
         return
     for part in walk.parts:
-        if any(API_MERGE.search(word.translate(PLAIN)) for word in [*part.words, *part.settings]):
+        if any(API_MERGE.search(word.translate(PLAIN)) for word in [*part.words, *part.settings, *part.mentions]):
             raise Blocked("merging through the API skips this guard; use `gh pr merge`")
     for pipeline in walk.pipelines:
         words = {os.path.basename(word) for part in pipeline for word in part.words}
         calls_api = {"gh", "api"} <= words or bool(words & HTTP_CLIENTS)
-        if calls_api and any(API_MERGE.search(body.text) for part in pipeline for body in part.heredocs):
+        if calls_api and any(API_MERGE.search(text) for part in pipeline for text in [*part.heredocs, *part.given]):
             raise Blocked("merging through the API skips this guard; use `gh pr merge`")
     for part in walk.parts:
         call = merge_call(part)
         if call:
-            check_merge(part, *call, cwd)
+            targets, repos, options = call
+            for repo in repos:
+                check_merge(part, targets, repo, options, cwd)
 
 
 def main() -> int:

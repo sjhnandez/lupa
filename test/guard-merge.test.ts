@@ -112,6 +112,11 @@ describe('guard-merge', () => {
     'ship() { gh pr merge 7; }; ship',
     'for n in 7 8; do gh pr merge $n; done',
     "gh pr mer''ge 7",
+    'for a in view merge; do gh pr $a 7; done',
+    "trap 'gh pr merge 7' EXIT",
+    "flock /tmp/l -c 'gh pr merge 7'",
+    'command gh pr merge 7',
+    'bash -c "$(cat <<\'EOF\'\ngh pr merge 7\nEOF\n)"',
   ])('finds the merge in %j', (command) => {
     const result = run(command, { files: 'src/ai/index.ts' });
     expect(result.status).toBe(2);
@@ -124,6 +129,7 @@ describe('guard-merge', () => {
     'gh pr merge 7 $FLAGS',
     'echo 7 | xargs gh pr merge --squash',
     'cd "$X" && gh pr merge 7',
+    'gh pr $ACTION 7',
   ])('blocks %s: which pull request, or how, cannot be told', (command) => {
     const result = run(command);
     expect(result.status).toBe(2);
@@ -148,6 +154,21 @@ describe('guard-merge', () => {
     expect(calls).toContain(`in ${process.cwd()}`);
   });
 
+  it('asks about the repository that GH_REPO names', () => {
+    expect(run('export GH_REPO=owner/repo; gh pr merge 7').calls).toContain('view 7 -R owner/repo');
+    expect(run('export GH_REPO=$X; gh pr merge 7').status).toBe(2);
+  });
+
+  it.each([
+    "F='--squash --admin'; gh pr merge 7 $F",
+    "trap 'gh pr merge 7 --admin' EXIT",
+    'm() { gh pr merge "$@"; }; m 7 --admin',
+  ])('finds --admin in %j', (command) => {
+    const result = run(command);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('--admin');
+  });
+
   it('blocks --admin without asking GitHub', () => {
     const result = run('gh pr merge 7 --squash --admin');
     expect(result.status).toBe(2);
@@ -162,6 +183,8 @@ describe('guard-merge', () => {
     'gh api graphql --input - <<\'EOF\'\n{"query":"mutation { mergePullRequest }"}\nEOF',
     'cat <<\'EOF\' | gh api graphql --input -\n{"query":"mutation { mergePullRequest }"}\nEOF',
     "gh api -X PUT repos/owner/repo/pulls/7/mer''ge",
+    'gh api -X PUT ${u:-repos/owner/repo/pulls/7/merge}',
+    'gh api graphql -f query="$(cat <<\'EOF\'\nmutation { mergePullRequest }\nEOF\n)"',
   ])('blocks merging through the API: %s', (command) => {
     expect(run(command).status).toBe(2);
   });

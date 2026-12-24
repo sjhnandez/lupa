@@ -14,6 +14,7 @@ Anything this can't make sense of raises `Unparseable`, and each guard decides w
 """
 
 import itertools
+import math
 import os
 import re
 from collections.abc import Callable
@@ -23,10 +24,12 @@ SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 # Programs that run the command that follows them.
 WRAPPERS = {
     "env", "command", "builtin", "exec", "nohup", "nice", "ionice", "setsid", "time", "timeout", "xargs",
-    "mise", "stdbuf", "sudo", "find", "flock", "watch", "parallel",
+    "mise", "stdbuf", "sudo", "find", "flock", "watch", "parallel", "su", "script",
 }
+# The ones that take a whole command as one word.
+TAKES_SCRIPT = {"flock", "watch", "parallel", "su", "script"}
 # Words after which a new command starts.
-OPENERS = {"do", "then", "else", "elif", "if", "while", "until", "!", "time"}
+OPENERS = {"do", "then", "else", "elif", "if", "while", "until", "!", "time", "coproc"}
 CLOSERS = {"do", "done", "then", "elif", "else", "fi", "esac"}
 OPERATORS = (
     ";;&", "&>>", "<<<", "<<-", "&&", "||", ";;", ";&", "|&", "&>", ">>", ">|", ">&", "<>", "<<", "<&",
@@ -39,15 +42,20 @@ NEXT_CASE = {";;", ";&", ";;&"}
 ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)(?:\[[^\]]*\])?(\+?)=(.*)", re.S)
 ARRAY_START = re.compile(r"([A-Za-z_]\w*)\+?=")
 
-# What bash treats as special, told apart from the same characters in quotes. ANY stands for text
-# that can't be known, such as the value of a variable set elsewhere.
-STAR, QUESTION, BRACKET, OPEN, COMMA, CLOSE, VAR, END, ANY = map(chr, range(0xE000, 0xE009))
+# What bash treats as special, told apart from the same characters in quotes. A variable is VAR or, out
+# of quotes, LOOSE, then its name and END. BREAK is where bash splits a value into words. ANY stands for
+# text that can't be known, such as the value of a variable set elsewhere.
+STAR, QUESTION, BRACKET, OPEN, COMMA, CLOSE, VAR, LOOSE, END, ANY, BREAK = map(chr, range(0xE000, 0xE00B))
+# One of these after ANY says which substitution it was, so that its text can be looked up if it's known.
+FIRST_SOURCE, LAST_SOURCE = 0xF0000, 0xFFFFF
+SOURCE = re.compile(f"{ANY}?([{chr(FIRST_SOURCE)}-{chr(LAST_SOURCE)}])")
+VARIABLE = re.compile(f"([{VAR}{LOOSE}])([^{END}]*){END}")
 SPECIAL = {"*": STAR, "?": QUESTION, "[": BRACKET, "{": OPEN, ",": COMMA, "}": CLOSE}
-PLAIN = str.maketrans({**{mark: char for char, mark in SPECIAL.items()}, ANY: "$", VAR: "$", END: ""})
+PLAIN = str.maketrans({**{mark: char for char, mark in SPECIAL.items()}, ANY: "$", VAR: "$", LOOSE: "$", END: "", BREAK: " "})
 ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "v": "\v"}
 MOST_ALTERNATIVES = 256
 MOST_FOLDERS = 16
-MOST_PARTS = 5000
+MOST_PARTS = 20000
 MOST_CALLS_DEEP = 3
 MOST_ROUNDS = 3
 
@@ -59,22 +67,32 @@ class Unparseable(Exception):
     pass
 
 
+SOURCES = itertools.count(FIRST_SOURCE)
+
+
 # --- Tokens --------------------------------------------------------------------------------------
 
 
 @dataclass
 class Token:
-    """`op`, `word`, `heredoc` (its body), `commands` (the tokens of a substitution), `text` (what a
-    ${…} mentions) or `arithmetic`."""
+    """`op`, `word`, `heredoc` (its body), `commands` (the tokens of a substitution, whose mark is in
+    `text`), `text` (what a ${…} mentions) or `arithmetic`."""
 
     kind: str
     text: str = ""
     inner: list["Token"] = field(default_factory=list)
 
 
+def substitution(inner: list[Token], out: list[Token]) -> str:
+    """Puts its commands in `out`, and gives the mark for its text."""
+    mark = chr(next(SOURCES))
+    out.append(Token("commands", mark, inner))
+    return mark
+
+
 class Reader:
     def __init__(self, text: str, at: int = 0):
-        self.text = re.sub("[\ue000-\ue008]", "", text)
+        self.text = re.sub(f"[{STAR}-{BREAK}{chr(FIRST_SOURCE)}-{chr(LAST_SOURCE)}]", "", text)
         self.at = at
 
     def rest(self, prefix: str) -> bool:
@@ -94,7 +112,7 @@ class Reader:
             nonlocal word, starts, last
             if word is None:
                 return
-            if word in (OPEN, CLOSE):
+            if word in (OPEN, CLOSE) and starts:
                 out.append(Token("op", word.translate(PLAIN)))
                 starts, last = True, ""
             else:
@@ -105,7 +123,8 @@ class Reader:
                     cases[-1] = "pattern"
                 elif word == "esac" and cases and (starts or cases[-1] == "pattern"):
                     cases.pop()
-                starts, last = starts and word in OPENERS, word
+                is_name = last == "function"
+                starts, last = is_name or (starts and word in OPENERS), word if starts else ""
             word = None
 
         while self.at < len(self.text):
@@ -145,8 +164,7 @@ class Reader:
                 word = (word or "") + self.expansion(out)
             elif self.rest("<(") or self.rest(">("):
                 self.at += 2
-                out.append(Token("commands", inner=self.read(in_parentheses=True)))
-                word = (word or "") + "/dev/fd/63"
+                word = (word or "") + "/dev/fd/63" + substitution(self.read(in_parentheses=True), out)
             elif char == "(" and word is not None and ARRAY_START.fullmatch(word):
                 name = ARRAY_START.fullmatch(word)[1]  # type: ignore[index]
                 self.at += 1
@@ -240,28 +258,26 @@ class Reader:
             if not body:
                 raise Unparseable("no closing backtick")
             self.at = body.end()
-            out.append(Token("commands", inner=Reader(re.sub(r"\\([`\\$])", r"\1", body[1])).read()))
-            return ANY
+            return ANY + substitution(Reader(re.sub(r"\\([`\\$])", r"\1", body[1])).read(), out)
         if self.rest("$((") and self.arithmetic(self.at + 1, out):
             return ANY
         if self.rest("$("):
             self.at += 2
-            out.append(Token("commands", inner=self.read(in_parentheses=True)))
-            return ANY
+            return ANY + substitution(self.read(in_parentheses=True), out)
         if self.rest("${"):
             end = self.closing(self.at + 1, "{}", is_quoted)
             inside = self.text[self.at + 2 : end - 1]
             self.at = end
             name = re.fullmatch(r"(\w+)(?:\[[^\]]*\])?", inside)
             if name:
-                return f"{VAR}{name[1]}{END}"
+                return f"{VAR if is_quoted else LOOSE}{name[1]}{END}"
             # Such as ${x:-src/ai} or ${x:-$(rm …)}
             default = re.sub(r"^[!#]?\w+(\[[^\]]*\])?:?[-=+?]?", "", inside)
             out.append(Token("text", Reader(default).double_quoted(out, to_the_end=True)))
             return ANY
         name = re.compile(r"\$([A-Za-z_]\w*|[0-9@*#?$!-])").match(self.text, self.at)
         self.at = name.end() if name else self.at + 1
-        return f"{VAR}{name[1]}{END}" if name else "$"
+        return f"{VAR if is_quoted else LOOSE}{name[1]}{END}" if name else "$"
 
     def arithmetic(self, start: int, out: list[Token]) -> bool:
         """Passes the ((…)) that starts at `start`, where << is a shift. False if it's two subshells."""
@@ -397,19 +413,26 @@ class Part:
     # The variables set in front of it: LC_ALL=C git …
     settings: list[str] = field(default_factory=list)
     outputs: list[str] = field(default_factory=list)
-    heredocs: list[Token] = field(default_factory=list)
+    heredocs: list[str] = field(default_factory=list)
     mentions: list[str] = field(default_factory=list)
+    # What the substitutions in its words are known to say, such as "$(cat <<'EOF' … EOF)".
+    given: list[str] = field(default_factory=list)
     folders: Folders = NOWHERE
+    variables: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # The words and settings with the marks of substitutions still in them.
+    marked: list[str] = field(default_factory=list)
+    marked_settings: list[str] = field(default_factory=list)
 
     @property
     def program(self) -> str:
         return os.path.basename(self.words[0]).translate(PLAIN) if self.words else ""
 
-    def command(self) -> list[str]:
-        """The words from the program that runs in the end: git in `timeout 9 git status`."""
-        if self.program in WRAPPERS:
+    def command(self, *names: str) -> list[str]:
+        """The words from the program that runs in the end: git in `timeout 9 git status`. It is looked
+        for by its name, which is git or a shell if no other is given."""
+        if self.program in WRAPPERS and self.program not in names:
             for at, word in enumerate(self.words):
-                if os.path.basename(word) in {"git", *SHELLS}:
+                if os.path.basename(word) in (names or {"git", *SHELLS}):
                     return self.words[at:]
         return self.words
 
@@ -427,17 +450,30 @@ class Walk:
         self.is_over = False  # after `exit`
         self.variables: dict[str, tuple[str, ...]] = dict(parent.variables) if parent else {}
         self.functions: dict[str, list[Token]] = dict(parent.functions) if parent else {}
-        # Every folder so far, for `cd -` and `popd`. None: the one before this command, if any.
-        self.visited: set[str | None] = parent.visited if parent else {None}
-        self.visited |= folders
         self.calls: tuple[str, ...] = parent.calls if parent else ()
         self.parts: list[Part] = []
         self.pipelines: list[list[Part]] = []
         self.own: list[Part] = []  # without the parts that have a shell, and an input, of their own
         self.tokens: list[Token] = []
         self.at = 0
+        # The rest is shared by all the shells of one command.
+        # Every folder so far, for `cd -` and `popd`. None: the one before this command, if any.
+        self.visited: set[str | None] = parent.visited if parent else {None}
+        self.visited |= folders
+        self.texts: dict[str, str] = parent.texts if parent else {}
+        self.called: set[str] = parent.called if parent else set()
+        self.defined: list[tuple[str, Walk]] = parent.defined if parent else []
+        self.traps: list[str] = parent.traps if parent else []
         if parent is None:
             self.variables["HOME"] = (os.path.expanduser("~"),)
+
+    def finish(self) -> None:
+        """What only counts at the end: scripts for `trap`, and functions that nothing calls by name."""
+        for text in list(self.traps):
+            self.script(text, frozenset(self.visited - {None}) or self.folders)
+        for name, body in self.defined:
+            if name not in self.called:
+                self.take(body)
 
     # What comes next
 
@@ -447,10 +483,11 @@ class Walk:
             token = self.tokens[self.at]
             if token.kind == "commands":
                 self.at += 1
-                self.apart(token.inner)
+                walk = self.apart(token.inner)
+                self.texts[token.text] = "\n".join(filter(None, map(self.printed, walk.own)))
             elif token.kind == "text":
                 self.at += 1
-                self.add(Part(mentions=self.fill(token.text)))
+                self.mention([token])
             else:
                 return token
         return None
@@ -483,16 +520,23 @@ class Walk:
             raise Unparseable(f"an unexpected {self.tokens[self.at].text.translate(PLAIN)}")
         self.tokens, self.at = outer
 
-    def apart(self, tokens: list[Token]) -> None:
+    def apart(self, tokens: list[Token], folders: Folders = NOWHERE, args: list[str] | None = None) -> "Walk":
         """Commands in a shell of their own: what they change stays there."""
-        walk = Walk(self.folders, self)
+        walk = Walk(folders or self.folders, self)
+        if args is not None:
+            walk.position(args)
         walk.follow(tokens)
+        self.take(walk)
+        return walk
+
+    def take(self, walk: "Walk") -> None:
         self.parts += walk.parts
         self.pipelines += walk.pipelines
+        if len(self.parts) > MOST_PARTS:
+            raise Unparseable("too many commands")
 
-    def script(self, text: str, is_apart: bool = True) -> None:
-        tokens = Reader(text).read()
-        (self.apart if is_apart else self.follow)(tokens)
+    def script(self, text: str, folders: Folders = NOWHERE, args: list[str] | None = None) -> None:
+        self.apart(Reader(text).read(), folders, args)
 
     def commands(self, *ends: str) -> None:
         """Commands one after the other, up to one of the words in `ends`. A failure doesn't stop them."""
@@ -534,7 +578,7 @@ class Walk:
 
     def pipeline(self) -> tuple[Folders, Folders]:
         is_negated = False
-        while self.next_is("!", "time", kind="word"):
+        while self.next_is("!", "time", "coproc", kind="word"):
             is_negated ^= self.next_is("!", kind="word")
             self.at += 1
             if self.next_is("-p", kind="word"):
@@ -555,15 +599,28 @@ class Walk:
         return (failed, succeeded) if is_negated else (succeeded, failed)
 
     def feed(self, pipeline: list[Part]) -> None:
-        """Parts that share their input. If one is a shell, it runs what the others give it."""
+        """Parts that share their input. A shell among them runs what the others give it."""
         self.pipelines.append(pipeline)
-        if not any(part.is_shell() for part in pipeline):
-            return
-        for part in pipeline:
-            for heredoc in part.heredocs:
-                self.script(heredoc.text)
-            if part.program in {"echo", "printf"} and len(pipeline) > 1:
-                self.script(re.sub(r"\\n", "\n", " ".join(part.words[1:]).translate(PLAIN)))
+        folders = frozenset(folder for part in pipeline if part.is_shell() for folder in part.folders)
+        if folders:
+            for text in filter(None, map(self.printed, pipeline)):
+                self.script(text, folders)
+
+    def printed(self, part: Part) -> str:
+        """What a part passes on, as far as that is written in the command."""
+        texts = list(part.heredocs)
+        if part.program in ("echo", "printf"):
+            words = [self.spelled(word) for word in part.marked[1:]]
+            while words and re.fullmatch(r"-[neE]+" if part.program == "echo" else "--", words[0]):
+                words.pop(0)
+            text = " ".join(words) if part.program == "echo" else "\n".join(words).replace("%s", "")
+            texts.append(text.replace("\\n", "\n"))
+        return "\n".join(texts)
+
+    def spelled(self, word: str) -> str:
+        """A word as text, with what its substitutions are known to say."""
+        text = SOURCE.sub(lambda mark: self.texts.get(mark[1]) or "$_", word)
+        return text.replace(ANY, "$_").translate(PLAIN)
 
     # One command
 
@@ -596,13 +653,12 @@ class Walk:
             return (*self.simple(), True)
         left = NOWHERE if self.is_over else self.folders
         self.is_over = False
-        redirections = Part(folders=self.folders)
-        while self.redirection(redirections):
-            pass
-        has_any = bool(redirections.outputs or redirections.heredocs or redirections.mentions)
-        if has_any:
-            self.add(redirections)
-        return left, left, has_any
+        redirections = []
+        while found := self.redirection():
+            redirections.append(found)
+        for part in self.build(redirections):
+            self.add(part)
+        return left, left, bool(redirections)
 
     def branch(self, *ends: str) -> Folders:
         """The folders after a branch that starts where the shell is now, which stays there."""
@@ -634,16 +690,17 @@ class Walk:
             return self.leave(after)
 
     def repeat(self, body: Callable[[], None]) -> None:
-        """Follows a loop until going round again leads to no other folder."""
+        """Follows a loop until going round again leads to no other folder and no other value."""
         start = self.at
         for _ in range(MOST_ROUNDS):
-            self.at, before = start, self.folders
+            self.at, before, known = start, self.folders, dict(self.variables)
             body()
             self.go(before | self.folders)
             self.is_over = False
-            if self.folders == before:
+            if self.folders == before and self.variables == known:
                 return
-        self.go(self.folders | {None})
+        if self.folders != before:
+            self.go(self.folders | {None})
 
     def loop(self) -> None:
         def body() -> None:
@@ -660,13 +717,12 @@ class Walk:
             self.at += 1
         elif token is not None and token.kind == "word":
             self.at += 1
-            values = [ANY]
+            values = [Token("word", f"{VAR}@{END}")]
             self.newlines()
             if self.next_is("in", kind="word"):
                 self.at += 1
                 values = self.words()
-            self.know(token.text, values)
-            self.add(Part(mentions=values))
+            self.know(token.text, self.mention(values))
         self.newlines()
         is_braced = self.next_is("{")
         self.expect("do", "{")
@@ -678,8 +734,7 @@ class Walk:
         self.repeat(body)
 
     def case(self) -> None:
-        subject = self.words(until="in")
-        self.add(Part(mentions=subject))
+        self.mention(self.words(until="in"))
         self.expect("in")
         after = self.folders
         while True:
@@ -698,18 +753,28 @@ class Walk:
             if self.next_is(*NEXT_CASE):
                 self.at += 1
 
-    def words(self, until: str = "") -> list[str]:
+    def words(self, until: str = "") -> list[Token]:
         """The words up to an operator, or up to `until`."""
-        found: list[str] = []
+        found: list[Token] = []
         while (token := self.next()) is not None and token.kind == "word":
             if until and token.text == until and found:
                 break
-            found += self.fill(token.text)
+            found.append(token)
             self.at += 1
         return found
 
+    def mention(self, words: list[Token]) -> list[str]:
+        """Words that name no program, such as the list of a `for`. Gives every value they can have."""
+        part = Part()
+        for token in words:
+            for chosen in self.choices([token.text]):
+                part.marked += self.fill(token.text, chosen)
+        part.mentions = [SOURCE.sub(ANY, word) for word in part.marked]
+        self.add(part)
+        return list(dict.fromkeys(part.marked))
+
     def defines_function(self) -> bool:
-        """`name() { …; }` or `function name { …; }`. Its commands are checked here, and at each call."""
+        """`name() { …; }` or `function name { …; }`. Its commands are checked at each call."""
         start = self.at
         is_function = self.next_is("function", kind="word")
         self.at += is_function
@@ -726,105 +791,134 @@ class Walk:
             self.at = start
             return False
         self.newlines()
-        body = self.at
-        before = self.folders
-        self.command()
-        self.folders = before
-        self.functions[name.text] = self.tokens[body : self.at]
+        body = Walk(self.folders, self)
+        body.tokens, body.at = self.tokens, self.at
+        body.variables.pop("@", None)
+        body.command()
+        self.functions[name.text] = self.tokens[self.at : body.at]
+        self.defined.append((name.text, body))
+        self.at = body.at
         return True
 
-    def redirection(self, part: Part) -> bool:
-        """Reads one redirection into `part`, if one comes next."""
+    def redirection(self) -> tuple[str, Token] | None:
+        """One redirection, if one comes next: its operator, and its file or text."""
         token = self.next()
-        if token is None:
-            return False
-        if token.kind == "heredoc":
+        if token is not None and token.kind == "heredoc":
             self.at += 1
-            part.heredocs.append(token)
-            return True
-        if token.kind != "op" or token.text not in REDIRECTS:
-            return False
+            return "<<", token
+        if token is None or token.kind != "op" or token.text not in REDIRECTS:
+            return None
         self.at += 1
         target = self.next()
         if target is None or target.kind != "word":
             raise Unparseable("a redirection without a file")
         self.at += 1
-        words = self.fill(target.text)
-        if token.text in OUTPUT:
-            is_number = token.text == ">&" and re.fullmatch(r"\d+-?|-", target.text)
-            part.outputs += [] if is_number else words
-        else:
-            part.mentions += words
-            if token.text == "<<<":
-                part.heredocs += [Token("heredoc", word.translate(PLAIN)) for word in words]
-        return True
+        return token.text, target
 
     def simple(self) -> tuple[Folders, Folders]:
-        part = Part(folders=self.folders)
+        found: list[tuple[str, Token]] = []
         is_test = self.next_is(BRACKET * 2, kind="word")
         while (token := self.next()) is not None:
-            if is_test and part.words[-1:] != ["]]"]:
-                # In [[ … ]], < and && compare.
-                part.words += self.fill(token.text)
+            if is_test and (not found or found[-1][1].text != "]]"):
+                found.append(("test", token))  # in [[ … ]], < and && compare
                 self.at += 1
-            elif self.redirection(part):
-                continue
+            elif redirection := self.redirection():
+                found.append(redirection)
             elif token.kind == "word":
+                found.append(("word", token))
                 self.at += 1
-                words = self.fill(token.text)
-                if not part.words and ASSIGNMENT.fullmatch(token.text):
-                    part.settings += words
-                elif not part.words and VAR in token.text and len(words) == 1:
-                    part.words += words[0].split() or [""]  # x='git reset --hard'; $x
-                else:
-                    part.words += words
             else:
                 break
-        if part.program == "xargs":
-            self.fill_xargs(part)
-        self.add(part)
-        return self.effects(part)
+        succeeded = failed = NOWHERE
+        for part in self.build(found):
+            self.add(part)
+            then_succeeded, then_failed = self.effects(part)
+            succeeded, failed = succeeded | then_succeeded, failed | then_failed
+        return succeeded, failed
 
-    @staticmethod
-    def fill_xargs(part: Part) -> None:
-        """What xargs adds can't be known: where -I puts it, or at the end."""
-        mark = ""
-        for word, after in zip(part.words, [*part.words[1:], ""]):
-            option = re.fullmatch(r"-I(.*)|--replace(?:=(.*))?|-i(.*)", word, re.S)
-            if option:
-                mark = option[1] or option[2] or option[3] or (after if word == "-I" else "{}")
-                break
-        if mark:
-            part.words = [ANY if w == mark else w.replace(mark, ANY) for w in part.words]
-        else:
-            part.words.append(ANY)
+    def build(self, found: list[tuple[str, Token]]) -> list[Part]:
+        """The program with its redirections: once for each value its variables may have."""
+        parts = []
+        for chosen in self.choices([token.text for kind, token in found if kind != "<<"]) if found else []:
+            part = Part()
+            outputs, inputs = [], []
+            for kind, token in found:
+                is_assignment = bool(ASSIGNMENT.fullmatch(token.text))
+                if kind == "<<":
+                    part.heredocs.append(token.text)
+                    continue
+                words = self.fill(token.text, chosen, splits=kind == "word" and not is_assignment)
+                if kind == "word" and is_assignment and not part.marked:
+                    part.marked_settings += words
+                elif kind in ("word", "test"):
+                    part.marked += words
+                elif kind in OUTPUT:
+                    is_number = kind == ">&" and re.fullmatch(r"\d+-?|-", token.text)
+                    outputs += [] if is_number else words
+                else:
+                    inputs += words
+                    if kind == "<<<":
+                        part.heredocs += map(self.spelled, words)
+            while part.marked[:1] in (["builtin"], ["command"]) and part.marked[1:2] not in (["-v"], ["-V"]):
+                part.marked = part.marked[2 if part.marked[1:2] in (["-p"], ["--"]) else 1 :]
+            if part.marked[:1] == ["xargs"]:
+                part.marked = with_input(part.marked)
+            part.words, part.settings, part.outputs, part.mentions = (
+                [SOURCE.sub(lambda m: ANY if m[0][0] == ANY else "", word) for word in words]
+                for words in (part.marked, part.marked_settings, outputs, inputs)
+            )
+            marks = SOURCE.findall("".join([*part.marked, *part.marked_settings]))
+            part.given = [self.texts[mark] for mark in marks if self.texts.get(mark)]
+            parts.append(part)
+        return parts
 
     def add(self, part: Part) -> None:
-        part.folders = part.folders or self.folders
+        part.folders, part.variables = self.folders, dict(self.variables)
         self.parts.append(part)
         self.own.append(part)
         if len(self.parts) > MOST_PARTS:
             raise Unparseable("too many commands")
 
-    # What it changes
+    # Variables
 
-    def fill(self, word: str) -> list[str]:
-        """The word with its variables filled in: one for each value they may have."""
-        pieces = re.split(f"{VAR}([^{END}]*){END}", word)
-        values = [(piece,) if at % 2 == 0 else self.value(piece) for at, piece in enumerate(pieces)]
-        count = 1
-        for value in values:
-            count *= len(value)
-        if count > MOST_ALTERNATIVES:
-            values = [value if at % 2 == 0 else (ANY,) for at, value in enumerate(values)]
-        return ["".join(choice) for choice in itertools.product(*values)]
+    def choices(self, texts: list[str]) -> list[dict[str, str]]:
+        """Every way to give a value to the variables in these words. The same variable has the same
+        value in all of them. If there are too many ways, the ones with most values can't be known."""
+        names = dict.fromkeys(name for text in texts for _, name in VARIABLE.findall(text))
+        values = {name: self.value(name) for name in names}
+        while math.prod(map(len, values.values())) > MOST_ALTERNATIVES:
+            values[max(values, key=lambda name: len(values[name]))] = (ANY,)
+        return [dict(zip(values, chosen)) for chosen in itertools.product(*values.values())]
+
+    @staticmethod
+    def fill(text: str, chosen: dict[str, str], splits: bool = True) -> list[str]:
+        """The word with its variables filled in, split where bash would: out of quotes, and at "$@"."""
+
+        def value(variable: re.Match[str]) -> str:
+            is_loose = variable[1] == LOOSE
+            return re.sub(r"\s+", BREAK, chosen[variable[2]]) if is_loose else chosen[variable[2]]
+
+        filled = VARIABLE.sub(value, text)
+        if not splits:
+            return [filled.replace(BREAK, " ")]
+        can_vanish = LOOSE in text or f"{VAR}@{END}" in text
+        return [word for word in filled.split(BREAK) if word or not can_vanish]
 
     def value(self, name: str) -> tuple[str, ...]:
         if name == "PWD":
             return tuple(folder or ANY for folder in self.folders)
         if name == "OLDPWD":
             return tuple(folder or ANY for folder in self.visited)
+        if name == "*":
+            name = "@"
+        if name.isdigit() and name != "0" and "@" in self.variables:
+            args = [value.split(BREAK) for value in self.variables["@"]]
+            return tuple(dict.fromkeys(a[int(name) - 1] if int(name) <= len(a) else "" for a in args))
         return self.variables.get(name, (ANY,))
+
+    def position(self, args: list[str]) -> None:
+        """Sets $1, $2 and so on."""
+        self.variables["@"] = (BREAK.join(args),)
 
     def know(self, name: str, values: list[str]) -> None:
         """Adds values that a variable may have: an earlier one may still hold, if this is skipped."""
@@ -836,6 +930,8 @@ class Walk:
             before = self.variables.get(match[1], (ANY,)) if match[2] else ("",)
             self.know(match[1], [value + match[3] for value in before])
 
+    # What it changes
+
     def go(self, folders: Folders) -> None:
         if len(folders) > MOST_FOLDERS:
             folders = frozenset({None, *sorted(filter(None, folders))[:MOST_FOLDERS]})
@@ -845,10 +941,11 @@ class Walk:
     def effects(self, part: Part) -> tuple[Folders, Folders]:
         """What a part changes for the ones after it, and the folders it leaves the shell in."""
         here, words, program = self.folders, part.words, part.program
+        args = part.marked[1:]
         if not words:
-            self.assign(part.settings)
+            self.assign(part.marked_settings)
         elif program in {"export", "local", "declare", "readonly", "typeset"}:
-            self.assign(words[1:])
+            self.assign(args)
         elif program in {"read", "mapfile", "readarray", "unset", "getopts"} or words[:2] == ["printf", "-v"]:
             for word in words[1:]:
                 self.know(word, [ANY])
@@ -856,36 +953,75 @@ class Walk:
             return self.change_folder(program, words[1:])
         elif program == "exit":
             return NOWHERE, NOWHERE
+        elif program == "set" and "--" in args:
+            self.position(args[args.index("--") + 1 :])
+        elif program == "shift" and "@" in self.variables:
+            count = int(args[0]) if args and args[0].isdigit() else 1
+            self.variables["@"] = tuple(BREAK.join(v.split(BREAK)[count:]) for v in self.variables["@"])
+        elif program == "trap" and len(args) > 1:
+            self.traps.append(self.spelled(args[args[0] == "--"]))
         elif program == "eval":
-            self.script(" ".join(words[1:]).translate(PLAIN), is_apart=False)
-        elif program in self.functions and self.calls.count(program) < MOST_CALLS_DEEP:
-            outer, self.calls = self.calls, (*self.calls, program)
-            self.follow(self.functions[program])
-            self.calls = outer
+            self.follow(Reader(" ".join(map(self.spelled, args))).read())
+        elif program in ("source", ".") and args and SOURCE.search(args[0]):
+            self.follow(Reader(self.printed_to(args[0])).read())
+        elif program in self.functions:
+            self.called.add(program)
+            if self.calls.count(program) < MOST_CALLS_DEEP:
+                outer, self.calls = (self.calls, self.variables.get("@")), (*self.calls, program)
+                self.position(args)
+                self.follow(self.functions[program])
+                self.calls = outer[0]
+                self.variables.pop("@")
+                self.variables |= {"@": outer[1]} if outer[1] else {}
         else:
             command = part.command()
             if os.path.basename(command[0]) in SHELLS:
-                self.shell_script(command[1:])
+                self.shell_script(part.marked[len(words) - len(command) + 1 :])
+            elif program in TAKES_SCRIPT:
+                for word in filter(lambda word: re.search(r"\s", word), map(self.spelled, args)):
+                    self.script(word)
         after = NOWHERE if self.is_over else self.folders
         self.folders, self.is_over = here, False
         return after, after
 
+    def printed_to(self, file: str) -> str:
+        """What is known to be in the file that a <(…) makes."""
+        return "\n".join(self.texts.get(mark, "") for mark in SOURCE.findall(file))
+
     def shell_script(self, args: list[str]) -> None:
-        """The script of `bash -c`, which is the first word after the options."""
+        """The script of `bash -c`, which is the first word after the options, or of `bash <(…)`."""
         at, has_script = 0, False
         while at < len(args) and re.match(r"[-+]", args[at]):
             has_script = has_script or bool(re.fullmatch(r"-\w*c\w*", args[at]))
             at += 2 if re.fullmatch(r"[-+]\w*[oO]", args[at]) else 1
-        if has_script and at < len(args):
-            self.script(args[at].replace(ANY, "$_").translate(PLAIN))
+        if at < len(args) and has_script:
+            self.script(self.spelled(args[at]), args=args[at + 2 :])
+        elif at < len(args) and args[at].startswith("/dev/fd/"):
+            self.script(self.printed_to(args[at]), args=args[at + 1 :])
 
     def change_folder(self, program: str, args: list[str]) -> tuple[Folders, Folders]:
         targets = [a for a in args if not re.fullmatch(r"--|-[LPen@]+", a)]
         if program == "popd" or targets[:1] == ["-"] or (program == "pushd" and re.match(r"[-+]\d|$", "".join(targets))):
             return frozenset(self.visited), self.folders
-        found: set[str | None] = set()
-        for target in targets or ["~"]:
-            found |= {resolve(target, folder) for folder in self.folders}
+        found = {resolve((targets or ["~"])[0], folder) for folder in self.folders}
         is_certain = all(folder is not None and os.path.isdir(folder) for folder in found)
         self.visited |= found
         return frozenset(found), NOWHERE if is_certain else self.folders
+
+
+def with_input(words: list[str]) -> list[str]:
+    """The words of an xargs with what it adds, which can't be known: where -I puts it, or at the end."""
+    for word, after in zip(words, [*words[1:], ""]):
+        option = re.fullmatch(r"-I(.*)|--replace(?:=(.*))?|-i(.*)", word, re.S)
+        if option:
+            mark = option[1] or option[2] or option[3] or (after if word == "-I" else "{}")
+            return [w.replace(mark, ANY) if mark else w for w in words]
+    return [*words, ANY]
+
+
+def read_command(command: str, cwd: str) -> Walk:
+    """Everything a command run in `cwd` would do, as far as this can follow it."""
+    walk = Walk(frozenset({cwd}))
+    walk.follow(Reader(command).read())
+    walk.finish()
+    return walk

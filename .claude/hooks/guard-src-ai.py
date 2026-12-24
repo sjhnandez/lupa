@@ -17,7 +17,8 @@ call runs in and keeping every folder that each part of it could be running in. 
    merging and pulling are not: git refuses to overwrite changes.
 
 A command that can't be read, such as one with unbalanced quotes, is blocked if its text, with quotes,
-backslashes and line continuations removed as bash would, mentions src in any case, and runs otherwise.
+backslashes and line continuations removed as bash would, mentions src in any case or a git or find
+command from rule 3, and runs otherwise.
 
 This is a seatbelt, not a sandbox: a script in a file, or a path that a program puts together
 itself, isn't seen. The permission rules in settings.json deny the file tools too, and the
@@ -35,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from shell import (  # noqa: E402 - python3 -I leaves this folder out of the path
     ANY, ASSIGNMENT, BRACKET, CLOSE, COMMA, OPEN, PLAIN, QUESTION, STAR,
-    Part, Reader, Unparseable, Walk, braces, is_literal, parts_of, resolve, unquoted,
+    Part, Unparseable, braces, is_literal, parts_of, read_command, resolve, unquoted,
 )  # fmt: skip
 
 READ_ONLY = {
@@ -68,6 +69,8 @@ GIT_VALUES = {
     "stash": {"-m", "--message"},
     "switch": {"-c", "-C", "--create", "--force-create", "--orphan", "--conflict"},
 }
+# Programs that take a script as a word, as in `python3 -c "$(cat <<'EOF' … EOF)"`.
+INTERPRETERS = re.compile(r"python[\d.]*|node|deno|bun|tsx|perl|ruby|php")
 PATHS_FROM_FILE = "--pathspec-from-file"
 
 AI_FILE = re.compile(r"(^|/)src/ai(/|$)")
@@ -76,6 +79,13 @@ SRC_DIR = re.compile(r"(^|[^\w.-])src/?$")
 # Where the paths inside a quoted text or a script end.
 BETWEEN_PATHS = re.compile(r"[\s'\"`()=,:;<>|&]+")
 IN_BRACES = re.compile(r"[^\s'\"`()=,:;<>|&]*\{[^{}\s]*,[^{}\s]*\}[^\s'\"`()=,:;<>|&]*")
+# What to look for in a command that can't be read: its parts could be about a whole folder.
+WHOLE_FOLDER = re.compile(
+    r"\bgit\b.*\b(reset|clean|restore|checkout|switch|stash|rm|checkout-index|read-tree|sparse-checkout)\b"
+    r"|\bfind\b.*\s-(delete|exec|execdir|ok|okdir)\b",
+    re.S,
+)
+MOST_FILES = 5000
 # Stands for the top of a working tree that can't be told.
 SOMEWHERE = "/\0"
 
@@ -94,8 +104,11 @@ def glob(text: str) -> re.Pattern[str]:
     out, at = "", 0
     while at < len(text):
         char = text[at]
-        choice = re.compile(r"\[([!^]?)(\]?[^\]/]*)\]").match(text, at)
-        if choice:
+        choice = re.compile(r"\[([!^]?)(\]?(?:\[[:.=][^\]/]*[:.=]\]|[^\]/])*)\]").match(text, at)
+        if choice and re.search(r"\[[:.=]", choice[2]):  # [[:lower:]]
+            out += "."
+            at = choice.end()
+        elif choice:
             inside = re.sub(r"([\\\[&~|])", r"\\\1", choice[2])
             out += f"[{'^' if choice[1] else ''}{inside}]"
             at = choice.end()
@@ -125,26 +138,44 @@ def could_hold_src(parts: list[str], is_rooted: bool, needs_proof: bool) -> bool
     return not needs_proof
 
 
+def files_of_ai(top: str) -> list[str]:
+    """What is in src/ai, by its path from the top, with every folder on the way."""
+    found = ["src", "src/ai", "src/ai/index.ts"]
+    for folder, folders, files in os.walk(os.path.join(top, "src", "ai")):
+        found += (os.path.relpath(os.path.join(folder, name), top) for name in [*folders, *files])
+        if len(found) > MOST_FILES:
+            break
+    return found
+
+
 def crosses_into_ai(parts: list[str], is_rooted: bool) -> bool:
     """Whether a `**`, which crosses folders, takes in the files of src/ai."""
     at = next(at for at, part in enumerate(parts) if "**" in part)
     rest = "/".join(parts[at:])
-    if parts[at - 1 : at] == ["src"] and glob(rest).fullmatch("ai/index.ts"):
-        return True
-    return could_hold_src(parts[:at], is_rooted, needs_proof=True) and bool(glob(rest).fullmatch("src/ai/index.ts"))
+    is_in_src = at > 0 and parts[at - 1] == "src"
+    if not is_in_src and not could_hold_src(parts[:at], is_rooted, needs_proof=True):
+        return False
+    files = files_of_ai("/" + "/".join(parts[: at - is_in_src]) if is_rooted else SOMEWHERE)
+    return any(glob(rest).fullmatch(file.removeprefix("src/") if is_in_src else file) for file in files)
 
 
 def path_reaches(path: str, cwd: str | None, is_quoted_text: bool = False) -> bool:
     if "{" in path and "," in path:  # braces in quotes, which some programs expand themselves
         marked = path.translate({ord("{"): OPEN, ord(","): COMMA, ord("}"): CLOSE})
-        return any(path_reaches(p.replace("{", ""), cwd, is_quoted_text) for p in braces(marked))
+        try:
+            choices = braces(marked)
+        except Unparseable:  # too many
+            choices = [re.sub(r"\{.*\}", ANY, path, flags=re.S)]
+        return any(path_reaches(choice.replace("{", ""), cwd, is_quoted_text) for choice in choices)
     parts, is_rooted = parts_of(path, cwd)
     parts = [part.replace(STAR, "*") if part.count(STAR) > 1 else part for part in parts]
     if any("**" in part for part in parts) and crosses_into_ai(parts, is_rooted):
         return True
     if not is_rooted and "ai" in parts[:-1]:  # ../ai/x.ts from a folder that can't be told
         before = parts[: parts.index("ai")]
-        if set(before) == {".."} or (not before and not is_quoted_text):
+        if before[-1:] == [".."] and set(before) <= {"..", ANY}:
+            return True
+        if not before and not is_quoted_text:
             return True
     for at, part in enumerate(parts):
         after = parts[at + 1] if at + 1 < len(parts) else None
@@ -211,7 +242,8 @@ def reaches(part: Part) -> bool:
             return True
         if any(word_reaches(word, folder) for word in said):
             return True
-    return False
+    # The paths after `git -C folder` start from that folder.
+    return any(word_reaches(word, call.cwd) for call in calls_git(part) for word in call.args)
 
 
 # --- Git -----------------------------------------------------------------------------------------
@@ -234,9 +266,15 @@ class GitCall:
             if option in GIT_GLOBALS_WITH_VALUE and not has_value and rest:
                 value = rest.pop(0)
             self.use(option, value)
+        # `git $FLAGS status`: a word that can't be known may be an option, or nothing at all.
+        known = [at for at, word in enumerate(rest) if ANY not in word]
+        self.is_unknown = bool(rest) and not known
+        rest = rest[known[0] :] if known else []
         self.subcommand = rest[0] if rest else ""
+        self.args = rest[1:]
         self.options: set[str] = set()  # long ones as they are written, short ones one by one
         self.paths: list[str] = []
+        self.after_dashes = 0  # how many of the paths come after `--`
         self.read_options(rest[1:])
 
     def use(self, option: str, value: str) -> None:
@@ -253,6 +291,7 @@ class GitCall:
             arg = args.pop(0)
             if arg == "--":
                 self.paths += args
+                self.after_dashes = len(args)
                 return
             if arg.startswith("--"):
                 name, has_value, _ = arg.partition("=")
@@ -291,12 +330,16 @@ class GitCall:
         if self.has(PATHS_FROM_FILE):
             return self.is_ours()
         paths = self.paths or ([default] if default else [])
+        if self.subcommand == "checkout" and not self.after_dashes and len(paths) == 1 and paths[0].strip(ANY) == "":
+            return False  # `git checkout $branch`
         folders = [self.cwd]
         if self.has_tree:
             folders.append(self.tree)  # git works from there if it is started somewhere else
         return any(covers_ai(path, folder) for path in paths for folder in folders)
 
     def drops_changes(self) -> bool:
+        if self.is_unknown:
+            return self.is_ours()
         match self.subcommand:
             case "reset":
                 return self.has("--hard", "--merge") and self.is_ours()
@@ -315,7 +358,8 @@ class GitCall:
             case "rm":
                 return not self.says("--cached", "--dry-run", "-n") and self.covers()
             case "stash":
-                action, *paths = self.paths or ["push"]
+                is_push = len(self.paths) == self.after_dashes  # no word before `--`
+                action, *paths = ["push", *self.paths] if is_push else self.paths
                 if action == "save" or (action == "push" and not paths and not self.has(PATHS_FROM_FILE)):
                     return self.is_ours()
                 self.paths = paths
@@ -356,15 +400,17 @@ def covers_ai(pathspec: str, cwd: str | None) -> bool:
         top = top_with_ai(known if known and os.path.isdir(known) else os.path.dirname(known or "/")) or top
     if top is None:
         return False
+    if set(filter(None, pathspec.split("/"))) <= {ANY, ".", ".."} and ANY in pathspec:
+        return True  # such as "$(git diff --name-only)", or what xargs adds
     if cwd is None and set(filter(None, pathspec.split("/"))) == {".."}:
         return True  # some folders up
     parts, _ = parts_of(pathspec.lstrip("/") if is_from_top else pathspec, top if is_from_top or cwd is None else cwd)
-    path, ai = "/" + "/".join(parts), f"{top}/src/ai"
+    path = "/" + "/".join(parts)
     if ANY in path:
         return False
     if is_literal(path):
-        return f"{ai}/".startswith(f"{path.rstrip('/')}/")
-    return bool(glob(path).match(f"{ai}/index.ts"))
+        return f"{top}/src/ai/".startswith(f"{path.rstrip('/')}/")
+    return any(glob(path).fullmatch(f"{top}/{file}") for file in files_of_ai(top))
 
 
 def calls_git(part: Part) -> list[GitCall]:
@@ -372,8 +418,9 @@ def calls_git(part: Part) -> list[GitCall]:
     command = part.command()
     if not command or os.path.basename(command[0]) != "git":
         return []
+    exported = [f"GIT_WORK_TREE={value}" for value in part.variables.get("GIT_WORK_TREE", ())] or [""]
     settings = [*part.settings, *part.words[: len(part.words) - len(command)]]
-    return [GitCall(command, settings, folder) for folder in part.folders]
+    return [GitCall(command, [tree, *settings], folder) for folder in part.folders for tree in exported]
 
 
 def only_reads(part: Part) -> bool:
@@ -393,19 +440,30 @@ def find_changes(words: list[str]) -> bool:
 
 def check_whole_folder(part: Part) -> None:
     for call in calls_git(part):
+        if call.is_unknown and call.drops_changes():
+            raise Blocked("a git command that can't be told from the text (write its subcommand)")
         if call.drops_changes():
             raise Blocked(
                 f"git {call.subcommand} on the whole working tree, which holds src/ai/ (name the paths it's for)"
             )
-    if part.program == "find" and find_changes(part.words):
+    find = part.command("find")
+    if find and os.path.basename(find[0]) == "find" and find_changes(find):
         starts = []
-        for word in part.words[1:]:
+        for word in find[1:]:
             if re.match(r"[-(!]", word) and word not in ("-L", "-P", "-H"):
                 break
             starts.append(word)
         for folder in part.folders:
             if any(covers_ai(start, folder) for start in starts or ["."] if not start.startswith("-")):
                 raise Blocked("find with an action that writes, on a folder that holds src/ai/ (start it lower)")
+
+
+def check_scripts(part: Part) -> None:
+    """A script for another program, written in a substitution."""
+    command = part.command(*(word for word in part.words if INTERPRETERS.fullmatch(os.path.basename(word))))
+    if command and INTERPRETERS.fullmatch(os.path.basename(command[0])):
+        if any(text_reaches(text, folder) for text in part.given for folder in part.folders):
+            raise Blocked(f"a script for `{command[0]}` that mentions src/ai/")
 
 
 def check_heredocs(pipeline: list[Part]) -> None:
@@ -415,7 +473,7 @@ def check_heredocs(pipeline: list[Part]) -> None:
         return
     for part in pipeline:
         for body in part.heredocs:
-            if any(text_reaches(body.text, folder) for folder in part.folders):
+            if any(text_reaches(body, folder) for folder in part.folders):
                 raise Blocked(
                     f"a heredoc for `{readers[0].program}` that mentions src/ai/ (write the text to a file first)"
                 )
@@ -436,23 +494,27 @@ def check_part(part: Part) -> None:
     for call in calls_git(part) if program == "git" else []:
         if call.subcommand not in GIT_READS:
             raise Blocked(f"git {call.subcommand}, which may write files, in a command that names src/ai/")
-        if call.has("--output") and not call.says("--output-indicator-new", "--output-indicator-old"):
+        if call.has("--output"):
             raise Blocked("git writing its output to a file, in a command that names src/ai/")
         if any(word_reaches(value, call.cwd) for value in call.config):
             raise Blocked("a git setting that names src/ai/")
 
 
 def check_command(command: str, cwd: str) -> None:
-    walk = Walk(frozenset({cwd}))
     try:
-        walk.follow(Reader(command).read())
+        walk = read_command(command, cwd)
     except Unparseable as problem:
-        # Its parts can't be checked one by one, so only a command that can't spell src runs.
-        if re.search("src", unquoted(command), re.I):
+        # Its parts can't be checked one by one, so only a command that can't spell src runs, and none
+        # that could change a whole folder.
+        text = unquoted(command)
+        if re.search("src", text, re.I):
             raise Blocked(f"a command the guard can't parse ({problem}) that mentions src") from None
+        if WHOLE_FOLDER.search(text):
+            raise Blocked(f"a command the guard can't parse ({problem}) that may change a whole folder") from None
         return
     for part in walk.parts:
         check_whole_folder(part)
+        check_scripts(part)
     for pipeline in walk.pipelines:
         check_heredocs(pipeline)
     if any(map(reaches, walk.parts)):

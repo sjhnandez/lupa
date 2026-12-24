@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -437,6 +437,116 @@ describe('guard-src-ai: the gaps of issue 61', () => {
       'until pnpm test; do sleep 1; done &',
     ])('allows %j', (command) => {
       expect(bash(command)).toBe(0);
+    });
+  });
+
+  // What the second review found, and commands like them.
+  describe('commands that hide behind others', () => {
+    it.each([
+      // Text that can't be read, about a whole folder
+      "git reset --hard\necho it's done",
+      "find . -delete; echo it's done",
+      'git reset --hard; echo }',
+      // Wrappers and builtins
+      "timeout 60 find . -name '*.log' -delete",
+      'env find . -delete',
+      'builtin cd src/core; touch ../ai/x.ts',
+      'command cd src/core && touch ../ai/x.ts',
+      'command -p rm -rf src/ai',
+      "trap 'git checkout -- .' EXIT; pnpm test",
+      "trap 'rm -rf ../ai' EXIT; cd src/core",
+      "flock /tmp/l -c 'git reset --hard'",
+      "watch 'git stash'",
+      'coproc git reset --hard',
+      // Text for a shell or another program
+      "echo -n 'git reset --hard' | bash",
+      "echo -e 'cd src/core\\ntouch ../ai/x.ts' | bash",
+      "printf '%s\\n' 'git reset --hard' | sh",
+      "{ cd src/core; bash; } <<'EOF'\ntouch ../ai/x.ts\nEOF",
+      'bash -c "$(cat <<\'EOF\'\nrm -rf src/ai\nEOF\n)"',
+      "python3 -c \"$(cat <<'EOF'\nopen('src/ai/x.ts', 'w')\nEOF\n)\"",
+      's=$(cat <<\'EOF\'\nrm -rf src/ai\nEOF\n); bash -c "$s"',
+      'bash <(echo git reset --hard)',
+      'source <(echo cd src/core); touch ../ai/x.ts',
+      'eval "$(echo git reset --hard)"',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      "echo it's fine } && ls",
+      "trap 'rm -rf /tmp/x' EXIT; pnpm test",
+      "timeout 60 find docs -name '*.log' -delete",
+      'command -v git && command git status',
+      'python3 -c "$(cat <<\'EOF\'\nprint(1)\nEOF\n)"',
+      'gh issue create --title x --body "$(cat <<\'EOF\'\nAbout src/ai/ and git reset --hard.\nEOF\n)"',
+      `curl -d '[${Array(12).fill('{"a":1,"b":2}').join(',')}]' https://example.com/a`,
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('variables, as bash fills them in', () => {
+    it.each([
+      'F="--hard origin/main"; git reset $F',
+      "x='reset --hard'; git $x",
+      'for d in /tmp .; do git -C $d reset --hard; done',
+      'for c in status stash; do git $c; done',
+      'git $X reset --hard',
+      'echo reset --hard | xargs git',
+      'g() { git "$@"; }; g reset --hard',
+      'g() { c=$1; shift; git $c "$@"; }; g reset --hard',
+      'bash -c \'git "$@"\' _ reset --hard',
+      'set -- reset --hard; git "$@"',
+      'export GIT_WORK_TREE=$PWD; cd /tmp; git checkout -- .',
+      'touch "$X/../ai/x.ts"',
+      'git checkout -- $(git diff --name-only)',
+      'git ls-files -m | xargs git checkout --',
+      'git restore "$FILES"',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it.each([
+      'git checkout "$BRANCH"',
+      'git checkout -b "m6/$NAME" && git push -u origin "$BRANCH"',
+      'F="--short"; git status $F',
+      'for d in docs e2e; do git restore $d; done',
+      'lint() { pnpm exec eslint "src/$1"; }; lint core; lint server',
+      'n=0; while [ $n -lt 9 ]; do n+=1; git status; done; git restore docs',
+      'git add $FILES && git commit -qm "$MESSAGE"',
+    ])('allows %j', (command) => {
+      expect(bash(command)).toBe(0);
+    });
+  });
+
+  describe('paths that git reads its own way', () => {
+    it.each([
+      'git diff --output=src/ai/x --output-indicator-new=+',
+      'git stash -- .',
+      'git stash push -m wip -- .',
+      'git -C src/core mv ../ai ../old',
+      'git -C src/core log --output=../ai/x.ts',
+      'rm -rf src/[[:lower:]]*',
+      'rm -rf src/[[:alpha:]]i',
+      'rm -rf src/[!b]i',
+    ])('blocks %j', (command) => {
+      expect(bash(command)).toBe(2);
+    });
+
+    it('knows the files that are in src/ai/', () => {
+      const other = mkdtempSync(join(tmpdir(), 'lupa-guard-'));
+      try {
+        spawnSync('git', ['init', '-q', other]);
+        mkdirSync(join(other, 'src/ai/prompts'), { recursive: true });
+        expect(bash("git checkout -- '*.md'", other)).toBe(0);
+        writeFileSync(join(other, 'src/ai/prompts/parse.md'), '');
+        expect(bash("git checkout -- '*.md'", other)).toBe(2);
+        expect(bash("pnpm exec prettier --write '**/*.md'", other)).toBe(2);
+        expect(bash("git checkout -- 'docs/*.md'", other)).toBe(0);
+      } finally {
+        rmSync(other, { recursive: true });
+      }
     });
   });
 
