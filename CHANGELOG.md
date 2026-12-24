@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/sjhnandez/lupa/compare/v0.20.0...v0.20.1) (2026-12-24)
+
+
+### Fixes
+
+* say a limit of 1 in the singular, in both languages ([#165](https://github.com/sjhnandez/lupa/issues/165)) ([06ee06f](https://github.com/sjhnandez/lupa/commit/06ee06fbd658c8f26db4454cc2e8234a84bca465))
+
 ## [0.20.0](https://github.com/sjhnandez/lupa/compare/v0.19.0...v0.20.0) (2026-12-24)
 
 
