@@ -136,11 +136,11 @@ export const isStub = (create: CreateAi = createAi): boolean =>
 /** The fake, or the maintainer's module with its key. */
 export function moduleToAsk(
   real: boolean,
-  apiKey = process.env.ANTHROPIC_API_KEY,
+  apiKey = process.env.DEEPSEEK_API_KEY,
   create: CreateAi = createAi,
 ): AiModule {
   if (!real) return createFakeAi({ apiKey: '' });
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set in .env.local.');
+  if (!apiKey) throw new Error('DEEPSEEK_API_KEY is not set in .env.local.');
   const ai = create({ apiKey });
   if (wrapsFake(ai)) throw new Error('The module is still the stub.');
   return ai;

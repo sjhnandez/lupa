@@ -61,10 +61,10 @@ export function HowAnswered({
         <Row name={t('model')}>{model}</Row>
         <Row name={t('tokens')}>
           {t('tokensValue', { input: number(tokens.input), output: number(tokens.output) })}
-          {tokens.cacheRead + tokens.cacheWrite > 0 && (
+          {tokens.cacheRead > 0 && (
             <>
               {'; '}
-              {t('cached', { read: number(tokens.cacheRead), write: number(tokens.cacheWrite) })}
+              {t('cached', { read: number(tokens.cacheRead) })}
             </>
           )}
         </Row>

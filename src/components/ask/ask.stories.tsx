@@ -369,7 +369,7 @@ export const HowItWasAnswered: Story = asking(
     const how = canvas.getByText('How this was answered').closest('details');
     if (!how) throw new Error('no details');
     await expect(how).toHaveTextContent('How much did I spend on restaurants last month?');
-    await expect(how).toHaveTextContent('claude-haiku-5-5');
+    await expect(how).toHaveTextContent('deepseek-flash');
     await expect(how).toHaveTextContent('New, from the AI');
   },
 );

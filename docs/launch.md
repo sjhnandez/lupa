@@ -9,10 +9,10 @@ or hands (plan 0.3); Claude Code does the rest. Parts 1 and 2 don't wait for eac
 
 | Step                                                                                                                                                                 | Who         |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Decide which models to compare ([#142](https://github.com/sjhnandez/lupa/issues/142)), before paying for the comparison                                              | Maintainer  |
+| On [DeepSeek's platform](https://platform.deepseek.com/api_keys): pay in USD 10, make the key `lupa-dev-local`, and put it in `.env.local` as `DEEPSEEK_API_KEY`     | Maintainer  |
 | Write `src/ai/` ([ai-contract.md](ai-contract.md)), until `pnpm test:contract --real` passes                                                                         | Maintainer  |
-| Add the repository secret `ANTHROPIC_API_KEY_EVALS` on GitHub                                                                                                        | Maintainer  |
-| Ask everything: `pnpm eval --impl real --max-cost 10` ([evals.md](evals.md)). Put the results in the README with `pnpm readme:evals`, and merge both                 | Maintainer  |
+| Make the key `lupa-dev-ci`, and add it on GitHub as the repository secret `DEEPSEEK_API_KEY_EVALS`                                                                   | Maintainer  |
+| Ask everything: `pnpm eval --impl real` ([evals.md](evals.md)). Put the results in the README with `pnpm readme:evals`, and merge both                               | Maintainer  |
 | Record the 48 examples with the model that the report recommends for questions: `pnpm examples:record --real --model <model>`. Merge `data/examples/recordings.json` | Maintainer  |
 | Put the report's two models in `AI_MODEL_PARSE` and `AI_MODEL_EXPLAIN`, for production                                                                               | Claude Code |
 
@@ -43,8 +43,9 @@ works and the ask bar says why it doesn't. That makes this part safe to do early
 
 ## 3. Switching the AI on
 
-1. **Maintainer:** check that the workspace `lupa-prod` has its limit of USD 5 a month, and put its key in place. It
-   asks for the value: `vercel env add ANTHROPIC_API_KEY --environment production --sensitive`.
+1. **Maintainer:** look at DeepSeek's balance, which is the only limit behind Lupa's own
+   ([runbook](runbook.md#the-budget-is-reached)). Then make the key `lupa-prod-vercel` and put it in place. This asks for
+   the value: `vercel env add DEEPSEEK_API_KEY --environment production --sensitive`.
 2. **Claude Code:** set `AI_ENABLED` to `true` and redeploy ([runbook](runbook.md#changing-a-variable)).
 3. **Maintainer or Claude Code,** on https://lupa.superseb.xyz:
 

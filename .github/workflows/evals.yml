@@ -2,8 +2,8 @@
 # - the `evals` label on a pull request: 20 questions of the dev split, once. Put it on again to ask again;
 # - by hand, with inputs. The fake answers unless `impl` is real;
 # - on the 1st of each month: the test split, held to the launch gate, on the models that production should use.
-# The label and the schedule ask the fake while src/ai/ is still the stub. From then on they call the Claude
-# API and cost money, as `impl: real` does.
+# The label and the schedule ask the fake while src/ai/ is still the stub. From then on they call the
+# DeepSeek API and cost money, as `impl: real` does.
 name: Evals
 
 on:
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       impl:
-        description: Who answers. The fake is free; real calls the Claude API
+        description: Who answers. The fake is free; real calls the DeepSeek API
         type: choice
         options: [fake, real]
         default: fake
@@ -71,20 +71,20 @@ jobs:
         run: >-
           pnpm eval --impl auto --split dev --sample 20 --runs 1 --models recommended --max-cost 0.50 --write
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVALS }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY_EVALS }}
       - name: Monthly check
         if: github.event_name == 'schedule'
         run: >-
           pnpm eval --impl auto --split test --runs 3 --models recommended --max-cost 2.00 --write --gate
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVALS }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY_EVALS }}
       - name: Run by hand
         if: github.event_name == 'workflow_dispatch'
         run: >-
           pnpm eval --impl "$IMPL" --suite "$SUITE" --split "$SPLIT" --models "$MODELS" --runs "$RUNS"
           --max-cost "$MAX_COST" --write
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVALS }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY_EVALS }}
           IMPL: ${{ inputs.impl }}
           SUITE: ${{ inputs.suite }}
           SPLIT: ${{ inputs.split }}

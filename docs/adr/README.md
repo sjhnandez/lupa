@@ -26,3 +26,4 @@ in Claude Code).
 | [0017](0017-first-load-budget-175-kb.md)                 | The explorer's first-load JavaScript budget is 175 KB                         |
 | [0018](0018-eval-cases-in-yaml.md)                       | The eval cases are YAML files, read with the yaml package                     |
 | [0019](0019-how-the-eval-runner-works.md)                | How the eval runner works where the plan leaves room                          |
+| [0020](0020-deepseek-instead-of-claude.md)               | DeepSeek answers the questions, not Claude                                    |

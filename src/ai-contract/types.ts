@@ -9,7 +9,7 @@ import type { Kind, QuerySpec } from '../core/spec.ts';
 
 export type { Facts, MerchantMatch, QuerySpec };
 
-export type ModelId = 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-opus-5-5';
+export type ModelId = 'deepseek-flash' | 'deepseek-v4-pro';
 
 export type Locale = 'en' | 'es';
 
@@ -81,10 +81,12 @@ export type Trace = {
   /** Every API call, failed ones included. */
   calls: {
     model: string;
-    /** Uncached input, as the API counts it: cache reads and writes are apart. */
+    /** Input that wasn't in the cache. DeepSeek's own count includes what was: take that off. */
     inputTokens: number;
+    /** With the tokens spent on thinking, which are billed as output. */
     outputTokens: number;
     cacheReadTokens: number;
+    /** 0 on DeepSeek, which has no price for writing to the cache. */
     cacheWriteTokens: number;
     latencyMs: number;
     stopReason: string;

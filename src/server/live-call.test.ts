@@ -199,7 +199,7 @@ describe('settle', () => {
   const trace: Trace = {
     calls: [
       {
-        model: 'claude-haiku-5-5',
+        model: 'deepseek-flash',
         inputTokens: 10_000,
         outputTokens: 1000,
         cacheReadTokens: 0,
@@ -213,8 +213,8 @@ describe('settle', () => {
   };
 
   it('counts what the calls cost', async () => {
-    expect(await settle(db, reservation, trace)).toBe(0.0015);
-    expect(settleBudget).toHaveBeenCalledExactlyOnceWith(db, reservation, 0.0015);
+    expect(await settle(db, reservation, trace)).toBe(0.0042);
+    expect(settleBudget).toHaveBeenCalledExactlyOnceWith(db, reservation, 0.0042);
   });
 
   it('counts nothing when the trace says that nothing was called', async () => {
@@ -228,7 +228,7 @@ describe('settle', () => {
 
   it('leaves the reservation to the cron when it can not be settled', async () => {
     settleBudget.mockRejectedValue(new Error('connection lost'));
-    expect(await settle(db, reservation, trace)).toBe(0.0015);
+    expect(await settle(db, reservation, trace)).toBe(0.0042);
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
       "A reservation wasn't settled: connection lost",
     );

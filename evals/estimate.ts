@@ -7,12 +7,12 @@ import type { EvalReport } from '@/server/eval-report';
 export type Suite = 'parse' | 'explain';
 
 /**
- * What one question takes when no report says: a prompt read from the cache, one or two calls and a little
- * thinking for Parse; a short prompt and two sentences for Explain. Guesses on the high side, which put the
- * full sweep near the USD 8–10 of plan 9.5.
+ * What one question takes when no report says: a prompt read from the cache, one or two calls and some
+ * thinking for Parse, which DeepSeek bills as output; a short prompt and two sentences for Explain. Guesses,
+ * at the prices of peak hours. They put the full sweep just under the USD 3 of `--max-cost`.
  */
 const TYPICAL: Record<Suite, Omit<Usage, 'model'>> = {
-  parse: { inputTokens: 1000, cacheReadTokens: 8000, cacheWriteTokens: 200, outputTokens: 450 },
+  parse: { inputTokens: 1200, cacheReadTokens: 8000, cacheWriteTokens: 0, outputTokens: 1000 },
   explain: { inputTokens: 1200, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 200 },
 };
 

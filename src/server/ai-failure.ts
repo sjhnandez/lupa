@@ -42,7 +42,7 @@ const STATUS: Record<AiFailure['error'], number> = {
   aborted: 499, // nobody is there to read it; the name nginx gave it is for the platform's log
 };
 
-/** What the AI module reports, as the visitor is told. `rate_limited` is Anthropic's limit, not theirs. */
+/** What the AI module reports, as the visitor is told. `rate_limited` is DeepSeek's limit, not theirs. */
 const FROM_MODULE: Record<AiErrorCode, AiFailure> = {
   timeout: { error: 'ai_timeout' },
   rate_limited: { error: 'ai_busy' },

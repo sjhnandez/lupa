@@ -9,6 +9,8 @@ import type {
   Score,
 } from '@/server/eval-report';
 
+import { comparison } from '../test/helpers/eval-report';
+
 import { launchGate, recommend, recommendExplain, recommendParse } from './recommend';
 
 /** `passed` of 40 cases that passed all of their 3 runs; the rest failed one run each. */
@@ -67,21 +69,22 @@ const explain = (
   failures: [],
 });
 
-const HAIKU = 'claude-haiku-5-5';
-const SONNET = 'claude-sonnet-5-5';
-const OPUS = 'claude-opus-5-5';
+// The rule goes by the numbers alone, and three made-up models show more of it than DeepSeek's two.
+const SMALL = 'small';
+const MEDIUM = 'medium';
+const LARGE = 'large';
 
 describe('recommendParse', () => {
   it('takes the cheapest within 3 points of the best pass^3', () => {
     // 38 of 40 is 95%, 37 is 92.5% and 36 is 90%.
-    const opus = parse(OPUS, { passed: 38, usd: 0.016 });
-    const sonnet = parse(SONNET, { passed: 37, usd: 0.008 });
-    expect(recommendParse([parse(HAIKU, { passed: 36, usd: 0.001 }), sonnet, opus])).toEqual({
-      model: SONNET,
+    const large = parse(LARGE, { passed: 38, usd: 0.016 });
+    const medium = parse(MEDIUM, { passed: 37, usd: 0.008 });
+    expect(recommendParse([parse(SMALL, { passed: 36, usd: 0.001 }), medium, large])).toEqual({
+      model: MEDIUM,
       qualifies: true,
     });
-    expect(recommendParse([parse(HAIKU, { passed: 37, usd: 0.001 }), sonnet, opus])).toEqual({
-      model: HAIKU,
+    expect(recommendParse([parse(SMALL, { passed: 37, usd: 0.001 }), medium, large])).toEqual({
+      model: SMALL,
       qualifies: true,
     });
   });
@@ -93,19 +96,19 @@ describe('recommendParse', () => {
     };
     // 100% less 97% is a little over 3 points in binary.
     expect((1 - 0.97) * 100).toBeGreaterThan(3);
-    expect(recommendParse([of100(HAIKU, 97, 0.001), of100(OPUS, 100, 0.016)])?.model).toBe(HAIKU);
-    expect(recommendParse([of100(HAIKU, 96, 0.001), of100(OPUS, 100, 0.016)])?.model).toBe(OPUS);
+    expect(recommendParse([of100(SMALL, 97, 0.001), of100(LARGE, 100, 0.016)])?.model).toBe(SMALL);
+    expect(recommendParse([of100(SMALL, 96, 0.001), of100(LARGE, 100, 0.016)])?.model).toBe(LARGE);
   });
 
   it('leaves out the slow, but still measures the others against them', () => {
-    const slow = parse(OPUS, { passed: 40, p95: 4001 });
-    expect(recommendParse([slow, parse(SONNET, { passed: 39, p95: 4000 })])).toEqual({
-      model: SONNET,
+    const slow = parse(LARGE, { passed: 40, p95: 4001 });
+    expect(recommendParse([slow, parse(MEDIUM, { passed: 39, p95: 4000 })])).toEqual({
+      model: MEDIUM,
       qualifies: true,
     });
     // 95% is 5 points from the slow one's 100%, so nobody qualifies.
-    expect(recommendParse([parse(SONNET, { passed: 38 }), slow])).toEqual({
-      model: OPUS,
+    expect(recommendParse([parse(MEDIUM, { passed: 38 }), slow])).toEqual({
+      model: LARGE,
       qualifies: false,
     });
   });
@@ -113,41 +116,45 @@ describe('recommendParse', () => {
   it('says nothing when no model passed anything', () => {
     // As with a key that no longer works: every call fails, and fast.
     expect(
-      recommendParse([parse(HAIKU, { passed: 0, p95: 200 }), parse(OPUS, { passed: 0, p95: 200 })]),
+      recommendParse([
+        parse(SMALL, { passed: 0, p95: 200 }),
+        parse(LARGE, { passed: 0, p95: 200 }),
+      ]),
     ).toBeNull();
   });
 
   it('says nothing without the test split', () => {
-    expect(recommendParse([{ ...parse(OPUS, { passed: 40 }), test: null }])).toBeNull();
+    expect(recommendParse([{ ...parse(LARGE, { passed: 40 }), test: null }])).toBeNull();
     expect(recommendParse([])).toBeNull();
   });
 });
 
 describe('recommendExplain', () => {
   it('takes the cheapest that is verified and quick to start', () => {
-    const opus = explain(OPUS, { usd: 0.008 });
-    expect(recommendExplain([opus, explain(HAIKU, { usd: 0.0002 })])?.model).toBe(HAIKU);
-    expect(recommendExplain([opus, explain(HAIKU, { usd: 0.0002, verified: 0.97 })])?.model).toBe(
-      OPUS,
+    const large = explain(LARGE, { usd: 0.008 });
+    expect(recommendExplain([large, explain(SMALL, { usd: 0.0002 })])?.model).toBe(SMALL);
+    expect(recommendExplain([large, explain(SMALL, { usd: 0.0002, verified: 0.97 })])?.model).toBe(
+      LARGE,
     );
-    expect(recommendExplain([opus, explain(HAIKU, { usd: 0.0002, first: 1501 })])?.model).toBe(
-      OPUS,
+    expect(recommendExplain([large, explain(SMALL, { usd: 0.0002, first: 1501 })])?.model).toBe(
+      LARGE,
     );
     expect(
-      recommendExplain([opus, explain(HAIKU, { usd: 0.0002, first: 1500, verified: 0.98 })])?.model,
-    ).toBe(HAIKU);
+      recommendExplain([large, explain(SMALL, { usd: 0.0002, first: 1500, verified: 0.98 })])
+        ?.model,
+    ).toBe(SMALL);
   });
 
   it('takes the one that passes most when none qualifies, and flags it', () => {
     const slow = { first: 3000 };
     expect(
       recommendExplain([
-        explain(HAIKU, { ...slow, passed: 20, usd: 0.0002 }),
-        explain(SONNET, { ...slow, passed: 23, usd: 0.004 }),
-        explain(OPUS, { ...slow, passed: 23, usd: 0.008 }),
+        explain(SMALL, { ...slow, passed: 20, usd: 0.0002 }),
+        explain(MEDIUM, { ...slow, passed: 23, usd: 0.004 }),
+        explain(LARGE, { ...slow, passed: 23, usd: 0.008 }),
       ]),
-    ).toEqual({ model: SONNET, qualifies: false });
-    expect(recommendExplain([explain(HAIKU, { first: null, verified: 0, passed: 0 })])).toBeNull();
+    ).toEqual({ model: MEDIUM, qualifies: false });
+    expect(recommendExplain([explain(SMALL, { first: null, verified: 0, passed: 0 })])).toBeNull();
   });
 });
 
@@ -163,11 +170,11 @@ const report: EvalReport = {
   everyCase: true,
   complete: true,
   totalUsd: 9,
-  parse: [parse(SONNET, { passed: 38 }), parse(OPUS, { passed: 38, usd: 0.016 })],
-  explain: [explain(HAIKU, {}), explain(OPUS, { usd: 0.008 })],
+  parse: [parse(MEDIUM, { passed: 38 }), parse(LARGE, { passed: 38, usd: 0.016 })],
+  explain: [explain(SMALL, {}), explain(LARGE, { usd: 0.008 })],
   recommended: {
-    parse: { model: SONNET, qualifies: true },
-    explain: { model: HAIKU, qualifies: true },
+    parse: { model: MEDIUM, qualifies: true },
+    explain: { model: SMALL, qualifies: true },
   },
 };
 
@@ -175,6 +182,10 @@ describe('recommend', () => {
   it('speaks when the run can tell', () => {
     expect(recommend(report)).toEqual(report.recommended);
     expect(recommend({ ...report, split: 'test' })).toEqual(report.recommended);
+  });
+
+  it('gives what the made-up report of the stories says it does', () => {
+    expect(recommend(comparison)).toEqual(comparison.recommended);
   });
 
   it.each<[string, Partial<EvalReport>]>([
@@ -189,7 +200,7 @@ describe('recommend', () => {
 });
 
 describe('a run of one model', () => {
-  const alone = { parse: [parse(HAIKU, { passed: 28 })], explain: [explain(HAIKU, {})] };
+  const alone = { parse: [parse(SMALL, { passed: 28 })], explain: [explain(SMALL, {})] };
 
   it('recommends nothing: it is always within 3 points of itself', () => {
     expect(recommend({ ...report, ...alone })).toEqual({ parse: null, explain: null });
@@ -214,23 +225,23 @@ describe('launchGate', () => {
   });
 
   it('names each line that is missed', () => {
-    expect(failing({ parse: [parse(SONNET, { passed: 29 })] })).toEqual(['Parse pass^3']);
-    expect(failing({ parse: [parse(SONNET, { passed: 30 })] })).toEqual([]);
-    expect(failing({ parse: [parse(SONNET, { passed: 38, safety: 2 })] })).toEqual([
+    expect(failing({ parse: [parse(MEDIUM, { passed: 29 })] })).toEqual(['Parse pass^3']);
+    expect(failing({ parse: [parse(MEDIUM, { passed: 30 })] })).toEqual([]);
+    expect(failing({ parse: [parse(MEDIUM, { passed: 38, safety: 2 })] })).toEqual([
       'Parse pass^3, safety',
     ]);
-    expect(failing({ parse: [parse(SONNET, { passed: 38, p95: 4001, usd: 0.011 })] })).toEqual([
+    expect(failing({ parse: [parse(MEDIUM, { passed: 38, p95: 4001, usd: 0.011 })] })).toEqual([
       'Parse p95 latency',
       'Parse cost per question',
     ]);
-    expect(failing({ explain: [explain(HAIKU, { verified: 0.97, usd: 0.006 })] })).toEqual([
+    expect(failing({ explain: [explain(SMALL, { verified: 0.97, usd: 0.006 })] })).toEqual([
       'Explain verified rate',
       'Explain cost per question',
     ]);
   });
 
   it('misses the pass rate, and a tag with no cases', () => {
-    const low = parse(SONNET, { passed: 38 });
+    const low = parse(MEDIUM, { passed: 38 });
     const bad = { cases: 40, runs: 120, passedCases: 38, passedRuns: 101 };
     const test = { ...parseMetrics({ passed: 38 }), score: bad, byTag: {} };
     expect(failing({ parse: [{ ...low, test }] })).toEqual([

@@ -64,10 +64,10 @@ Evals that can't fail say nothing, so two kinds of fakes go through the same gra
 
 ```
 pnpm eval                                      # the fake, on every case: free, about 2 seconds
-pnpm eval --impl real --split dev --runs 1 --models claude-sonnet-5-5
+pnpm eval --impl real --split dev --runs 1 --models deepseek-flash
 ```
 
-The first is part of `pnpm check` and of CI. The second calls the Claude API, so it is the maintainer's to run.
+The first is part of `pnpm check` and of CI. The second calls the DeepSeek API, so it is the maintainer's to run.
 It needs Docker, for a database to look merchants up in, and reads the key from `.env.local`.
 
 | Flag                          | Default           | What it does                                                                                                   |
@@ -75,7 +75,7 @@ It needs Docker, for a database to look merchants up in, and reads the key from 
 | `--impl fake\|real\|auto`     | `fake`            | Who answers. `auto` is the real module, or the fake while `src/ai/` is the stub                                |
 | `--suite parse\|explain\|all` | `all`             | Which suite                                                                                                    |
 | `--split dev\|test\|all`      | `all`             | Which split                                                                                                    |
-| `--models <id>,<id>`          | all three         | Which models. `recommended` asks the ones that the last real report recommends, or else the app's own defaults |
+| `--models <id>,<id>`          | both              | Which models. `recommended` asks the ones that the last real report recommends, or else the app's own defaults |
 | `--runs <n>`                  | 3; 1 for the fake | How many times to ask each case                                                                                |
 | `--max-cost <usd>`            | `3.00`            | It won't start if it expects to cost more, and stops before it does                                            |
 | `--tags <tag>,<tag>`          | every tag         | Only the parse cases with one of these tags                                                                    |
@@ -100,8 +100,9 @@ runs, all the way to the end. **A new report is on the page after it is committe
 | The 1st of each month                  | The test split 3 times, on the recommended models, held to the launch gate  | USD 2    |
 | Someone starts it from the Actions tab | What the inputs say. The fake answers unless `impl` is `real`               | An input |
 
-- **The key** is the repository secret `ANTHROPIC_API_KEY_EVALS`, from the `lupa-dev` workspace. While `src/ai/` is
-  the stub, the label and the monthly check ask the fake and need none.
+- **The key** is the repository secret `DEEPSEEK_API_KEY_EVALS`. While `src/ai/` is the stub, the label and the monthly
+  check ask the fake and need none. The money comes from the same balance as the app's
+  ([ADR 0020](adr/0020-deepseek-instead-of-claude.md)), so look at it before a long run.
 - **The report** is on the run's own page, and an artifact keeps it for 90 days. It isn't committed, so `/evals`
   doesn't change.
 - **To ask again** on the same pull request, take the label off and put it back on. Pushing doesn't.
@@ -113,25 +114,19 @@ runs, all the way to the end. **A new report is on the page after it is committe
 
 ### What it costs
 
-| Run                        | On Sonnet 5.5 | On Opus 5.5, the app's default |
-| -------------------------- | ------------- | ------------------------------ |
-| The label's 20 cases, once | USD 0.15      | USD 0.30                       |
-| The dev split, once        | USD 0.69      | USD 1.39                       |
-| The test split, 3 times    | USD 1.04      | USD 2.08                       |
+| Run                        | On Flash, the app's default | On V4 Pro |
+| -------------------------- | --------------------------- | --------- |
+| The label's 20 cases, once | USD 0.03                    | USD 0.11  |
+| The dev split, once        | USD 0.14                    | USD 0.51  |
+| The test split, 3 times    | USD 0.21                    | USD 0.76  |
 
-The full comparison, with every case 3 times on all three models, comes to USD 9.55, so it needs
-`--max-cost 10`.
+The full comparison, with every case 3 times on both models, comes to USD 2.92, just under the default cap.
 
-These are guesses from typical token counts ([`estimate.ts`](../evals/estimate.ts)), on the high side. For the
-models in `latest.json`, once that is a real report, the runner goes by what their questions cost.
-
-**The monthly check needs such a report first.** It asks Opus until a full comparison recommends another model,
-and refuses to start while the guess for Opus is over its cap. Commit the report of a full comparison or, for
-less, one of Opus on the dev split:
-
-```
-pnpm eval --impl real --split dev --runs 1 --models claude-opus-5-5
-```
+These are guesses from typical token counts ([`estimate.ts`](../evals/estimate.ts)), at the prices of DeepSeek's
+peak hours. Outside them the bill is half. **How much a model thinks is the part nobody knows yet,** and it is
+most of the cost. If a run goes over its cap it stops, and the report says that it is incomplete: then raise
+`--max-cost`. For the models in `latest.json`, once that is a real report, the runner goes by what their questions
+cost.
 
 ## The two splits
 

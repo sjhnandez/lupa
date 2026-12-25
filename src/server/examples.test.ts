@@ -21,7 +21,7 @@ const recordings: Recording[] = DATASET_IDS.flatMap((datasetId) =>
       question,
       expected: spec,
       recordedOn: DAY,
-      model: 'claude-opus-5-5',
+      model: 'deepseek-flash',
       aiVersion: '1',
       outcome: {
         result: { kind: 'query', spec },
@@ -101,7 +101,7 @@ describe('data/examples/recordings.json', () => {
       const asked = examples(datasetId, locale, recordedOn).map((example) => example.question);
       expect(asked).toContain(question);
       expect(readOutcome(outcome, specCatalog(datasetId))?.result.kind).toBe('query');
-      expect(model).toMatch(/^claude-/);
+      expect(model).toMatch(/^deepseek-/);
     }
   });
 

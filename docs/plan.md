@@ -24,7 +24,7 @@ These are repeated in CLAUDE.md during M0.
 1. Never create, edit, move or delete files under `src/ai/`. The one exception is the stub created in
    M0, before the permission rules exist (section 11.7). After that, read the code and review it, and
    suggest changes only in review comments.
-2. Never call the Claude API. Run the app, tests and evals with `AI_IMPL=fake`.
+2. Never call the DeepSeek API, or any other that costs money. Run the app, tests and evals with `AI_IMPL=fake`.
 3. Never read, print or copy `.env*` files or any secret value.
 4. Every change ships with its tests and its docs in the same pull request.
 5. One task per pull request, using Conventional Commits. The session squash-merges its own pull
@@ -32,8 +32,8 @@ These are repeated in CLAUDE.md during M0.
 6. Before calling anything done, run `pnpm check`, which runs every local gate.
 7. Write every user-facing string in English and Spanish at the same time.
 8. Before any chart code, invoke the dataviz skill and follow it. Run its palette validator.
-9. Before writing documentation about the Claude API (docs/ai-contract.md), invoke the claude-api
-   skill so the notes match the current API.
+9. Before writing documentation about the DeepSeek API (docs/ai-contract.md), read its pages at
+   api-docs.deepseek.com, so the notes match the current API.
 10. No sign-offs outside `src/ai/` (0.4, ADR 0016).
 
 ### 0.3 Steps only the maintainer can do
@@ -44,8 +44,8 @@ None of these involve a design choice; the plan already fixes every value.
 |---|---|
 | M0 | Create a Vercel Hobby account (sign in with GitHub) and run `pnpm dlx vercel login` once in this folder. |
 | M0 | In Vercel, add the Neon integration from the Marketplace: project `lupa`, region AWS us-east-1, with preview branching on. |
-| M0 | Create an Anthropic Console organization, add USD 30 of prepaid credits, and create two workspaces: `lupa-prod` (spend limit USD 5/month) and `lupa-dev` (spend limit USD 25/month). Create keys `lupa-prod-vercel` in the first, and `lupa-dev-vercel`, `lupa-dev-local` and `lupa-dev-ci` in the second. |
-| M0 | Put the secrets in place himself: `vercel env add` for production and preview, `.env.local` for local work, and the GitHub secret `ANTHROPIC_API_KEY_EVALS`. |
+| From M3 | Create an account on DeepSeek's platform, pay in USD 10, and create the keys `lupa-prod-vercel`, `lupa-dev-vercel`, `lupa-dev-local` and `lupa-dev-ci`. The balance is one for all of them, and the last limit there is (ADR 0020). |
+| From M3 | Put the secrets in place: `vercel env add` for production and preview, `.env.local` for local work, and the GitHub secret `DEEPSEEK_API_KEY_EVALS`. |
 | From M3 | Write `src/ai/` (section 8). Run the real-mode contract tests and the evals. |
 | M5 | Do one screen-reader pass using the script in docs/qa/ (about 30 minutes). |
 | M6 | Apply the Terraform change for the DNS record and the Turnstile widget (the session drafts it; it needs the maintainer's Cloudflare credentials), and enter the Turnstile secret in Vercel. |
@@ -75,8 +75,8 @@ As found on 2026-12-12:
   address).
 - **API keys:**
   - They live only in gitignored `.env.local` and in Vercel and GitHub secrets.
-  - Never export `ANTHROPIC_API_KEY` in a shell profile, and never run `ant auth login` on this
-    machine. Claude Code would pick up either one.
+  - Never export `DEEPSEEK_API_KEY` in a shell profile. Never export `ANTHROPIC_API_KEY` either, or run
+    `ant auth login` on this machine: Claude Code would pick up either one.
   - `.env.local` sets `AI_IMPL=fake`. Real mode runs only when a command line sets `AI_IMPL=real`.
 - **Domain:** `superseb.xyz` is on Cloudflare, and its records are managed with Terraform (Cloudflare
   provider 5.x). The maintainer's other sites live there.
@@ -97,7 +97,7 @@ ask a question in English or Spanish, such as "restaurants over $30 since August
   the data before it stays on screen.
 
 It is a portfolio project. Claude Code builds the app around a typed contract, the maintainer writes the
-AI module by hand, and an eval suite measures that module on three models. The public /evals page
+AI module by hand, and an eval suite measures that module on two models. The public /evals page
 shows the results.
 
 - Live: https://lupa.superseb.xyz (from M6)
@@ -118,7 +118,7 @@ shows the results.
   - an enforced line between generated code and the maintainer's code;
   - every pull request reviewed;
   - an AI log of mistakes and how they were caught.
-- **Cost:** hosting USD 0; Claude API spend in production at most USD 5 a month.
+- **Cost:** hosting USD 0; DeepSeek API spend in production at most USD 5 a month.
 
 **Non-goals for v1**
 - Accounts, real bank connections and file uploads.
@@ -155,7 +155,8 @@ shows the results.
 | Commit identity | The GitHub handle with its no-reply address; Claude's commits carry the co-author trailer | The email stays private; authorship stays visible |
 | Authorship | `src/ai/` belongs to the maintainer: permission rules, a hook, a CI check and the `ai-handover` tag (11.7) | Makes the README's "who wrote what" verifiable |
 | Production model | Chosen by a written rule from the latest eval report (9.6) | No guesswork; cost and latency count |
-| API keys | Console workspace `lupa-prod` (USD 5/month) for production; `lupa-dev` (USD 25/month) for local work, previews and evals | A runaway eval can't spend the demo's money |
+| Model provider | DeepSeek, not Claude as this plan first had it (ADR 0020) | The maintainer's choice, for the price |
+| API keys | One for each place: production, previews, local work and CI. All spend the same prepaid balance | One can be replaced without touching the rest. The caps of `pnpm eval` keep a runaway eval from spending the demo's money |
 | Error tracking | None beyond Vercel logs and `ai_requests` | One less account; traffic is small |
 
 ## 4. Product spec
@@ -532,7 +533,7 @@ flowchart LR
   A --> G[Guards: examples, cache, Turnstile, limits, budget]
   E --> G
   G --> M[src/ai — the maintainer's module]
-  M -->|Claude API| C[(Anthropic)]
+  M -->|DeepSeek API| C[(DeepSeek)]
   M -->|findMerchants tool| S[Merchant search]
   A --> V[Validate spec]
   V --> U
@@ -739,7 +740,7 @@ periods, the change against the previous equivalent period.
 implements it.
 
 ```ts
-export type ModelId = 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-opus-5-5';
+export type ModelId = 'deepseek-flash' | 'deepseek-v4-pro';
 
 export interface AiModule {
   readonly version: string;  // bump on any prompt, tool or schema change; used in cache keys and reports
@@ -790,12 +791,11 @@ export class AiError extends Error {
   - In production (`VERCEL_ENV=production`) with anything other than the real module and a key, it
     switches the AI off rather than serving the fake.
 - **Pricing table (`src/core/pricing.ts`):** per-million-token prices for input, output, cache reads
-  and cache writes, per model. It turns trace usage into cost and is checked against Anthropic's
-  pricing page at M3. Starting values:
-  - Haiku 5.5: USD 0.10 / 0.50;
-  - Sonnet 5.5: 2 / 10, cache reads 0.10;
-  - Opus 5.5: 4 / 20, cache reads 0.20;
-  - cache writes: 1.25 × input.
+  and cache writes, per model. It turns trace usage into cost and is checked against DeepSeek's
+  pricing page. The prices are those of peak hours, whatever the hour (ADR 0020):
+  - `deepseek-flash`: USD 0.30 / 1.20, cache reads 0.006;
+  - `deepseek-v4-pro`: 1.32 / 3.96, cache reads 0.044;
+  - cache writes: as the input.
 
 ### 7.10 The fake
 
@@ -915,7 +915,7 @@ two periods apart without relying on color.
 
 `src/ai/` holds everything that talks to the model:
 - the prompts;
-- the Claude API calls and the client configuration;
+- the DeepSeek API calls and the client configuration;
 - the tool definition and the tool loop;
 - validation and repair of model output;
 - streaming;
@@ -959,32 +959,14 @@ These are the things a reviewer will look for. They are targets, not a design.
 - The tool is described well enough that the model uses it only when it should (the S2 rates).
 - Repeated calls reuse the prompt cache (visible in the trace as cache reads).
 - Failures are handled one by one, not with a catch-all.
-- The three models are compared on cost, latency and accuracy (9.4).
+- The two models are compared on cost, latency and accuracy (9.4).
 - The module has unit tests for its own logic: repair, error mapping, the number check.
 
-### 8.4 Claude API facts worth knowing (December 2026; verify in the docs)
+### 8.4 The DeepSeek API
 
-docs/ai-contract.md has these notes as checked against the docs on 2026-12-22, with what has changed since.
-
-- **Current models:** `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, with the prices
-  in 7.9.
-- **Structured outputs:** use `output_config.format` with a JSON schema, or strict tools
-  (`strict: true`).
-- **No forced tool choice:** on Sonnet 5.5 and Opus 5.5, forcing a tool (`tool_choice` `any` or
-  `tool`) returns a 400 error. Use `auto` and steer from the prompt.
-- **Thinking:** adaptive thinking is on by default, and depth is set with `output_config.effort`. On
-  Sonnet 5.5, thinking can be turned off only with `thinking: { type: "between_tools" }`, at effort
-  `high` or below.
-- **Sampling:** non-default `temperature`, `top_p` or `top_k` values are rejected (400 error) on all
-  three models.
-- **Refusals:** they arrive as `stop_reason: "refusal"` on an HTTP 200, so check the stop reason
-  before reading the content. Sonnet 5.5 and Opus 5.5 support a server-side fallback
-  (`fallbacks: "default"` with the `server-side-fallback-2026-07-01` beta header). Haiku 5.5 has
-  none.
-- **Prompt caching:** the shortest prefix that can be cached depends on the model, and a shorter one
-  silently isn't cached. Confirm caching through `usage.cache_read_input_tokens`.
-- **Streaming tools:** with `eager_input_streaming`, tool inputs can arrive truncated. Validate every
-  tool input before running it.
+This section had notes on Claude's API. [docs/ai-contract.md](ai-contract.md#deepseek-api-notes) has those on
+DeepSeek's, checked against its documentation: the client, the prices, thinking, structured output, tools, refusals,
+caching, what goes in the trace, and errors.
 
 ### 8.5 How Claude helps without writing it
 
@@ -1000,9 +982,8 @@ docs/ai-contract.md has these notes as checked against the docs on 2026-12-22, w
 ### 8.6 Order of work
 
 1. Read docs/ai-contract.md, docs/interpretation-rules.md and evals/cases/dev.
-2. Add `@anthropic-ai/sdk` (the official TypeScript SDK) and replace the stub with S1 without the
-   tool. Run `pnpm test:contract --real` and `pnpm eval --impl real --split dev --models
-   claude-sonnet-5-5 --runs 1`.
+2. Add `openai` (the SDK that DeepSeek documents) and replace the stub with S1 without the tool. Run
+   `pnpm test:contract --real` and `pnpm eval --impl real --split dev --models deepseek-flash --runs 1`.
 3. Add S2. Iterate on the dev split only.
 4. Add S3.
 5. Run the full eval sweep (9.5), commit the report, and set the model variables from its
@@ -1084,7 +1065,7 @@ Each case has a fixed `today`, using dates that exercise the edges: 2026-01-03, 
 ### 9.4 Runner and reports
 
 ```
-pnpm eval --suite parse|explain|all --impl fake|real --models claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5 \
+pnpm eval --suite parse|explain|all --impl fake|real --models deepseek-flash,deepseek-v4-pro \
           --split dev|test|all --runs 3 --concurrency 4 --max-cost 3.00 [--tags clarify,safety]
 ```
 
@@ -1114,9 +1095,9 @@ pnpm eval --suite parse|explain|all --impl fake|real --models claude-haiku-5-5,c
 | When | What | Key | About |
 |---|---|---|---|
 | Every PR (CI) | Fake oracle (must score 100%) and mutant fakes (each must be caught) | None | USD 0 |
-| PR labelled `evals` | Dev smoke: 20 cases, 1 run, recommended model | `ANTHROPIC_API_KEY_EVALS` | USD 0.10 |
-| By hand (the maintainer or the workflow) | Full sweep: both suites, 3 models, 3 runs | lupa-dev | USD 8–10 |
-| Monthly, on the 1st | Test split, recommended model, 3 runs, cap USD 2 | `ANTHROPIC_API_KEY_EVALS` | USD 1 |
+| PR labelled `evals` | Dev smoke: 20 cases, 1 run, recommended model | `DEEPSEEK_API_KEY_EVALS` | USD 0.03 |
+| By hand (the maintainer or the workflow) | Full sweep: both suites, 2 models, 3 runs | `DEEPSEEK_API_KEY` in `.env.local`, or the workflow's | USD 3 |
+| Monthly, on the 1st | Test split, recommended model, 3 runs, cap USD 2 | `DEEPSEEK_API_KEY_EVALS` | USD 0.20–0.80 |
 
 The test split is for the launch report and the monthly check only. It is in the repository, so
 holding it out is a matter of discipline. docs/evals.md says so.
@@ -1163,7 +1144,7 @@ working on hardening and docs.
 | Evals | Section 9 | Model behaviour | See 9.5 |
 | Manual | A screen-reader script (NVDA with Firefox, VoiceOver on iOS), exploratory charters | What automation misses | M5 and before launch, logged in docs/qa/ |
 
-- **No live services:** tests never call the Claude API or live Turnstile. Turnstile uses
+- **No live services:** tests never call the DeepSeek API or live Turnstile. Turnstile uses
   Cloudflare's documented test keys in previews and locally, and a mocked siteverify in tests.
 - **Coverage:** reported, but only `src/core` is gated, at ≥ 90% of lines.
 
@@ -1212,7 +1193,7 @@ working on hardening and docs.
 | LLM06 Excessive agency | One read-only tool; data queries run as a SELECT-only role with a timeout |
 | LLM07 System prompt leakage | The prompt is public in the repository; nothing in it is secret |
 | LLM09 Misinformation | Code computes every number; Explain is checked twice (the module's check and the backstop) |
-| LLM10 Unbounded consumption | Turnstile, per-IP and global limits, daily and monthly caps, call and time limits, the cache and examples, the Console spend limit, the kill switch |
+| LLM10 Unbounded consumption | Turnstile, per-IP and global limits, daily and monthly caps, call and time limits, the cache and examples, the prepaid balance, the kill switch |
 
 **Web security**
 - Zod on every input.
@@ -1243,7 +1224,7 @@ working on hardening and docs.
   - p50 and p95 latency lines, with a legend and labelled ends;
   - a table of result kinds and error codes.
 - **Vercel:** logs (structured JSON lines with the request id), Web Analytics and Speed Insights.
-- **Anthropic Console:** spend per workspace.
+- **DeepSeek's platform:** the balance, and what was spent.
 - **`/api/health`:** used by the launch checklist and the runbook.
 
 ## 11. Delivery
@@ -1264,9 +1245,9 @@ working on hardening and docs.
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon integration; `.env.local` | Pooled for the app, unpooled for migrations |
 | `AI_IMPL` | All | `fake` or `real`; production must be `real` |
 | `AI_ENABLED` | Production, preview | Kill switch; `true` to allow live calls. Stays `false` in production until the launch checklist |
-| `AI_MODEL_PARSE`, `AI_MODEL_EXPLAIN` | Production, preview | From the report's recommendation; `claude-opus-5-5` until the first report |
-| `ANTHROPIC_API_KEY` | Production (`lupa-prod-vercel`), preview (`lupa-dev-vercel`), `.env.local` (`lupa-dev-local`) | Entered by the maintainer; passed to `createAi` |
-| `ANTHROPIC_API_KEY_EVALS` | GitHub secret (lupa-dev-ci) | Eval workflows only |
+| `AI_MODEL_PARSE`, `AI_MODEL_EXPLAIN` | Production, preview | From the report's recommendation; `deepseek-flash` until the first report |
+| `DEEPSEEK_API_KEY` | Production (`lupa-prod-vercel`), preview (`lupa-dev-vercel`), `.env.local` (`lupa-dev-local`) | Entered by the maintainer; passed to `createAi` |
+| `DEEPSEEK_API_KEY_EVALS` | GitHub secret (lupa-dev-ci) | Eval workflows only |
 | `AI_BUDGET_MONTHLY_USD`, `AI_BUDGET_DAILY_USD` | Production | 5 and 0.50 |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | All (test keys outside production) | |
 | `IP_HASH_SECRET`, `CRON_SECRET` | All | Random 32 bytes each; the session generates and sets them without printing them |
@@ -1418,7 +1399,7 @@ sequenceDiagram
   participant R as /api/ask
   participant G as Guards
   participant A as src/ai (parse)
-  participant C as Claude API
+  participant C as DeepSeek API
   participant T as findMerchants
   participant DB as Postgres
   U->>R: question, locale, dataset, Turnstile token
@@ -1537,7 +1518,7 @@ passes in every browser, the performance budgets hold, and the Spanish follows t
    - "How this was answered" (trace, spec, SQL);
    - the demo-mode badge.
 5. Stories and end-to-end tests for every AI state, using the fake.
-6. docs/ai-contract.md: invoke the claude-api skill first.
+6. docs/ai-contract.md: read the provider's documentation first (0.2, rule 9).
 7. Tag `ai-handover` and switch on the authorship check.
 
 **Done when:** the whole app works end to end with the fake, every state in 4.6 is covered, the fake
@@ -1611,7 +1592,7 @@ buffer runs to 2027-01-15.
 | GitHub repository `sjhnandez/lupa` (public) | Session, after the M0 sign-off | USD 0 |
 | Vercel Hobby project `lupa` | The maintainer (account and login), session (configuration) | USD 0 |
 | Neon Free project `lupa` through the Vercel Marketplace | The maintainer | USD 0 |
-| Anthropic Console: `lupa-prod` (limit USD 5/month), `lupa-dev` (limit USD 25/month), four keys | The maintainer | USD 30 prepaid to start; expected spend USD 3–8 a month after launch |
+| DeepSeek platform: one account, four keys | The maintainer | USD 10 prepaid to start; at most USD 5 a month for the app, and about USD 1 for the evals of the 1st |
 | Cloudflare Turnstile widget and DNS record (existing Cloudflare account, Terraform) | Session drafts, the maintainer applies | USD 0 |
 
 ## 15. Risks
@@ -1620,8 +1601,8 @@ buffer runs to 2027-01-15.
 |---|---|
 | The AI module takes longer than planned | The app is complete with the fake by M3; the launch gate moves a week at a time |
 | Eval pass rates stall | Iterate on the dev split; add interpretation rules with new cases; compare models; record the findings in the eval report |
-| The model's behaviour changes over time | Model ids pinned in environment variables; the monthly test-split run; the cache key includes the model |
-| Abuse drains the budget | Turnstile, limits, daily cap, Console limit, kill switch; examples and filters keep working |
+| The model's behaviour changes over time | `deepseek-flash` can move to a new version without us (ADR 0020), so the monthly test-split run is what notices; the cache keeps an answer for one day |
+| Abuse drains the budget | Turnstile, limits, daily cap, prepaid balance, kill switch; examples and filters keep working |
 | Neon cold starts after 5 idle minutes | First query up to about 1 s slower; the frame is kept while loading; accepted |
 | Hobby cron fires late within its hour | Materialization also runs on request |
 | A library can't meet a spec (charts, CSP with Turnstile, bundle budget) | Closest alternative, recorded in an ADR (0.1) |
@@ -1637,9 +1618,9 @@ buffer runs to 2027-01-15.
 - [ ] `AI_MODEL_PARSE` and `AI_MODEL_EXPLAIN` match the report's recommendation.
 - [ ] All 48 examples are recorded with the recommended model and replay with no API call.
 - [ ] In production:
-  - [ ] the AI is real and on, with the lupa-prod key;
+  - [ ] the AI is real and on, with the key `lupa-prod-vercel`;
   - [ ] the caps are USD 5/month and 0.50/day;
-  - [ ] the Console limit is set;
+  - [ ] DeepSeek's balance holds no more than may be lost;
   - [ ] the kill switch has been tested.
 - [ ] The Turnstile production widget works; a failed challenge blocks live calls but not examples.
 - [ ] https://lupa.superseb.xyz serves over HTTPS, and `/api/health` is OK.

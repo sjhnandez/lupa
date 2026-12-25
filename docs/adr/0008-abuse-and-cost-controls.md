@@ -1,6 +1,6 @@
 # ADR 0008: Layered abuse and cost controls for live AI calls
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 0020](0020-deepseek-instead-of-claude.md) replaces the workspaces and the prices
 - **Date:** 2026-12-13
 - **Plan:** sections 3 (Bot check, Limits, API keys, Observability), 7.8, 10.4, 10.5, 11.2
 
@@ -28,6 +28,9 @@ limits, then a budget reservation, the call, validation, and settlement at the r
   demo's money.
 - **Observability:** every AI request is logged to `ai_requests` (kept 30 days), feeding /stats.
 
+**Since 2026-12-25 the AI is DeepSeek's.** It has no workspaces and no spend limits, only a prepaid balance that
+everything shares. The guards are the same.
+
 ## How it works (M3.2)
 
 The rules are in `src/server/` and their SQL in `src/db/`. The next section has the routes that call them.
@@ -49,11 +52,8 @@ The rules are in `src/server/` and their SQL in `src/db/`. The next section has 
   made.
 - **Reservations left behind:** a request that dies before it settles keeps its money reserved. The daily
   cron counts what is still reserved on past days as spent, since nobody knows what it cost.
-- **Prices** are in `src/core/pricing.ts`, checked against
-  [Anthropic's page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-17. The plan's
-  starting values were right, but Haiku 5.5 has a second price: a request whose prompt is over 100,000
-  tokens, cached ones included, costs five times as much. A model that isn't in the table is charged at
-  the highest rates on the page.
+- **Prices** are in `src/core/pricing.ts`: DeepSeek's for peak hours, at any hour. A model that isn't in the table is
+  charged as the dearest one that is.
 - **Cache and recordings** are checked again when they are read, since the catalog may have changed. Only
   an explanation whose numbers were verified is kept.
 - **Recorded examples** are in `data/examples/recordings.json`, written by
@@ -101,10 +101,10 @@ The rules are in `src/server/` and their SQL in `src/db/`. The next section has 
 - Recorded examples cover the first minute of most visits at no cost.
 - Errors are never cached, so a transient failure doesn't stick.
 - A call can cost more than it reserved. The ledger then counts the real cost and refuses the next one, so
-  the calls under way at that moment can take the total a little over the cap. The spend limit in the
-  Anthropic Console is the last line.
-- A trace doesn't tell 1-hour cache writes from 5-minute ones, and they are priced as the latter. A
-  module that uses 1-hour caching would need the contract to say so.
+  the calls under way at that moment can take the total a little over the cap. DeepSeek's prepaid
+  balance is the last line.
+- A trace doesn't say when a call was made, so the ledger can't use DeepSeek's lower price for quiet hours. It counts
+  up to twice the bill.
 
 ## Alternatives considered
 

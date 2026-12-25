@@ -9,7 +9,7 @@ explain the two biggest. To report a problem, see [SECURITY.md](../SECURITY.md).
 
 | Asset                          | Why it matters                                                         |
 | ------------------------------ | ---------------------------------------------------------------------- |
-| The Anthropic API budget       | Real money: USD 0.50 a day and 5 a month, on a page open to anyone     |
+| The DeepSeek API budget        | Real money: USD 0.50 a day and 5 a month, on a page open to anyone     |
 | The secrets                    | The API key, the database URL, the Turnstile, IP hash and cron secrets |
 | The visitors                   | What they type, their address, and what runs in their browser          |
 | The repository and its release | Whoever can change main can change what every visitor runs             |
@@ -32,7 +32,7 @@ flowchart LR
   V[Browser] -- "question, URL, token" --> P[Proxy and routes]
   T[Cloudflare Turnstile] -- "token is valid" --> P
   P -- "clean question, catalog" --> A[AI module]
-  A -- "messages, tool results" --> C[Claude API]
+  A -- "messages, tool results" --> C[DeepSeek API]
   C -- "structured output, text" --> A
   A -- "query, trace, text" --> P
   P -- "bound parameters, as lupa_reader" --> D[(Postgres)]
@@ -53,7 +53,7 @@ model, which is treated like a visitor's input.
 | LLM06 Excessive agency                 | The model does more than answer                                                       | One tool, which searches merchant names and only reads. Queries run in a read-only transaction as `lupa_reader`, which can select from five tables, for 2 seconds at most                                                                                                                                                                                                                                                                                             |
 | LLM07 System prompt leakage            | Someone gets the prompt out                                                           | It's public in the repository. Nothing in it is secret                                                                                                                                                                                                                                                                                                                                                                                                                |
 | LLM09 Misinformation                   | An explanation with a wrong number                                                    | Code computes every number. Once the text is finished, every number in it must be in the facts, or it's hidden (`src/core/numbers.ts`)                                                                                                                                                                                                                                                                                                                                |
-| LLM10 Unbounded consumption            | A loop of live questions that uses up the budget, or a call without end               | In order: kill switch, examples, cache, Turnstile, limits per visitor and for everyone, and the budget, reserved before a call and settled after it. A call has 15 or 30 seconds, and ends when the visitor leaves. Then Anthropic's own spend limit                                                                                                                                                                                                                  |
+| LLM10 Unbounded consumption            | A loop of live questions that uses up the budget, or a call without end               | In order: kill switch, examples, cache, Turnstile, limits per visitor and for everyone, and the budget, reserved before a call and settled after it. A call has 15 or 30 seconds, and ends when the visitor leaves. Then DeepSeek's prepaid balance                                                                                                                                                                                                                   |
 
 The limits and the budget hold under parallel requests: tests send 20 at once, to the guards
 (`src/server/guards.int.test.ts`) and through the whole route (`src/app/api/ai.int.test.ts`), and count the
@@ -98,8 +98,11 @@ Four choices that might look like oversights:
 - **What is kept:** questions, for 30 days, whether the AI, the cache or a recording answered them. Those that went
   to the AI are kept with a hash of the address. The footer and the About page say so, and ask people not to type
   personal information. The app's log lines have neither.
-- **Who else gets it:** a question that needs the AI goes to Anthropic, and the address goes to Cloudflare with the
-  bot check. Our 30 days don't apply there. The About page says that too.
+- **Who else gets it:** a question that needs the AI goes to DeepSeek, which stores data in China, and the address
+  goes to Cloudflare with the bot check. The module isn't given the address, so DeepSeek doesn't get it. Our
+  30 days don't apply to either. The footer names DeepSeek, so that people know before they ask, and the About page
+  says all of it. DeepSeek doesn't say how long it keeps what comes through its API, or whether it trains on it
+  ([ADR 0020](adr/0020-deepseek-instead-of-claude.md)).
 - **Addresses** are never stored. The hash has a key that changes every UTC day, made from `IP_HASH_SECRET`,
   so a visitor can't be followed from one day to the next. The limits' counters have it too, and go after two
   days.
@@ -127,7 +130,7 @@ Four choices that might look like oversights:
   be on the page, beside "Writing…". The check itself looks at numbers: it can't tell that a right number is
   beside the wrong merchant, or that "more" should be "less".
 - **The last calls can take the total slightly over the cap.** A call may cost more than was reserved for it. The
-  next one is then refused, and Anthropic's spend limit is behind that.
+  next one is then refused. Behind that there is only DeepSeek's prepaid balance, which the evals use too.
 - **The pages and every other route have no limit per visitor,** and `/api/explain` runs its query before the bot
   check ([ADR 0008](adr/0008-abuse-and-cost-controls.md)). They cost no API money. The CDN keeps
   the answers of `/api/query`, `/api/merchants` and `/api/stats` for a while, and a query ends after 2 or 3

@@ -10,7 +10,7 @@ import type { AskAnswer } from '@/server/ask';
 
 export const answerMeta = (about: Partial<AnswerMeta> = {}): AnswerMeta => ({
   source: 'live',
-  model: 'claude-haiku-5-5',
+  model: 'deepseek-flash',
   aiVersion: 'test-1',
   tokens: { input: 1234, output: 56, cacheRead: 0, cacheWrite: 0 },
   costUsd: 0.0012,

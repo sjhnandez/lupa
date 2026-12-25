@@ -9,7 +9,7 @@ const values = vi.fn<(row: Record<string, unknown>) => Promise<void>>();
 const db = { insert: () => ({ values }) } as unknown as Db;
 
 const call = {
-  model: 'claude-opus-5-5',
+  model: 'deepseek-v4-pro',
   inputTokens: 1000,
   outputTokens: 100,
   cacheReadTokens: 10_000,
@@ -25,7 +25,7 @@ const request: AiRequest = {
   locale: 'en',
   question: 'How much did I spend at my doctor?',
   result: { kind: 'query' },
-  model: 'claude-opus-5-5',
+  model: 'deepseek-v4-pro',
   aiVersion: '2026-12-20.1',
   trace: {
     calls: [call, { ...call, cacheWriteTokens: 0 }],
@@ -66,7 +66,7 @@ describe('logAiRequest', () => {
       outputTokens: 200,
       cacheReadTokens: 20_000,
       cacheWriteTokens: 2000,
-      costUsd: '0.026000',
+      costUsd: '0.006952',
       latencyMs: 1835,
       toolCalls: 1,
     });
@@ -79,7 +79,7 @@ describe('logAiRequest', () => {
       requestId: 'req-1',
       route: 'ask',
       source: 'live',
-      costUsd: '0.026000',
+      costUsd: '0.006952',
     });
     expect(line()).not.toMatch(/doctor|abc123|question|ipHash/);
   });

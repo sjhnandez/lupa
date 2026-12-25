@@ -13,7 +13,7 @@ const TODAY = '2026-11-18';
 const catalog = specCatalog('us');
 const spec = defaultSpec(TODAY);
 const call: Trace['calls'][number] = {
-  model: 'claude-sonnet-5-5',
+  model: 'deepseek-flash',
   inputTokens: 900,
   outputTokens: 60,
   cacheReadTokens: 0,

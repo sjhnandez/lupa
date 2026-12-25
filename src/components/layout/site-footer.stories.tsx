@@ -16,7 +16,9 @@ type Story = StoryObj<typeof meta>;
 export const English: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(/kept for 30 days/)).toBeVisible();
+    await expect(
+      canvas.getByText(/can go to DeepSeek.* Lupa keeps them for 30 days/),
+    ).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Version 0.1.0' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Accessibility' })).toHaveAttribute(
       'href',
@@ -28,6 +30,8 @@ export const English: Story = {
 export const Spanish: Story = {
   globals: { locale: 'es' },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(/se guardan 30 días/)).toBeVisible();
+    await expect(
+      within(canvasElement).getByText(/pueden ir a DeepSeek.* Lupa las guarda 30 días/),
+    ).toBeVisible();
   },
 };

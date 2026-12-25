@@ -2,9 +2,9 @@
  * `pnpm examples:record`: asks the AI module the 48 example questions (plan 4.7). On its own it tries the
  * fake and writes nothing.
  *
- * `pnpm examples:record --real [--model claude-sonnet-5-5]` asks src/ai/ with the key in .env.local, and
- * writes the right answers to data/examples/recordings.json, to be committed. That calls the Claude API
- * and costs up to a dollar or two, so it is the maintainer's to run. Only this mode reads .env.local.
+ * `pnpm examples:record --real [--model deepseek-v4-pro]` asks src/ai/ with the key in .env.local, and
+ * writes the right answers to data/examples/recordings.json, to be committed. That calls the DeepSeek API
+ * and costs well under a dollar, so it is the maintainer's to run. Only this mode reads .env.local.
  *
  * Both need Docker: scripts/with-test-db.ts gives them a database to look merchants up in.
  */
@@ -21,7 +21,7 @@ const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== '--'),
   options: {
     real: { type: 'boolean', default: false },
-    model: { type: 'string', default: 'claude-opus-5-5' },
+    model: { type: 'string', default: 'deepseek-flash' },
   },
 });
 if (!Object.hasOwn(PRICES, values.model)) {

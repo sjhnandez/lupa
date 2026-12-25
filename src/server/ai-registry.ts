@@ -22,7 +22,7 @@ export type Registered = { ai: AiModule } | { off: AiOff };
  */
 export function registeredAi(env: Env = process.env, create: CreateAi = createAi): Registered {
   const wantsFake = env.AI_IMPL === 'fake';
-  const apiKey = env.ANTHROPIC_API_KEY ?? '';
+  const apiKey = env.DEEPSEEK_API_KEY ?? '';
   if (!wantsFake && apiKey === '') return { off: 'no_key' };
   let ai: AiModule;
   try {

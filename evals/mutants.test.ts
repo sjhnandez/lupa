@@ -14,7 +14,7 @@ import { runJobs, type Job } from './runner';
 
 const parse = loadParseCases();
 const explain = loadExplainCases();
-const model = 'claude-haiku-5-5';
+const model = 'deepseek-flash';
 
 /** The whole eval on a module: asked, graded and reported, as pnpm eval does it. */
 async function evaluate(ai: AiModule) {

@@ -34,7 +34,7 @@ const fake: EvalOptions = {
   impl: 'fake',
   suite: 'all',
   split: 'all',
-  models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+  models: ['deepseek-flash', 'deepseek-v4-pro'],
   runs: 1,
   concurrency: 4,
   maxUsd: 3,
@@ -74,8 +74,8 @@ async function realReport(): Promise<EvalReport> {
   const parse = must(report.parse[0], 'model');
   return {
     ...report,
-    parse: [{ ...parse, model: 'claude-haiku-5-5', all: { ...parse.all, meanUsd: 0.5 } }],
-    recommended: { parse: { model: 'claude-haiku-5-5', qualifies: true }, explain: null },
+    parse: [{ ...parse, model: 'deepseek-v4-pro', all: { ...parse.all, meanUsd: 0.5 } }],
+    recommended: { parse: { model: 'deepseek-v4-pro', qualifies: true }, explain: null },
   };
 }
 
@@ -114,15 +114,15 @@ describe('selectCases', () => {
 describe('planJobs', () => {
   it('asks each case on each model once before it asks any again', () => {
     const jobs = planJobs(cases, real, null);
-    expect(jobs).toHaveLength(144 * 3 * 3);
+    expect(jobs).toHaveLength(144 * 2 * 3);
     const names = jobs.map((job) => `${job.model} ${job.case.id}`);
-    expect(new Set(names.slice(0, 144 * 3)).size).toBe(144 * 3);
+    expect(new Set(names.slice(0, 144 * 2)).size).toBe(144 * 2);
   });
 
-  it('puts the full sweep at the USD 8 to 10 of plan 9.5', () => {
+  it('puts the full sweep just under the cap that a run has by default', () => {
     const usd = planJobs(cases, real, null).reduce((sum, job) => sum + job.usd, 0);
-    expect(usd).toBeGreaterThan(8);
-    expect(usd).toBeLessThan(10);
+    expect(usd).toBeGreaterThan(2.5);
+    expect(usd).toBeLessThan(real.maxUsd);
   });
 
   it('asks the fake each case once, for nothing', () => {
@@ -135,21 +135,19 @@ describe('planJobs', () => {
 describe('what the last report is for', () => {
   it('says what a question costs, if it was a real one with that model', async () => {
     const last = await realReport();
-    expect(usdPerQuestion('parse', 'claude-haiku-5-5', last)).toBe(0.5);
-    const guess = usdPerQuestion('parse', 'claude-opus-5-5', null);
+    expect(usdPerQuestion('parse', 'deepseek-v4-pro', last)).toBe(0.5);
+    const guess = usdPerQuestion('parse', 'deepseek-flash', null);
     expect(guess).toBeGreaterThan(0.001);
-    expect(usdPerQuestion('parse', 'claude-opus-5-5', last)).toBe(guess);
-    expect(usdPerQuestion('parse', 'claude-haiku-5-5', { ...last, impl: 'fake' })).toBeLessThan(
-      0.1,
-    );
+    expect(usdPerQuestion('parse', 'deepseek-flash', last)).toBe(guess);
+    expect(usdPerQuestion('parse', 'deepseek-v4-pro', { ...last, impl: 'fake' })).toBeLessThan(0.1);
   });
 
   it('says which models are recommended, with the defaults of the app until it does', async () => {
     const wanted = { impl: 'real', models: 'recommended' } as const;
     const last = await realReport();
-    expect(modelsFor('parse', wanted, last)).toEqual(['claude-haiku-5-5']);
-    expect(modelsFor('explain', wanted, last)).toEqual(['claude-opus-5-5']);
-    expect(modelsFor('parse', wanted, null)).toEqual(['claude-opus-5-5']);
+    expect(modelsFor('parse', wanted, last)).toEqual(['deepseek-v4-pro']);
+    expect(modelsFor('explain', wanted, last)).toEqual(['deepseek-flash']);
+    expect(modelsFor('parse', wanted, null)).toEqual(['deepseek-flash']);
   });
 });
 
@@ -167,10 +165,10 @@ describe('main', () => {
   });
 
   it('refuses to start above the cap, before there is a module to ask', async () => {
-    expect(await main(real, { folder, print, load })).toBe(1);
+    expect(await main({ ...real, maxUsd: 2 }, { folder, print, load })).toBe(1);
     expect(load).not.toHaveBeenCalled();
     expect(printed[0]).toMatch(
-      /^1296 questions to claude-haiku-5-5, .*: about USD 9\.\d\d, going by typical token counts\. The cap is USD 3\.00\.$/,
+      /^864 questions to deepseek-flash, .*: about USD 2\.\d\d, going by typical token counts\. The cap is USD 2\.00\.$/,
     );
     expect(printed[1]).toContain('over the cap, so nothing was asked');
     expect(readdirSync(folder)).toEqual([]);
@@ -181,7 +179,7 @@ describe('main', () => {
     const options = { ...real, models: 'recommended', suite: 'parse' } as const;
     expect(await main(options, { folder, print, load })).toBe(1);
     expect(printed[0]).toMatch(
-      /^360 questions to claude-haiku-5-5: about USD 180\.00, going by the report of 20/,
+      /^360 questions to deepseek-v4-pro: about USD 180\.00, going by the report of 20/,
     );
   });
 
@@ -215,11 +213,11 @@ describe('main', () => {
       parse: () => Promise.reject(new AiError('upstream', 'invalid x-api-key')),
     };
     const code = await main(
-      { ...real, suite: 'parse', sample: 5, models: ['claude-haiku-5-5'], runs: 1 },
+      { ...real, suite: 'parse', sample: 5, models: ['deepseek-v4-pro'], runs: 1 },
       { folder, print, load: () => dead, search: inMemory },
     );
     expect(code).toBe(1);
-    expect(printed.at(-1)).toContain('claude-haiku-5-5 answered nothing');
+    expect(printed.at(-1)).toContain('deepseek-v4-pro answered nothing');
   });
 
   it('keeps the report of a run whose database would not stop', async () => {
@@ -240,7 +238,7 @@ describe('main', () => {
     const monthly: EvalOptions = {
       ...real,
       split: 'test',
-      models: ['claude-haiku-5-5'],
+      models: ['deepseek-v4-pro'],
       gate: true,
     };
     const ask = (options: EvalOptions, answer?: Parameters<typeof oracleAi>[1]) =>
@@ -355,7 +353,7 @@ describe('writeReport', () => {
   function comparison(report: EvalReport): EvalReport {
     const and = <T extends { model: string }>(models: T[]) => [
       ...models,
-      ...models.map((each) => ({ ...each, model: 'claude-opus-5-5' })),
+      ...models.map((each) => ({ ...each, model: 'deepseek-flash' })),
     ];
     return { ...report, runs: 3, parse: and(report.parse), explain: and(report.explain) };
   }

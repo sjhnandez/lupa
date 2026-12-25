@@ -19,11 +19,11 @@ on (plan 0.1).
    Git may not reset, clean, restore or stash the whole tree: name the paths, in a folder the command
    itself makes certain (`cd x && …`, not `cd x; …`). A command the hook can't read, such as one with
    unbalanced quotes, runs only if it can't spell `src`.
-2. **Never call the Claude API.** Run the app, tests and evals with `AI_IMPL=fake`. That goes for GitHub
-   too: once `src/ai/` is written, the `evals` label and `evals.yml` with `impl: real` call it, so both
-   are the maintainer's.
+2. **Never call the DeepSeek API,** or any other that costs money. Run the app, tests and evals with
+   `AI_IMPL=fake`. That goes for GitHub too: once `src/ai/` is written, the `evals` label and `evals.yml` with
+   `impl: real` call it, so both are the maintainer's.
 3. **Never read, print or copy `.env*` files or any secret value.** Never run `vercel env pull`
-   or `ant auth login`, and never export `ANTHROPIC_API_KEY` in a shell.
+   or `ant auth login`, and never export `DEEPSEEK_API_KEY` or `ANTHROPIC_API_KEY` in a shell.
 4. Every change ships with its tests and its docs in the same pull request.
 5. One task per pull request, Conventional Commits, branches named `m<milestone>/<task>`.
    Squash-merge your own pull request once every CI job is green and the `/code-review` findings
@@ -33,7 +33,8 @@ on (plan 0.1).
 6. Before calling anything done, run `pnpm check`, which runs every local gate.
 7. Write every user-facing string in English and Spanish at the same time (`messages/`).
 8. Before any chart code, invoke the dataviz skill and follow it; run its palette validator.
-9. Before writing docs about the Claude API (docs/ai-contract.md), invoke the claude-api skill.
+9. Before writing docs about the DeepSeek API (docs/ai-contract.md), read its pages at api-docs.deepseek.com, and
+   say when. Nothing from memory: the API changes often.
 10. No sign-offs (ADR 0016). Everything outside `src/ai/` is yours to carry through: merges, release
     pull requests, Dependabot updates, gate decisions, deployments. What stays with the maintainer is
     what needs their accounts, secrets or hands (plan 0.3); ask for it only when a task is blocked on it.

@@ -35,7 +35,7 @@ limits, the rest automatable."
   maintainer reads it when they choose, after the merge.
 - Unchanged: rule 1 and 11.7 (`src/ai/` is the maintainer's; pull requests that touch it are
   merged by the maintainer, and `/review-ai` never approves or requests changes), rules 2 and 3
-  (no Claude API calls, no secrets), and the steps in 0.3 that need the maintainer's accounts,
+  (no calls to a paid AI API, no secrets), and the steps in 0.3 that need the maintainer's accounts,
   secrets or hands, such as the Cloudflare Terraform apply in M6 and the screen-reader pass in M5.
 
 ## Consequences

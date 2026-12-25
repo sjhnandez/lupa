@@ -38,7 +38,7 @@ describe('registeredAi', () => {
         const spec = defaultSpec(TODAY);
         const input = { locale: 'en' as const, spec, facts: answer('us', TODAY, 'en', spec).facts };
         const stream = registered.ai.explain(input, {
-          model: 'claude-haiku-5-5',
+          model: 'deepseek-flash',
           signal: new AbortController().signal,
           requestId: 'test',
         });
@@ -63,21 +63,21 @@ describe('registeredAi', () => {
   it("gives the maintainer's module with its key otherwise", () => {
     for (const env of [{}, { AI_IMPL: 'real' }, { VERCEL_ENV: 'production' }]) {
       const create = createReal();
-      expect(registeredAi({ ...env, ANTHROPIC_API_KEY: 'a-key' }, create)).toEqual({ ai: real });
+      expect(registeredAi({ ...env, DEEPSEEK_API_KEY: 'a-key' }, create)).toEqual({ ai: real });
       expect(create).toHaveBeenCalledExactlyOnceWith({ apiKey: 'a-key' });
     }
   });
 
   it('has none without a key', () => {
-    for (const ANTHROPIC_API_KEY of [undefined, '']) {
+    for (const DEEPSEEK_API_KEY of [undefined, '']) {
       const create = createReal();
-      expect(registeredAi({ ANTHROPIC_API_KEY }, create)).toEqual({ off: 'no_key' });
+      expect(registeredAi({ DEEPSEEK_API_KEY }, create)).toEqual({ off: 'no_key' });
       expect(create).not.toHaveBeenCalled();
     }
   });
 
   it('never serves a fake in production, whoever asks for it', () => {
-    const production = { VERCEL_ENV: 'production', ANTHROPIC_API_KEY: 'a-key' };
+    const production = { VERCEL_ENV: 'production', DEEPSEEK_API_KEY: 'a-key' };
     expect(registeredAi({ ...production, AI_IMPL: 'fake' }, createReal())).toEqual({ off: 'fake' });
     // A module that is still the stub.
     const stub = () => ({ ...real, version: 'fake-1' });
@@ -91,7 +91,7 @@ it('switches the AI off when the module cannot be created, and says why in the l
   const broken = () => {
     throw new Error('no prompt file');
   };
-  expect(registeredAi({ ANTHROPIC_API_KEY: 'a-key' }, broken)).toEqual({ off: 'failed' });
+  expect(registeredAi({ DEEPSEEK_API_KEY: 'a-key' }, broken)).toEqual({ off: 'failed' });
   expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('no prompt file'));
   expect(String(log.mock.calls[0])).not.toContain('a-key');
   log.mockRestore();
@@ -101,7 +101,7 @@ describe('aiStatus', () => {
   it.each([
     ['the fake, locally or in CI', { AI_IMPL: 'fake' }, 'fake', true],
     ['the fake on production', { AI_IMPL: 'fake', VERCEL_ENV: 'production' }, 'fake', false],
-    ['the real one with a key', { AI_IMPL: 'real', ANTHROPIC_API_KEY: 'k' }, 'real', true],
+    ['the real one with a key', { AI_IMPL: 'real', DEEPSEEK_API_KEY: 'k' }, 'real', true],
     ['the real one without a key', { AI_IMPL: 'real' }, 'real', false],
     ['nothing at all', {}, 'real', false],
   ])('reads %s', (_, env, implementation, configured) => {
@@ -115,7 +115,7 @@ describe('aiStatus', () => {
   });
 
   it('never repeats the key', () => {
-    const env = { AI_IMPL: 'real', ANTHROPIC_API_KEY: 'a-secret-value' };
+    const env = { AI_IMPL: 'real', DEEPSEEK_API_KEY: 'a-secret-value' };
     const status = aiStatus(registeredAi(env, createReal()), env);
     expect(JSON.stringify(status)).not.toContain('a-secret-value');
   });
