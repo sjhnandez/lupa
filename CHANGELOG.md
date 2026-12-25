@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/sjhnandez/lupa/compare/v0.20.2...v0.21.0) (2026-12-25)
+
+
+### Features
+
+* answer questions with DeepSeek instead of Claude ([#172](https://github.com/sjhnandez/lupa/issues/172)) ([6209646](https://github.com/sjhnandez/lupa/commit/620964615d9109d4d83de99f011463e233abbcb4))
+
 ## [0.20.2](https://github.com/sjhnandez/lupa/compare/v0.20.1...v0.20.2) (2026-12-24)
 
 
