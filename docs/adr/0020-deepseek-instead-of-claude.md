@@ -65,6 +65,9 @@ This is about the model that answers visitors. Claude Code still writes everythi
 - **The safety review is a choice of the module.** DeepSeek asks public services to send
   `safety_check: { level: "high" }`. It costs output tokens and time, and it can end an answer that was already
   streaming.
+- **A call that was cut short has no usage,** not even for its input, since DeepSeek sends that with the last event. The
+  module lists the most it can have used ([ai-contract.md](../ai-contract.md#what-goes-in-the-trace)). Without that the
+  ledger counts all that was set aside, and one visitor could cancel the day's budget away.
 - **The ledger, /stats and the reports say more than the bill does,** up to twice as much, because of the peak prices.
 
 Look at this again if the evals don't reach the launch gate (plan 9.7) on either model, or if the prices change.

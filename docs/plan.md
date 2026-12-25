@@ -1096,7 +1096,7 @@ pnpm eval --suite parse|explain|all --impl fake|real --models deepseek-flash,dee
 |---|---|---|---|
 | Every PR (CI) | Fake oracle (must score 100%) and mutant fakes (each must be caught) | None | USD 0 |
 | PR labelled `evals` | Dev smoke: 20 cases, 1 run, recommended model | `DEEPSEEK_API_KEY_EVALS` | USD 0.03 |
-| By hand (the maintainer or the workflow) | Full sweep: both suites, 2 models, 3 runs | `DEEPSEEK_API_KEY` in `.env.local`, or the workflow's | USD 3 |
+| By hand (the maintainer or the workflow) | Full sweep: both suites, 2 models, 3 runs, cap USD 6 | `DEEPSEEK_API_KEY` in `.env.local`, or the workflow's | USD 3 |
 | Monthly, on the 1st | Test split, recommended model, 3 runs, cap USD 2 | `DEEPSEEK_API_KEY_EVALS` | USD 0.20–0.80 |
 
 The test split is for the launch report and the monthly check only. It is in the repository, so

@@ -120,12 +120,13 @@ runs, all the way to the end. **A new report is on the page after it is committe
 | The dev split, once        | USD 0.14                    | USD 0.51  |
 | The test split, 3 times    | USD 0.21                    | USD 0.76  |
 
-The full comparison, with every case 3 times on both models, comes to USD 2.92, just under the default cap.
+The full comparison, with every case 3 times on both models, comes to USD 2.92, so close
+to the default cap that it could stop just before the end, and then it recommends nothing. Give it room: `--max-cost 6`.
 
 These are guesses from typical token counts ([`estimate.ts`](../evals/estimate.ts)), at the prices of DeepSeek's
 peak hours. Outside them the bill is half. **How much a model thinks is the part nobody knows yet,** and it is
-most of the cost. If a run goes over its cap it stops, and the report says that it is incomplete: then raise
-`--max-cost`. For the models in `latest.json`, once that is a real report, the runner goes by what their questions
+most of the cost. If a run reaches its cap it stops, and the report says that it is incomplete. For the models
+in `latest.json`, once that is a real report, the runner goes by what their questions
 cost.
 
 ## The two splits

@@ -394,7 +394,7 @@ describe('docs/evals.md', () => {
         on('--split test --runs 3'),
       ],
     );
-    expect(text).toContain(`comes to ${cost('pnpm eval --impl real')}, just under the default cap`);
+    expect(text).toContain(`comes to ${cost('pnpm eval --impl real')}, so`);
     expect(aiConfig({}).models).toMatchObject({
       ask: 'deepseek-flash',
       explain: 'deepseek-flash',

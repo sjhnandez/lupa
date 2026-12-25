@@ -175,7 +175,7 @@ after the reset, and update them by hand if they are still the old ones.
 
 The report decides, by a rule that was written before any result ([evals.md](evals.md#the-numbers-in-a-report)):
 
-1. **Ask both splits on both models,** 3 times: `pnpm eval --impl real`. It costs about USD 3.
+1. **Ask both splits on both models,** 3 times: `pnpm eval --impl real --max-cost 6`. It should cost about USD 3.
 2. **Commit the report,** so that `/evals` shows why.
 3. **Set the models it names** in `AI_MODEL_PARSE` (questions) and `AI_MODEL_EXPLAIN` (explanations), and
    [redeploy](#changing-a-variable). A model without a price in `src/core/pricing.ts` can't be counted, so with one every live question fails with a

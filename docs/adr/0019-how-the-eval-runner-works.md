@@ -59,7 +59,8 @@ smoke run of 20 cases, and "the recommended model" that the workflow asks.
 - Two queries that both find nothing pass as the same answer. Only one case expects no result, and
   `evals/cases.test.ts` keeps it that way.
 - The full sweep is expected to come to just under the default cap of USD 3, since the models are DeepSeek's
-  ([ADR 0020](0020-deepseek-instead-of-claude.md)). On Claude's it was USD 8–10, and needed a higher `--max-cost`.
+  ([ADR 0020](0020-deepseek-instead-of-claude.md)). A run that stops at its cap recommends nothing, so this one is
+  started with `--max-cost 6`. On Claude's models it was USD 8–10.
 - On the test split the monthly check has 8 explain cases, 24 runs, so one text with a wrong number is enough to
   miss 98%. A red check is a reason to read its report, not yet to change the model.
 - **The monthly check can start before there is a real report.** Any model within the launch gate's costs fits under its

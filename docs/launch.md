@@ -12,7 +12,7 @@ or hands (plan 0.3); Claude Code does the rest. Parts 1 and 2 don't wait for eac
 | On [DeepSeek's platform](https://platform.deepseek.com/api_keys): pay in USD 10, make the key `lupa-dev-local`, and put it in `.env.local` as `DEEPSEEK_API_KEY`     | Maintainer  |
 | Write `src/ai/` ([ai-contract.md](ai-contract.md)), until `pnpm test:contract --real` passes                                                                         | Maintainer  |
 | Make the key `lupa-dev-ci`, and add it on GitHub as the repository secret `DEEPSEEK_API_KEY_EVALS`                                                                   | Maintainer  |
-| Ask everything: `pnpm eval --impl real` ([evals.md](evals.md)). Put the results in the README with `pnpm readme:evals`, and merge both                               | Maintainer  |
+| Ask everything: `pnpm eval --impl real --max-cost 6` ([evals.md](evals.md)). Put the results in the README with `pnpm readme:evals`, and merge both                  | Maintainer  |
 | Record the 48 examples with the model that the report recommends for questions: `pnpm examples:record --real --model <model>`. Merge `data/examples/recordings.json` | Maintainer  |
 | Put the report's two models in `AI_MODEL_PARSE` and `AI_MODEL_EXPLAIN`, for production                                                                               | Claude Code |
 

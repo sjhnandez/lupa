@@ -211,7 +211,8 @@ What a review of `src/ai/` (`/review-ai`) looks for, with what checks each item.
 - [ ] Maps 429, 503, refusals, timeouts and network failures to their codes, one by one, not with a
       catch-all (its own unit tests; review).
 - [ ] The trace has every API call, the failed ones and retries included, and every tool call (contract
-      tests, review).
+      tests, review). A call that was cut short is there with [the most it can have used](#what-goes-in-the-trace)
+      (its own unit tests).
 - [ ] Output is constrained by a schema, not parsed out of free text (review).
 - [ ] Repeated calls read from the prompt cache: `cacheReadTokens` above zero from the third question on, or
       soon after (trace, evals).
@@ -335,7 +336,12 @@ So a call that failed has none, and there are two cases:
 
 - **It was turned away** (a 429, a 503 or a 4xx): it used nothing, or next to nothing. List it with zeros.
 - **It was cut short** (your signal, a timeout, a lost connection, a 500): it may have used something, and nobody
-  says how much. Reject without a trace, so that the budget counts all it had set aside.
+  says how much. List the most it can have been: an input token for every 2 characters you sent, none of them cached
+  (DeepSeek counts about 0.3 for a character of English), and as many output tokens as `max_output_tokens`, which you
+  therefore have to set. With a limit of 3,000 that is less than a cent on Flash.
+
+Don't leave the trace out in the second case. The budget then counts all it had set aside, USD 0.03 for a question, and
+one visitor who cancels 10 questions and 10 explanations uses up everyone's day.
 
 ### Errors, retries and abort
 
