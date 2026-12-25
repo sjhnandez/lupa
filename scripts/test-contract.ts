@@ -1,8 +1,8 @@
 /**
  * `pnpm test:contract`: the contract tests (plan 10.1) on the fake, as CI runs them.
  *
- * `pnpm test:contract --real [--model claude-haiku-5-5]` runs them on src/ai/ with the key in .env.local.
- * That calls the Claude API and costs a few cents, so it is the maintainer's to run. Only this mode reads
+ * `pnpm test:contract --real [--model deepseek-v4-pro]` runs them on src/ai/ with the key in .env.local.
+ * That calls the DeepSeek API and costs a few cents, so it is the maintainer's to run. Only this mode reads
  * .env.local.
  */
 import { spawnSync } from 'node:child_process';

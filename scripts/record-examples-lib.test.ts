@@ -24,7 +24,7 @@ import {
 
 const TODAY = '2026-12-17';
 const options = {
-  model: 'claude-haiku-5-5',
+  model: 'deepseek-flash',
   today: TODAY,
   find: (...args: Parameters<typeof searchMerchants>) => Promise.resolve(searchMerchants(...args)),
 } as const;
@@ -54,11 +54,11 @@ describe('recordExamples', () => {
       locale: 'en',
       question: 'How much did I spend on restaurants last month?',
       recordedOn: TODAY,
-      model: 'claude-haiku-5-5',
+      model: 'deepseek-flash',
       aiVersion: ai.version,
       outcome: { trace: { calls: [{ inputTokens: 1000 }] } },
     });
-    expect(usd).toBe(0.0048);
+    expect(usd).toBe(0.0144);
   });
 
   it('leaves out what is wrong, says why, and goes on', async () => {
@@ -156,7 +156,7 @@ describe('moduleToAsk', () => {
   });
 
   it('needs a key, and a module that is no stub', () => {
-    expect(() => moduleToAsk(true, '', () => real)).toThrow('ANTHROPIC_API_KEY');
+    expect(() => moduleToAsk(true, '', () => real)).toThrow('DEEPSEEK_API_KEY');
     const stub = () => createFakeAi({ apiKey: '' });
     expect(() => moduleToAsk(true, 'a-key', stub)).toThrow('still the stub');
   });

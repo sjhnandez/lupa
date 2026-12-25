@@ -77,8 +77,8 @@ export const Unfinished: Story = {
       complete: false,
       everyCase: false,
       recommended: {
-        parse: { model: 'claude-opus-5-5', qualifies: false },
-        explain: { model: 'claude-opus-5-5', qualifies: false },
+        parse: { model: 'deepseek-v4-pro', qualifies: false },
+        explain: { model: 'deepseek-v4-pro', qualifies: false },
       },
     },
   },

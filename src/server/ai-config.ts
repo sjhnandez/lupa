@@ -20,7 +20,7 @@ export type AiConfig = {
 };
 
 /** Until an eval report recommends others. */
-const DEFAULT_MODEL: ModelId = 'claude-opus-5-5';
+const DEFAULT_MODEL: ModelId = 'deepseek-flash';
 
 function model(env: Env, name: string): ModelId {
   const value = env[name] || DEFAULT_MODEL;

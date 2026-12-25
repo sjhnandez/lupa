@@ -21,7 +21,7 @@ import type { CallOptions, CreateAi, ExplainEvent, ExplainInput, Locale } from '
 
 const TODAY = '2026-11-18';
 const opts: CallOptions = {
-  model: 'claude-opus-5-5',
+  model: 'deepseek-flash',
   signal: new AbortController().signal,
   requestId: 'test',
 };

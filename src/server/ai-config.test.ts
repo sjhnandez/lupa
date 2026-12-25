@@ -6,7 +6,7 @@ describe('aiConfig', () => {
   it('is off, with the limits of the plan, when nothing is set', () => {
     expect(aiConfig({})).toEqual({
       enabled: false,
-      models: { ask: 'claude-opus-5-5', explain: 'claude-opus-5-5' },
+      models: { ask: 'deepseek-flash', explain: 'deepseek-flash' },
       caps: { dayUsd: 0.5, monthUsd: 5 },
     });
   });
@@ -15,14 +15,14 @@ describe('aiConfig', () => {
     expect(
       aiConfig({
         AI_ENABLED: 'true',
-        AI_MODEL_PARSE: 'claude-haiku-5-5',
-        AI_MODEL_EXPLAIN: 'claude-sonnet-5-5',
+        AI_MODEL_PARSE: 'deepseek-v4-pro',
+        AI_MODEL_EXPLAIN: 'deepseek-flash',
         AI_BUDGET_DAILY_USD: '0.25',
         AI_BUDGET_MONTHLY_USD: '12',
       }),
     ).toEqual({
       enabled: true,
-      models: { ask: 'claude-haiku-5-5', explain: 'claude-sonnet-5-5' },
+      models: { ask: 'deepseek-v4-pro', explain: 'deepseek-flash' },
       caps: { dayUsd: 0.25, monthUsd: 12 },
     });
   });
@@ -42,7 +42,7 @@ describe('aiConfig', () => {
     ['AI_BUDGET_MONTHLY_USD', '$5'],
     ['AI_BUDGET_MONTHLY_USD', 'Infinity'],
     ['AI_BUDGET_MONTHLY_USD', '5e3'],
-    ['AI_MODEL_PARSE', 'claude-opus-4-8'],
+    ['AI_MODEL_PARSE', 'claude-opus-5-5'],
     ['AI_MODEL_EXPLAIN', 'toString'],
   ])('refuses %s=%s, naming the variable', (name, value) => {
     expect(() => aiConfig({ [name]: value })).toThrow(`${name} is not `);

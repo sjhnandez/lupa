@@ -23,7 +23,7 @@ describe('failed', () => {
     expect(await response.json()).toEqual(failure);
   });
 
-  it("tells Anthropic's limit from the visitor's", async () => {
+  it("tells DeepSeek's limit from the visitor's", async () => {
     expect(failureFor('rate_limited')).toEqual({ error: 'ai_busy' });
     const response = rateLimited({
       scope: 'everyone',

@@ -27,7 +27,7 @@ const spec: QuerySpec = {
 describe('askCacheKey', () => {
   const asked = {
     aiVersion: '1',
-    model: 'claude-opus-5-5',
+    model: 'deepseek-flash',
     locale: 'en',
     datasetId: 'us',
     today: '2026-12-17',
@@ -47,7 +47,7 @@ describe('askCacheKey', () => {
   it('is another when anything else differs', () => {
     const others = [
       { aiVersion: '2' },
-      { model: 'claude-haiku-5-5' },
+      { model: 'deepseek-v4-pro' },
       { locale: 'es' },
       { datasetId: 'co' },
       { today: '2026-12-18' },
@@ -62,7 +62,7 @@ describe('explainCacheKey', () => {
   const facts = (today: string): Facts => answer('us', today, 'en', spec).facts;
   const asked = {
     aiVersion: '1',
-    model: 'claude-opus-5-5',
+    model: 'deepseek-flash',
     locale: 'en',
     spec,
     facts: facts('2026-12-17'),
@@ -78,7 +78,7 @@ describe('explainCacheKey', () => {
   it('is another when anything differs, such as the day', () => {
     const others = [
       { aiVersion: '2' },
-      { model: 'claude-haiku-5-5' },
+      { model: 'deepseek-v4-pro' },
       { locale: 'es' },
       { spec: { ...spec, filters: {} } },
       { facts: facts('2026-12-18') },

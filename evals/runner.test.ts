@@ -12,7 +12,7 @@ import { runJobs, type FindMerchants, type Job, type RunOptions } from './runner
 
 const parse = loadParseCases();
 const explain = loadExplainCases();
-const model = 'claude-haiku-5-5';
+const model = 'deepseek-flash';
 const find: FindMerchants = (...args) => Promise.resolve(searchMerchants(...args));
 const oracle = oracleAi(parse);
 
@@ -21,13 +21,13 @@ const asking = (count: number, usd = 0.01): Job[] =>
 const run = (options: Partial<RunOptions> & { jobs: readonly Job[] }) =>
   runJobs({ ai: oracle, concurrency: 1, maxUsd: 100, find, ...options });
 
-/** A trace whose one call costs this many dollars: Haiku's output is USD 0.50 per million tokens. */
+/** A trace whose one call costs this many dollars: Flash's input is USD 0.30 per million tokens. */
 const costing = (usd: number): Trace => ({
   calls: [
     {
       model,
-      inputTokens: 0,
-      outputTokens: usd * 2_000_000,
+      inputTokens: Math.floor((usd * 1_000_000) / 0.3), // what is left over is rounded up
+      outputTokens: 0,
       cacheReadTokens: 0,
       cacheWriteTokens: 0,
       latencyMs: 1,

@@ -319,7 +319,7 @@ describe('the log', () => {
 
   it('keeps what a live answer used and cost', async () => {
     const call = {
-      model: 'claude-sonnet-5-5',
+      model: 'deepseek-flash',
       inputTokens: 1201,
       outputTokens: 80,
       cacheReadTokens: 0,
@@ -335,7 +335,7 @@ describe('the log', () => {
       locale: 'es',
       question: '¿Cuánto gasté en café?',
       result: { kind: 'query' },
-      model: 'claude-sonnet-5-5',
+      model: 'deepseek-flash',
       aiVersion: '1',
       trace: { calls: [call], toolCalls: [], repairs: 0 },
       latencyMs: 912.4,
@@ -352,7 +352,7 @@ describe('the log', () => {
       errorCode: null,
       inputTokens: 1201,
       outputTokens: 80,
-      costUsd: '0.003202',
+      costUsd: '0.000457',
       latencyMs: 912,
       ipHash: 'abc',
     });

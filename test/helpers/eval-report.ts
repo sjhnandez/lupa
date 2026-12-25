@@ -10,7 +10,7 @@ import type {
 } from '@/server/eval-report';
 
 /**
- * A made-up report on three models, for stories and tests. Its numbers only look real: no model was asked
+ * A made-up report on two models, for stories and tests. Its numbers only look real: no model was asked
  * anything. It has 3 runs of every case, as the full sweep does.
  */
 
@@ -62,7 +62,7 @@ function parseMetrics(
     repairRate: 0.02,
     latencyMs: { p50, p95 },
     meanUsd: usd,
-    meanTokens: { input: 900, output: 380, cacheRead: 7800, cacheWrite: 120 },
+    meanTokens: { input: 900, output: 380, cacheRead: 7800, cacheWrite: 0 },
   };
 }
 
@@ -232,7 +232,7 @@ const advised: ExplainFailure = {
   text: 'Groceries took a good part of last month, so you should plan ahead.',
 };
 
-/** Three models, each with only a few of its failures. What it recommends is what the rule of plan 9.6 gives. */
+/** Two models, with only a few of the failures. What it recommends is what the rule of plan 9.6 gives. */
 export const comparison: EvalReport = {
   v: 1,
   createdAt: '2026-11-19T15:04:05.000Z',
@@ -244,35 +244,25 @@ export const comparison: EvalReport = {
   runs: RUNS,
   everyCase: true,
   complete: true,
-  totalUsd: 8.42,
+  totalUsd: 1.94,
   parse: [
     parseModel(
-      'claude-haiku-5-5',
-      [67, 33],
-      [
-        { p50: 1010, p95: 2380, usd: 0.0007 },
-        { p50: 980, p95: 2140, usd: 0.0006 },
-      ],
-      { 'filter-basic': 3, amount: 4, period: 14, clarify: 4, compare: 2, unsupported: 1 },
-      [wrongMonth, guessed, answered, timedOut],
-    ),
-    parseModel(
-      'claude-sonnet-5-5',
+      'deepseek-flash',
       [77, 39],
       // Over 4 s on all of them, and yet recommended.
       [
-        { p50: 1740, p95: 4260, usd: 0.0085 },
-        { p50: 1620, p95: 3310, usd: 0.0082 },
+        { p50: 1740, p95: 4260, usd: 0.001 },
+        { p50: 1620, p95: 3310, usd: 0.0009 },
       ],
-      { amount: 1, period: 2, clarify: 2 },
-      [guessed],
+      { 'filter-basic': 1, amount: 1, period: 1, clarify: 1, compare: 1, unsupported: 1 },
+      [wrongMonth, guessed, answered, timedOut],
     ),
     parseModel(
-      'claude-opus-5-5',
+      'deepseek-v4-pro',
       [80, 40],
       [
-        { p50: 2510, p95: 4870, usd: 0.0174 },
-        { p50: 2470, p95: 4620, usd: 0.0171 },
+        { p50: 2510, p95: 4870, usd: 0.0038 },
+        { p50: 2470, p95: 4620, usd: 0.0037 },
       ],
       {},
       [],
@@ -280,26 +270,20 @@ export const comparison: EvalReport = {
   ],
   explain: [
     explainModel(
-      'claude-haiku-5-5',
+      'deepseek-flash',
       [13, 6],
-      { p50: 900, p95: 1300, usd: 0.0002, first: 410, verified: 0.944 },
+      { p50: 900, p95: 1300, usd: 0.0006, first: 410, verified: 0.944 },
       [advised],
     ),
     explainModel(
-      'claude-sonnet-5-5',
+      'deepseek-v4-pro',
       [16, 8],
-      { p50: 1500, p95: 2300, usd: 0.0031, first: 720, verified: 1 },
-      [],
-    ),
-    explainModel(
-      'claude-opus-5-5',
-      [16, 8],
-      { p50: 2100, p95: 3200, usd: 0.0062, first: 1180, verified: 1 },
+      { p50: 2100, p95: 3200, usd: 0.0024, first: 1180, verified: 1 },
       [],
     ),
   ],
   recommended: {
-    parse: { model: 'claude-sonnet-5-5', qualifies: true },
-    explain: { model: 'claude-sonnet-5-5', qualifies: true },
+    parse: { model: 'deepseek-flash', qualifies: true },
+    explain: { model: 'deepseek-v4-pro', qualifies: true },
   },
 };

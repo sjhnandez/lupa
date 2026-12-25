@@ -146,7 +146,7 @@ const depsWith = (ai: Partial<AiModule>, more: Partial<AiDeps> = {}): AiDeps => 
 const usedUp = (inputTokens: number): Trace => ({
   calls: [
     {
-      model: 'claude-opus-5-5',
+      model: 'deepseek-flash',
       inputTokens,
       outputTokens: 0,
       cacheReadTokens: 0,
@@ -158,8 +158,8 @@ const usedUp = (inputTokens: number): Trace => ({
   toolCalls: [],
   repairs: 0,
 });
-/** 1,000 tokens of Opus input. */
-const COST = 0.004;
+/** 1,000 tokens of Flash's input. */
+const COST = 0.0003;
 
 const stored = () => sharedDb().select().from(aiRequests).orderBy(asc(aiRequests.id));
 /** The day's row of the ledger, as [reserved, spent], or undefined. */
@@ -196,7 +196,7 @@ describe('POST /api/ask', () => {
     expect(first.outcome).toMatchObject({ kind: 'query', spec: { v: 1 } });
     expect(first.meta).toMatchObject({
       source: 'live',
-      model: 'claude-opus-5-5',
+      model: 'deepseek-flash',
       aiVersion: FAKE_AI_VERSION,
       tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       costUsd: 0,
@@ -251,7 +251,7 @@ describe('POST /api/ask', () => {
       question: example.question,
       expected: example.spec,
       recordedOn: TODAY,
-      model: 'claude-sonnet-5-5',
+      model: 'deepseek-v4-pro',
       aiVersion: '7',
       outcome: { result: { kind: 'query', spec: example.spec }, trace: usedUp(1000) },
     });
@@ -262,7 +262,7 @@ describe('POST /api/ask', () => {
     // What it took when it was recorded.
     expect(meta).toMatchObject({
       source: 'recorded',
-      model: 'claude-sonnet-5-5',
+      model: 'deepseek-v4-pro',
       aiVersion: '7',
       recordedOn: TODAY,
       tokens: { input: 1000 },
@@ -275,7 +275,7 @@ describe('POST /api/ask', () => {
     expect(counters.map(({ key }) => key.split(':')[0])).toEqual(['row', 'row']);
     // And nothing was spent now.
     expect(await stored()).toMatchObject([
-      { source: 'recorded', resultKind: 'query', model: 'claude-sonnet-5-5', costUsd: '0.000000' },
+      { source: 'recorded', resultKind: 'query', model: 'deepseek-v4-pro', costUsd: '0.000000' },
     ]);
   });
 
@@ -349,7 +349,7 @@ describe('POST /api/ask', () => {
       const response = await ask(post(question(COFFEE)), depsWith({ parse }));
       expect(((await response.json()) as AskAnswer).meta.costUsd).toBe(COST);
       expect(await ledger()).toEqual([0, COST]);
-      expect((await stored())[0]).toMatchObject({ costUsd: '0.004000', inputTokens: 1000 });
+      expect((await stored())[0]).toMatchObject({ costUsd: '0.000300', inputTokens: 1000 });
     });
 
     it('what an answer that can not be used cost', async () => {
@@ -367,7 +367,7 @@ describe('POST /api/ask', () => {
         Promise.reject(new AiError('refused', undefined, { trace: usedUp(1000) }));
       await ask(post(question(COFFEE)), depsWith({ parse }));
       expect(await ledger()).toEqual([0, COST]);
-      expect((await stored())[0]).toMatchObject({ errorCode: 'ai_refused', costUsd: '0.004000' });
+      expect((await stored())[0]).toMatchObject({ errorCode: 'ai_refused', costUsd: '0.000300' });
     });
 
     it('everything set aside when nobody knows what it cost', async () => {
@@ -652,14 +652,14 @@ describe('POST /api/ask', () => {
       const { calls, errors } = await askAtOnce((i) => `192.0.2.${String(i + 1)}`, 5);
       expect(calls).toBe(5);
       expect(errors).toEqual(Array(15).fill('budget_exhausted'));
-      expect(await ledger()).toEqual([0, 5 * COST]);
+      expect(await ledger()).toEqual([0, 0.0015]); // five times COST
     });
 
     it("lets one visitor's first ten through, and sets nothing aside for the rest", async () => {
       const { calls, errors } = await askAtOnce(() => '192.0.2.1', 10);
       expect(calls).toBe(10);
       expect(errors).toEqual(Array(10).fill('rate_limited'));
-      expect(await ledger()).toEqual([0, 10 * COST]);
+      expect(await ledger()).toEqual([0, 0.003]); // ten times COST
     });
   });
 
@@ -772,7 +772,7 @@ describe('POST /api/explain', () => {
     expect(text).toContain(facts().main?.formatted);
     expect(events[0]).toEqual({
       event: 'meta',
-      data: { source: 'live', model: 'claude-opus-5-5', aiVersion: FAKE_AI_VERSION },
+      data: { source: 'live', model: 'deepseek-flash', aiVersion: FAKE_AI_VERSION },
     });
     expect(events.at(-1)).toMatchObject({
       event: 'done',
@@ -878,7 +878,7 @@ describe('POST /api/explain', () => {
       explain: says({ type: 'delta', text: wrong }, done(wrong)),
     });
     expect(events.at(-1)).toMatchObject({ event: 'done', data: { text: wrong, verified: false } });
-    expect(await stored()).toMatchObject([{ resultKind: 'unverified', costUsd: '0.004000' }]);
+    expect(await stored()).toMatchObject([{ resultKind: 'unverified', costUsd: '0.000300' }]);
     expect(await sharedDb().$count(aiCache)).toBe(0);
     expect(await ledger()).toEqual([0, COST]);
   });
@@ -910,7 +910,7 @@ describe('POST /api/explain', () => {
     });
     expect(events.map(({ event }) => event)).toEqual(['meta', 'delta', 'error']);
     expect(events.at(-1)?.data).toEqual({ error });
-    expect(await stored()).toMatchObject([{ errorCode: error, costUsd: '0.004000' }]);
+    expect(await stored()).toMatchObject([{ errorCode: error, costUsd: '0.000300' }]);
     expect(await ledger()).toEqual([0, COST]);
   });
 
@@ -932,7 +932,7 @@ describe('POST /api/explain', () => {
       const events = await explainWith({ explain: says({ ...done(''), text }) });
       expect(events.at(-1)).toEqual({ event: 'error', data: { error: 'invalid_output' } });
       expect(await ledger()).toEqual([0, COST]);
-      expect(await stored()).toMatchObject([{ costUsd: '0.004000', inputTokens: 1000 }]);
+      expect(await stored()).toMatchObject([{ costUsd: '0.000300', inputTokens: 1000 }]);
     },
   );
 

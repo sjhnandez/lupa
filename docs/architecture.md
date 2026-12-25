@@ -24,7 +24,7 @@ flowchart LR
   A --> G["Guards: examples, cache, bot check, limits, budget"]
   E --> G
   G --> M["src/ai, the maintainer's module"]
-  M -.->|Claude API| C[(Anthropic)]
+  M -.->|DeepSeek API| C[(DeepSeek)]
   M -.->|merchant lookup| S
   E --> F["Facts, computed by code"] --> M
 
@@ -93,7 +93,7 @@ sequenceDiagram
   participant R as /api/ask
   participant G as Guards
   participant A as src/ai (parse)
-  participant C as Claude API
+  participant C as DeepSeek API
   participant T as findMerchants
   participant D as Postgres
   U->>R: question, language, dataset, Turnstile token
@@ -129,13 +129,13 @@ ends the request ([ADR 0008](adr/0008-abuse-and-cost-controls.md)):
 
 A call that fails has a code too. The interface has a fixed message for each, in both languages:
 
-| Status | Code             | Meaning                                                                        |
-| ------ | ---------------- | ------------------------------------------------------------------------------ |
-| 503    | `ai_busy`        | Anthropic is overloaded, or limits us. Not the visitor's limit, which is a 429 |
-| 504    | `ai_timeout`     | No answer in 15 seconds, or 30 for an explanation                              |
-| 422    | `ai_refused`     | The model declined                                                             |
-| 502    | `invalid_output` | What came back isn't a valid query                                             |
-| 502    | `ai_failed`      | Anything else; the reason is in the log                                        |
+| Status | Code             | Meaning                                                                       |
+| ------ | ---------------- | ----------------------------------------------------------------------------- |
+| 503    | `ai_busy`        | DeepSeek is overloaded, or limits us. Not the visitor's limit, which is a 429 |
+| 504    | `ai_timeout`     | No answer in 15 seconds, or 30 for an explanation                             |
+| 422    | `ai_refused`     | The model declined                                                            |
+| 502    | `invalid_output` | What came back isn't a valid query                                            |
+| 502    | `ai_failed`      | Anything else; the reason is in the log                                       |
 
 A 429 says when to come back, in `resetsAt` and the `Retry-After` header, and whose limit it is, in `scope`.
 A `budget_exhausted` says whether the day or the month is used up, in `period`.

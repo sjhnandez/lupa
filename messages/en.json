@@ -33,7 +33,7 @@
     "toDark": "Switch to dark theme"
   },
   "Footer": {
-    "privacy": "Questions you type are kept for 30 days to debug and improve the AI. Please don't type personal information.",
+    "privacy": "Questions you type can go to DeepSeek, which runs the AI. Lupa keeps them for 30 days to debug and improve it. Please don't type personal information.",
     "merchants": "Merchant names appear only to make the data realistic; no affiliation.",
     "version": "Version {version}",
     "repository": "Source code",
@@ -255,7 +255,7 @@
       "model": "Model",
       "tokens": "Tokens",
       "tokensValue": "{input} in, {output} out",
-      "cached": "{read} read from the cache, {write} written to it",
+      "cached": "{read} read from the cache",
       "cost": "Cost",
       "latency": "Time",
       "seconds": "{seconds} s",
@@ -538,7 +538,7 @@
       "cookies": "There are no cookies, except those of the bot check that runs when you ask the AI.",
       "questions": "Questions you type are kept for 30 days to debug and improve the AI. Please don't type personal information.",
       "ip": "Your IP address is never stored. Lupa keeps a code made from it, which changes every day, to limit how many questions each visitor can ask.",
-      "others": "A question that needs the AI goes to Anthropic, which runs the model. The bot check is Cloudflare's, and it sees your IP address.",
+      "others": "A question that needs the AI goes to DeepSeek, which runs the model. DeepSeek stores data in China, and the 30 days don't apply there. The bot check is Cloudflare's, and it sees your IP address.",
       "theme": "Your choice of light or dark theme stays in your browser."
     },
     "keyboard": {

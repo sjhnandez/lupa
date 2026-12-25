@@ -44,5 +44,5 @@ strings are in [`messages/`](../messages/es.json), and the sentence that describ
 
 ## Left as they are
 
-Lupa, Claude Code, SQL, tokens, commit, Safari and the names of merchants, which are the same in both languages.
+Lupa, Claude Code, DeepSeek, SQL, tokens, commit, Safari and the names of merchants, which are the same in both languages.
 Amounts, dates and percentages are never typed: `Intl` writes them for the language and the dataset's country.

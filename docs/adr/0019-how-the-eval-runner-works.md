@@ -58,12 +58,13 @@ smoke run of 20 cases, and "the recommended model" that the workflow asks.
 - `pnpm eval` takes about 2 seconds on the fake, so it can be a gate.
 - Two queries that both find nothing pass as the same answer. Only one case expects no result, and
   `evals/cases.test.ts` keeps it that way.
-- The default cap of USD 3 stops the full sweep (USD 8–10) until `--max-cost` is raised on purpose.
+- The full sweep is expected to come to just under the default cap of USD 3, since the models are DeepSeek's
+  ([ADR 0020](0020-deepseek-instead-of-claude.md)). A run that stops at its cap recommends nothing, so this one is
+  started with `--max-cost 6`. On Claude's models it was USD 8–10.
 - On the test split the monthly check has 8 explain cases, 24 runs, so one text with a wrong number is enough to
   miss 98%. A red check is a reason to read its report, not yet to change the model.
-- **The monthly check needs a real report first.** Any model within the launch gate's costs fits under its USD 2,
-  with USD 1.32 at most. The app's default is Opus, and at the guessed token counts it comes to USD 2.08, so
-  until a report has its real cost the check refuses to start, and is red.
+- **The monthly check can start before there is a real report.** Any model within the launch gate's costs fits under its
+  USD 2, with USD 1.32 at most, and so do both of DeepSeek's at the guessed token counts.
 - A call that fails without saying what it used counts as its estimate, as the budget does (ADR 0008).
 
 ## Alternatives considered

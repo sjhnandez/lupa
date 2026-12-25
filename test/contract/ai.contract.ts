@@ -31,13 +31,13 @@ import { searchMerchants } from '../helpers/merchants';
  */
 
 const isReal = process.env.AI_CONTRACT === 'real';
-const model = (process.env.AI_CONTRACT_MODEL ?? 'claude-sonnet-5-5') as ModelId;
+const model = (process.env.AI_CONTRACT_MODEL ?? 'deepseek-flash') as ModelId;
 const TODAY = '2026-11-18';
 
 async function load(): Promise<AiModule> {
   if (!isReal) return (await import('@/ai-contract/fake')).createFakeAi({ apiKey: '' });
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not set in .env.local.');
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) throw new Error('DEEPSEEK_API_KEY is not set in .env.local.');
   const ai = (await import('@/ai')).createAi({ apiKey });
   if (ai.version.startsWith('fake'))
     throw new Error('The module is still the stub: nothing to test.');

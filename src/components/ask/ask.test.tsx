@@ -382,7 +382,7 @@ describe('an answer', () => {
 
     await userEvent.click(await screen.findByText('How this was answered'));
     expect(
-      screen.getByText('Recorded answer · claude-haiku-5-5 · November 2, 2026'),
+      screen.getByText('Recorded answer · deepseek-flash · November 2, 2026'),
     ).toBeInTheDocument();
   });
 
@@ -407,7 +407,7 @@ describe('an answer', () => {
       within(how() ?? document.body).getByText(name).nextElementSibling?.textContent;
     expect(row('Question')).toBe('restaurants last month');
     expect(row('Answer')).toBe('New, from the AI');
-    expect(row('Model')).toBe('claude-haiku-5-5');
+    expect(row('Model')).toBe('deepseek-flash');
     expect(row('Tokens')).toBe('1,234 in, 56 out');
     expect(row('Cost')).toBe('$0.0012');
     expect(row('Time')).toBe('2.3 s');
@@ -428,13 +428,24 @@ describe('an answer', () => {
   });
 });
 
+it('says how much of the prompt came from the cache, if any did', async () => {
+  open();
+  const tokens = { input: 1234, output: 56, cacheRead: 7800, cacheWrite: 0 };
+  replies.push(json(answer({ kind: 'query', spec: restaurants }, { tokens })));
+  await askTyped('restaurants last month');
+  await userEvent.click(await screen.findByText('How this was answered'));
+  expect(screen.getByText('Tokens').nextElementSibling).toHaveTextContent(
+    '1,234 in, 56 out; 7,800 read from the cache',
+  );
+});
+
 describe('Back and Forward', () => {
   it('find the answer of the question shown, and its marks', async () => {
     open();
     const merchants: QuerySpec = { ...restaurants, view: { kind: 'list' } };
     replies.push(
-      json(answer({ kind: 'query', spec: restaurants }, { model: 'claude-haiku-5-5' })),
-      json(answer({ kind: 'query', spec: merchants }, { model: 'claude-sonnet-5-5' })),
+      json(answer({ kind: 'query', spec: restaurants }, { model: 'deepseek-flash' })),
+      json(answer({ kind: 'query', spec: merchants }, { model: 'deepseek-v4-pro' })),
     );
     await askTyped('restaurants last month');
     await waitFor(() => {
@@ -462,7 +473,7 @@ describe('Back and Forward', () => {
     const row = (name: string) =>
       within(how ?? document.body).getByText(name).nextElementSibling?.textContent;
     expect(row('Question')).toBe('restaurants last month');
-    expect(row('Model')).toBe('claude-haiku-5-5');
+    expect(row('Model')).toBe('deepseek-flash');
     expect(screen.queryByText('You have changed this view since the AI answered.')).toBeNull();
   });
 });

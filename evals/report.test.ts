@@ -11,7 +11,7 @@ import type { ExplainRun, ParseRun, Run } from './runner';
 
 const cases = loadParseCases();
 const explainCases = loadExplainCases();
-const MODEL = 'claude-sonnet-5-5';
+const MODEL = 'deepseek-flash';
 
 const trace = (repairs = 0, calls = 1): Trace => ({
   calls: Array.from({ length: calls }, () => ({
@@ -83,7 +83,7 @@ const [query1, query2] = kindOf('query') as [ParseCase, ParseCase];
 const wrong: Problem[] = [{ code: 'result' }];
 
 /** Every parse case and an explanation, all right, on two models of which MODEL is the cheaper. */
-const sweep = ([MODEL, 'claude-opus-5-5'] as const).flatMap((model, i): Run[] => [
+const sweep = ([MODEL, 'deepseek-v4-pro'] as const).flatMap((model, i): Run[] => [
   ...cases.map((each) => parseRun(each, { model, usd: 0.008 * (i + 1) })),
   explainRun(0, { model, usd: 0.002 * (i + 1) }),
 ]);
@@ -226,7 +226,7 @@ describe('toMarkdown', () => {
   it('has every number of plan 9.4, the recommendation and the launch gate', () => {
     const text = toMarkdown(report(sweep));
     for (const part of [
-      '| claude-sonnet-5-5 **(recommended)** | 100.0% (120/120) | 100.0% (120/120) |',
+      '| deepseek-flash **(recommended)** | 100.0% (120/120) | 100.0% (120/120) |',
       'pass^3',
       'p95',
       'Repairs',
@@ -277,7 +277,7 @@ describe('toMarkdown', () => {
   it('lists the first failures and counts the rest', () => {
     const failed = cases.slice(0, 20).map((each) => parseRun(each, { problems: wrong }));
     const text = toMarkdown(report(failed));
-    expect(text).toContain('### Parse failures on claude-sonnet-5-5: 20');
+    expect(text).toContain('### Parse failures on deepseek-flash: 20');
     expect(text.match(/^- \*\*/gm)).toHaveLength(15);
     expect(text).toContain('- and 5 more, in the JSON report.');
   });

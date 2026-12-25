@@ -4,7 +4,7 @@
  *
  * `pnpm eval --impl real` asks src/ai/ with the key in .env.local, prints what that should cost, and
  * refuses to start above --max-cost. It needs Docker, for a database to look merchants up in, and writes its
- * report to evals/reports/. It calls the Claude API, so it is the maintainer's to run. Only this mode reads
+ * report to evals/reports/. It calls the DeepSeek API, so it is the maintainer's to run. Only this mode reads
  * .env.local.
  */
 import { join } from 'node:path';

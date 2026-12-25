@@ -11,7 +11,7 @@ convincing whether or not it's true. Find the one or two facts the change's safe
 prove them by running code.
 
 **Read only.** Write scratch scripts in the session's scratchpad, never in the repository.
-Never create, edit, move or delete anything under `src/ai/` (rule 1), never call the Claude API
+Never create, edit, move or delete anything under `src/ai/` (rule 1), never call the DeepSeek API
 (rule 2: everything runs with `AI_IMPL=fake`), and never read `.env*` files. Don't write
 scripts that import the maintainer's module either. In fake mode nothing runs its code except
 the tests the maintainer has written for it (`pnpm test` picks up any under `src/ai/`;

@@ -10,7 +10,7 @@ describe('the flags of pnpm eval', () => {
       impl: 'fake',
       suite: 'all',
       split: 'all',
-      models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+      models: ['deepseek-flash', 'deepseek-v4-pro'],
       runs: 1,
       concurrency: 4,
       maxUsd: 3,
@@ -37,14 +37,14 @@ describe('the flags of pnpm eval', () => {
     expect(
       read(
         ...['--suite', 'parse', '--split', 'dev', '--max-cost', '12.5', '--tags', 'safety,clarify'],
-        ...['--models', 'claude-opus-5-5, claude-opus-5-5,claude-haiku-5-5', '--sample', '20'],
+        ...['--models', 'deepseek-v4-pro, deepseek-v4-pro,deepseek-flash', '--sample', '20'],
       ),
     ).toMatchObject({
       suite: 'parse',
       split: 'dev',
       maxUsd: 12.5,
       tags: ['safety', 'clarify'],
-      models: ['claude-opus-5-5', 'claude-haiku-5-5'],
+      models: ['deepseek-v4-pro', 'deepseek-flash'],
       sample: 20,
     });
     expect(read('--models', 'recommended').models).toBe('recommended');
@@ -53,7 +53,7 @@ describe('the flags of pnpm eval', () => {
   it.each([
     [['--impl', 'live'], '--impl must be one of fake, real, auto.'],
     [['--split', 'train'], '--split must be one of dev, test, all.'],
-    [['--models', 'claude-haiku-5-5,gpt'], '--models must be "recommended" or among'],
+    [['--models', 'deepseek-flash,gpt'], '--models must be "recommended" or among'],
     [['--models', ''], '--models must be'],
     [['--runs', '0'], '--runs must be a whole number from 1 to 10.'],
     [['--runs', '1.5'], '--runs must be'],

@@ -9,7 +9,7 @@ import type { ParseCase } from '../cases';
 import { gradeParse } from './parse';
 
 const call = {
-  model: 'claude-haiku-5-5',
+  model: 'deepseek-flash',
   inputTokens: 1,
   outputTokens: 1,
   cacheReadTokens: 0,

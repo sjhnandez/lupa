@@ -19,7 +19,7 @@ it('runs the real mode on Postgres and writes a report that recommends', async (
   const searched: string[] = [];
   try {
     const options = readOptions(
-      ['--impl', 'real', '--split', 'test', '--models', 'claude-opus-5-5,claude-haiku-5-5'],
+      ['--impl', 'real', '--split', 'test', '--models', 'deepseek-v4-pro,deepseek-flash'],
       [],
       () => false,
     );
@@ -58,8 +58,8 @@ it('runs the real mode on Postgres and writes a report that recommends', async (
       passedRuns: 120,
     });
     expect(report?.recommended).toEqual({
-      parse: { model: 'claude-opus-5-5', qualifies: true },
-      explain: { model: 'claude-opus-5-5', qualifies: true },
+      parse: { model: 'deepseek-v4-pro', qualifies: true },
+      explain: { model: 'deepseek-v4-pro', qualifies: true },
     });
     expect(printed.at(-2)).toContain('### Launch gate');
   } finally {

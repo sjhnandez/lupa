@@ -14,7 +14,7 @@ measurement rather than taste.
 
 **Authorship boundary.**
 
-- `src/ai/` (the prompts, Claude API calls, the tool loop, repair, streaming, error mapping and
+- `src/ai/` (the prompts, the API calls, the tool loop, repair, streaming, error mapping and
   the trace) is written by the maintainer by hand. Claude Code generates everything else, including
   the contract in `src/ai-contract/`, the fake, the guards that call the module, and the evals
   that measure it.
@@ -39,7 +39,7 @@ rule: for parse, among models within 3 points of the best test pass^3 and with p
 ≤ 4,000 ms, the cheapest per question; for explain, among models with ≥ 98% verified and p50
 time to first text ≤ 1,500 ms, the cheapest. If none qualifies, the best pass^3, flagged.
 Production's `AI_MODEL_PARSE` and `AI_MODEL_EXPLAIN` follow the recommendation; until the first
-report they are `claude-opus-5-5`.
+report they are `deepseek-flash` ([ADR 0020](0020-deepseek-instead-of-claude.md); before it, `claude-opus-5-5`).
 
 ## Consequences
 

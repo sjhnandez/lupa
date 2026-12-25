@@ -2,7 +2,7 @@
 
 This page is for the maintainer, who writes `src/ai/`. It says what the module receives, what it must
 return, the limits it is held to, how its failures reach the visitor, how to test it, and what the
-Claude API does today on the three models. How the module is built is yours to design (plan 8.1). This
+DeepSeek API does today on the two models. How the module is built is yours to design (plan 8.1). This
 page has no prompt text, on purpose (plan 8.5).
 
 `test/docs.test.ts` checks this page's tables against the code, so a table here that disagrees with
@@ -12,7 +12,7 @@ page has no prompt text, on purpose (plan 8.5).
 
 1. Read this page, [the interpretation rules](interpretation-rules.md) and the eval cases in
    [`evals/cases/dev`](../evals/cases/dev).
-2. Add `@anthropic-ai/sdk` with an exact version, and replace the stub in `src/ai/index.ts` with S1
+2. Add `openai` with an exact version ([the client](#the-client)), and replace the stub in `src/ai/index.ts` with S1
    (parse) without the tool. Run `pnpm test:contract --real`.
 3. Add S2 (`findMerchants` as a tool), then S3 (Explain). Iterate on the dev split of the evals only.
 4. Run the full eval sweep, commit the report, and set the model variables from its recommendation
@@ -75,9 +75,9 @@ module, and passes the text as it was looked for, in lower case and without acce
 is part of a transaction's description. `parse` has no such protection: `question` is whatever somebody typed.
 
 **The trace** lists every API call, the failed ones included, with the model that answered. The budget
-is settled from it with [`pricing.ts`](../src/core/pricing.ts): `inputTokens` is the uncached input, as
-the API counts it, apart from cache reads and writes. A call whose `model` isn't in the price table (a
-refusal fallback, for instance) is charged at the dearest rates on the pricing page. `toolCalls` lists
+is settled from it with [`pricing.ts`](../src/core/pricing.ts): `inputTokens` is the input that wasn't in the
+cache, which is not what DeepSeek calls `input_tokens` ([what goes in the trace](#what-goes-in-the-trace)). A
+call whose `model` isn't in the price table is charged as the dearest one that is. `toolCalls` lists
 every `findMerchants` call and only those, and `repairs` counts how many times invalid output went
 back to the model.
 
@@ -147,15 +147,15 @@ Each code becomes one response (plan 7.8, [`ai-failure.ts`](../src/server/ai-fai
 interface has a message for each (plan 4.6). The routes add their own failures before the module is
 called: `ai_disabled`, `no_data` (only Explain), `bot_check_failed`, `rate_limited` and `budget_exhausted`.
 
-| AiError          | When                                                                              | Response             |
-| ---------------- | --------------------------------------------------------------------------------- | -------------------- |
-| `timeout`        | the API took too long, or the SDK's own timeout ran out                           | 504 `ai_timeout`     |
-| `rate_limited`   | Anthropic's rate limit: a 429 (the visitor's own limits are the route's)          | 503 `ai_busy`        |
-| `overloaded`     | the API is overloaded: a 529                                                      | 503 `ai_busy`        |
-| `refused`        | `stop_reason: "refusal"`, with no fallback left to try                            | 422 `ai_refused`     |
-| `invalid_output` | the output still fails the schema after its one repair                            | 502 `invalid_output` |
-| `aborted`        | the signal fired; nobody reads the answer, and it isn't logged as an error        | 499 `aborted`        |
-| `upstream`       | anything else: a 5xx, a dropped connection, a 4xx that means the request is wrong | 502 `ai_failed`      |
+| AiError          | When                                                                                   | Response             |
+| ---------------- | -------------------------------------------------------------------------------------- | -------------------- |
+| `timeout`        | the API took too long, or the SDK's own timeout ran out                                | 504 `ai_timeout`     |
+| `rate_limited`   | DeepSeek's limit: a 429 (the visitor's own limits are the route's)                     | 503 `ai_busy`        |
+| `overloaded`     | the API is overloaded: a 503                                                           | 503 `ai_busy`        |
+| `refused`        | [the safety check](#refusals-and-the-safety-review) stopped the question or the answer | 422 `ai_refused`     |
+| `invalid_output` | the output still fails the schema after its one repair                                 | 502 `invalid_output` |
+| `aborted`        | the signal fired; nobody reads the answer, and it isn't logged as an error             | 499 `aborted`        |
+| `upstream`       | anything else: a 5xx, a dropped connection, a 4xx that means the request is wrong      | 502 `ai_failed`      |
 
 Once the signal has fired, reject with `aborted` and the route tells which it was: the visitor leaving
 or the time running out (a 504). A rejection that isn't an `AiError`, or an `aborted` when the signal
@@ -166,13 +166,13 @@ hasn't fired, breaks the contract: the route logs it and answers `ai_failed`.
 The session runs everything below on the fake. The `--real` runs call the API with the key in
 `.env.local`, which only you have, and they cost money, so they are yours to run.
 
-| Command                                  | What it does                                                                                                                                         |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test:contract`                     | the contract tests on the fake, as CI runs them                                                                                                      |
-| `pnpm test:contract --real`              | the same tests on `src/ai/` with Sonnet 5.5: about a dozen API calls, a few cents                                                                    |
-| `pnpm test:contract --real --model <id>` | the same on another of the three models                                                                                                              |
-| `pnpm examples:record`                   | asks the fake the 48 example questions, as a dry run                                                                                                 |
-| `pnpm examples:record --real`            | records `src/ai/`'s answers on Opus 5.5 (`--model` for another) into `data/examples/`, for up to a dollar or two, so visitors' examples cost nothing |
+| Command                                  | What it does                                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:contract`                     | the contract tests on the fake, as CI runs them                                                                                                   |
+| `pnpm test:contract --real`              | the same tests on `src/ai/` with Flash: about a dozen API calls, a few cents                                                                      |
+| `pnpm test:contract --real --model <id>` | the same on the other model                                                                                                                       |
+| `pnpm examples:record`                   | asks the fake the 48 example questions, as a dry run                                                                                              |
+| `pnpm examples:record --real`            | records `src/ai/`'s answers on Flash (`--model` for the other) into `data/examples/`, for well under a dollar, so visitors' examples cost nothing |
 
 [The contract tests](../test/contract/ai.contract.ts) ask five questions (a category and a period in
 each language, a misspelled merchant, words that fit several merchants, something off topic) and check
@@ -185,7 +185,7 @@ The evals ask the [cases](../evals/cases) and grade the answers by running them,
 way passes when its result is the same. `pnpm eval` asks the fake. While you work:
 
 ```
-pnpm eval --impl real --split dev --models claude-sonnet-5-5 --runs 1
+pnpm eval --impl real --split dev --models deepseek-flash --runs 1
 ```
 
 It loads `.env.local` itself, prints what the run should cost, refuses to start above `--max-cost` (USD
@@ -208,13 +208,14 @@ What a review of `src/ai/` (`/review-ai`) looks for, with what checks each item.
       tests).
 - [ ] Repairs invalid output at most once, sending the validation errors back; then `invalid_output`
       (its own unit tests).
-- [ ] Maps 429, 529, refusals, timeouts and network failures to their codes, one by one, not with a
+- [ ] Maps 429, 503, refusals, timeouts and network failures to their codes, one by one, not with a
       catch-all (its own unit tests; review).
 - [ ] The trace has every API call, the failed ones and retries included, and every tool call (contract
-      tests, review).
+      tests, review). A call that was cut short is there with [the most it can have used](#what-goes-in-the-trace)
+      (its own unit tests).
 - [ ] Output is constrained by a schema, not parsed out of free text (review).
-- [ ] Repeated calls read from the prompt cache: `cacheReadTokens` above zero from the second call
-      (trace, evals).
+- [ ] Repeated calls read from the prompt cache: `cacheReadTokens` above zero from the third question on, or
+      soon after (trace, evals).
 
 **S2, merchant lookup**
 
@@ -227,114 +228,144 @@ What a review of `src/ai/` (`/review-ai`) looks for, with what checks each item.
 - [ ] At most 2 sentences and 60 words, in the interface language (contract tests, evals).
 - [ ] Only numbers from the facts, and `verified` set honestly (contract tests, evals, the route's
       backstop).
-- [ ] At most 2 API calls, and honours abort (contract tests).
+- [ ] At most 2 API calls, and honours abort, also halfway through the stream (contract tests).
 - [ ] Time to first text, p50, 1.5 s or less on the chosen model (evals).
 
 **The module**
 
 - [ ] `version` bumped with every prompt, tool or schema change, and not starting with `fake`.
 - [ ] Unit tests for its own logic: repair, error mapping, the number check (plan 8.3).
-- [ ] The three models compared on cost, latency and accuracy in the eval report (plan 9.4).
+- [ ] The two models compared on cost, latency and accuracy in the eval report (plan 9.4).
 
-## Claude API notes
+## DeepSeek API notes
 
-Checked against the Claude API docs on 2026-12-22. Plan 8.4 has the same notes from earlier in
-December; where they differ, this page is the newer one. The docs move, so check them again before
-relying on a detail.
+Checked against [DeepSeek's documentation](https://api-docs.deepseek.com) and the code of `openai` 7.82.1 on
+2026-12-25. Nobody has called the API for Lupa yet, so nothing here was tried. The docs move: check again before
+relying on a detail. [ADR 0020](adr/0020-deepseek-instead-of-claude.md) says why it is DeepSeek.
+
+### The client
+
+- **The SDK is OpenAI's,** pointed at DeepSeek: `new OpenAI({ apiKey, baseURL: 'https://api.deepseek.com' })`. Pass
+  the key that `createAi` gets. Without one, the SDK looks for `OPENAI_API_KEY`.
+- **Use the Responses API,** `client.responses.create`. It is the one that takes a JSON schema for the answer. Chat
+  Completions only promises some valid JSON.
+- **It remembers nothing between calls.** For the second call of a question, send everything again: the question,
+  what the model answered and the result of the tool.
+- **A parameter that it doesn't know is ignored without an error,** so a misspelled one looks as if it worked.
+  Those that only DeepSeek has, such as `safety_check`, aren't in the SDK's types and need a `@ts-expect-error`.
 
 ### The models and their prices
 
-USD per million tokens, as [`pricing.ts`](../src/core/pricing.ts) charges them. Cache writes are for
-the 5-minute cache; a 1-hour write costs 2 × input.
+USD per million tokens at peak hours, as [`pricing.ts`](../src/core/pricing.ts) charges them at any hour. Outside
+01:00–04:00 and 06:00–10:00 UTC on Chinese working days the bill is half. Writing to the cache has no price of its
+own.
 
-| Model               | Input | Output | Cache reads | Cache writes |
-| ------------------- | ----- | ------ | ----------- | ------------ |
-| `claude-haiku-5-5`  | 0.10  | 0.50   | 0.01        | 0.125        |
-| `claude-sonnet-5-5` | 2     | 10     | 0.10        | 2.50         |
-| `claude-opus-5-5`   | 4     | 20     | 0.20        | 5            |
+| Model             | Input | Output | Cache reads | Cache writes |
+| ----------------- | ----- | ------ | ----------- | ------------ |
+| `deepseek-flash`  | 0.30  | 1.20   | 0.006       | 0.30         |
+| `deepseek-v4-pro` | 1.32  | 3.96   | 0.044       | 1.32         |
 
-Haiku 5.5 charges more for a whole request whose prompt, cache reads and writes included, is over
-100,000 tokens: 0.50 / 2.50. A question's prompt is far below that, and `pricing.ts` handles it anyway.
+`deepseek-flash` is a name for the newest Flash, and moved to another version on 2026-12-14. If your results change
+and your code didn't, look at the [changelog](https://api-docs.deepseek.com/updates).
 
-Opus 5.6 and Sonnet 5.6 have come out since the plan was written, at the same prices as the 5.5
-models. The 5.5 models stay available until September 2027 at the earliest. Adding a model changes the
-contract (`ModelId`, the price table, the model selection in ADR 0010), so it is a session task: ask in
-an issue.
+Adding a model changes the contract (`ModelId`, the price table, the model selection in ADR 0010), so it is a
+session task: ask in an issue.
 
 ### Thinking and effort
 
-- **All three think by default** (adaptive thinking), and `output_config.effort` sets how much:
-  `low`, `medium`, `high`, `xhigh` or `max`. `budget_tokens` returns a 400 on all three.
-- **The default effort differs:** `medium` on Opus 5.5 and Haiku 5.5, `high` on Sonnet 5.5. Set it
-  explicitly, so the three models are compared at the levels you chose.
-- **Turning thinking off:**
-  - Opus 5.5 can't. `thinking: { type: "disabled" }` returns a 400 at every effort level; lower the
-    effort instead.
-  - Sonnet 5.5 can only with `thinking: { type: "between_tools" }`, at effort `high` or below, with
-    no other field beside it. `disabled` returns a 400.
-  - Haiku 5.5 takes `disabled`, at effort `high` or below.
-- Thinking text comes back empty by default (`display: "omitted"`), and thinking counts toward
-  `max_tokens`. Read content blocks by `type`, never by position, and pass thinking blocks back
-  unchanged with tool results.
+- **Both models think before they answer, unless told not to.** `reasoning: { effort: 'none' }` switches it off;
+  `low`, `high` (the default) and `max` set how much. `medium` means `high`.
+- **Thinking is billed as output** and counts toward `max_output_tokens`. It also takes time, and Explain has 1.5 s to
+  its first text. So choose the effort on purpose, for each of the two methods, and let the evals judge.
+- `temperature` does nothing while the model thinks.
 
 ### Structured output and tools
 
-- **Structured outputs:** a JSON schema in `output_config.format`, or a tool with `strict: true`. The
-  SDK's `zodOutputFormat()` with `client.messages.parse()` turns a Zod schema into the format and
-  checks the answer against it.
-- **The schema has limits** on the 5.5 models: no `oneOf`, no numeric bounds, `minItems` of 0 or 1
-  only, `additionalProperties: false` on every object, and in one request at most 24 optional
-  properties and 16 union-typed ones across every strict schema. The TypeScript SDK's helpers take
-  unsupported bounds out of the schema it sends, write them into descriptions and check them on the
-  answer, but they don't reduce the counts. The contract's `ParseOutcomeSchema` result,
-  as JSON Schema, has 56 optional properties, 7 unions, `oneOf` and 44 numeric bounds; one
-  `QuerySpecSchema` has 28 optional properties. So it can't be sent as it is, and whatever the model
-  fills in has to become a `QuerySpec` in your code, still checked by the contract schemas afterwards.
-- **No forced tool choice on Opus 5.5 and Sonnet 5.5:** `tool_choice` of `any` or `tool` returns a 400.
-  Use `auto` and say in the prompt when to call the tool. Haiku 5.5 accepts a forced tool, but then
-  calls it without thinking first.
-- **Tool inputs:** with `eager_input_streaming: true` on a tool, its input streams as it is written
-  and the API no longer checks it, so it can arrive truncated or invalid. Check every tool input
-  against its schema before calling `findMerchants`, and check the stop reason (`max_tokens`,
-  `refusal`) before running any tool.
-- **Sampling:** leave out `temperature`, `top_p` and `top_k`. Sonnet 5.5 and Opus 5.5 return a 400 for
-  any of them, and Haiku 5.5 for any value but the default.
+- **A schema for the answer:** `text: { format: { type: 'json_schema', name, schema } }`. The SDK's
+  `zodTextFormat(schema, name)`, from `openai/helpers/zod`, makes one from a Zod schema, and
+  `client.responses.parse` reads the answer with it.
+- **Its limits aren't documented.** Those of DeepSeek's strict tools are, and are a good guess: every property is
+  required, `additionalProperties` is `false`, `anyOf` and `enum` work, and lengths of strings and lists can't be
+  set. The SDK's helper throws on an `.optional()` that isn't also `.nullable()`.
+- **The contract's schema can't be sent as it is.** The `ParseOutcomeSchema` result, as JSON Schema,
+  has 56 optional properties, 7 unions, `oneOf` and 44 numeric bounds; one `QuerySpecSchema` has 28 optional properties.
+  So the model fills in a simpler shape of yours, and your code turns that into a `QuerySpec`, which the contract
+  schemas check.
+- **A tool's input isn't checked.** The model can write invalid JSON or a field that doesn't exist, so check the input
+  against its schema before calling `findMerchants`. `strict: true` on a tool needs the beta address,
+  `https://api.deepseek.com/beta`.
+- **Leave `tool_choice` on `auto`,** and say in the prompt when to look a merchant up. While the model thinks, Chat
+  Completions answers a forced tool with a 400, and the page on the Responses API doesn't say.
+- **Several tool calls can come at once,** and it can't be switched off. Answer each one by its `call_id`.
+- **After a tool call, send the `reasoning` item back too,** with the rest of what the model gave. Chat Completions
+  returns a 400 without it.
 
-### Refusals
+### Refusals and the safety review
 
-A refusal is an HTTP 200 with `stop_reason: "refusal"` and a `stop_details` whose `category` and
-`explanation` can be null. Check the stop reason before reading the content, and drop any partial
-output. Sonnet 5.5 and Opus 5.5 can retry on another model inside the same request:
-`fallbacks: "default"` with the `server-side-fallback-2026-07-01` beta. The answer then comes from
-another model, which belongs in the trace under its own id. Haiku 5.5 has no server-side fallback.
-Some requests with a schema are refused with no fallback attempt.
+- **A refusal is a normal response** with `status: 'incomplete'` and `incomplete_details.reason: 'content_filter'`.
+  Look at `status` before you read the text. The other reason, `max_output_tokens`, is an answer that was cut off.
+- **A question can also be turned away with a 400** that says "Content Exists Risk". That is `refused` as well, and
+  not `upstream` like the other 400s. DeepSeek bills its input at the price of a cache read.
+- **`safety_check: { level: 'high' }`** has DeepSeek review the question and the answer, and it asks services that are
+  open to the public to send it. The review is billed as output, and it comes at the end: a streamed text can be
+  refused after the reader has seen it. `done` never comes then, and the interface removes the text.
 
 ### Prompt caching
 
-- The shortest prefix that can be cached is 512 tokens on all three models. A shorter one is silently
-  not cached: no error, and zero cache reads and writes in `usage`.
-- The prefix runs `tools`, then `system`, then `messages`. A change to any byte invalidates everything
-  after it, and so does a change to `output_config.format`.
-- Confirm caching with `usage.cache_read_input_tokens` on the second of two identical calls. Map
-  `cache_read_input_tokens` and `cache_creation_input_tokens` to the trace's `cacheReadTokens` and
-  `cacheWriteTokens`; `input_tokens` is already the uncached part.
+- **It is automatic.** There is nothing to switch on, and nothing to pay for a write.
+- **It works on the start of the prompt.** What never changes goes first, and the question last. One different
+  character ends the shared part.
+- **The first two questions read nothing from it.** DeepSeek keeps a shared start once it has seen it in two
+  requests, which takes seconds. From the third on, `cacheReadTokens` should be above 0. It makes no promise, and
+  forgets after hours or days without use.
+
+### What goes in the trace
+
+| Trace              | From the response's `usage`                                          |
+| ------------------ | -------------------------------------------------------------------- |
+| `inputTokens`      | `input_tokens` less `input_tokens_details.cached_tokens`             |
+| `cacheReadTokens`  | `input_tokens_details.cached_tokens`                                 |
+| `cacheWriteTokens` | 0                                                                    |
+| `outputTokens`     | `output_tokens`, which already has the thinking and the review in it |
+
+**Take the cached tokens off yourself.** `input_tokens` has them in it, and without the subtraction the budget
+counts them twice, once at the full price of input, which is 30 to 50 times theirs.
+
+In a stream, `usage` comes with the last event only: `response.completed`, `response.incomplete` or `response.failed`.
+So a call that failed has none, and there are two cases:
+
+- **It was turned away** (a 429, a 503 or a 4xx): it used nothing, or next to nothing. List it with zeros.
+- **It was cut short** (your signal, a timeout, a lost connection, a 500): it may have used something, and nobody
+  says how much. List the most it can have been: an input token for every 2 characters you sent, none of them cached
+  (DeepSeek counts about 0.3 for a character of English), and as many output tokens as `max_output_tokens`, which you
+  therefore have to set. With a limit of 3,000 that is less than a cent on Flash.
+
+Don't leave the trace out in the second case. The budget then counts all it had set aside, USD 0.03 for a question, and
+one visitor who cancels 10 questions and 10 explanations uses up everyone's day.
 
 ### Errors, retries and abort
 
-- **The SDK's error classes** (properties of `Anthropic`): `RateLimitError` (429),
-  `OverloadedError` (529), `InternalServerError` (every 5xx), `BadRequestError` (400),
-  `APIConnectionTimeoutError` (the SDK's own timeout), `APIConnectionError` (no response at all),
-  `APIUserAbortError` (the request's signal fired) and `APIError` (every one of them). A class also
-  catches its subclasses, so put the narrower one first. An error during a stream arrives after a 200
-  and isn't retried.
-- **A 429 can be a spend cap,** with no `retry-after`, that keeps failing until the cap changes; its
-  error code tells it from a rate limit.
-- **The SDK retries twice by default** (connection errors, timeouts, 408, 409, 429 and 5xx), with
-  backoff or as `retry-after` says. Those retries are invisible to the module: they don't show in the
-  trace and they spend the 15 s. Decide `maxRetries` and the request `timeout` (milliseconds in
-  TypeScript) with that in mind.
-- **Abort:** pass `{ signal }` as a request option to `messages.create` or `messages.stream`, or call
-  `stream.controller.abort()`. The SDK then throws `APIUserAbortError`, which becomes `aborted`.
+| What the SDK throws                 | When                          | `AiError`                         |
+| ----------------------------------- | ----------------------------- | --------------------------------- |
+| `APIUserAbortError`                 | your signal fired             | `aborted`                         |
+| `APIConnectionTimeoutError`         | the SDK's own timeout ran out | `timeout`                         |
+| `APIConnectionError`                | no response at all            | `upstream`                        |
+| `RateLimitError`                    | 429: too many calls at once   | `rate_limited`                    |
+| `InternalServerError`, `status` 503 | the server is overloaded      | `overloaded`                      |
+| `InternalServerError`, any other    | 500 or 504                    | `upstream`                        |
+| `BadRequestError`                   | 400: a request that is wrong  | `upstream`, or `refused` as above |
+| `AuthenticationError`               | 401: the key is wrong         | `upstream`                        |
+| `APIError`, `status` 402            | the account has no money left | `upstream`                        |
+| `UnprocessableEntityError`          | 422: a parameter is wrong     | `upstream`                        |
+
+- **Put the narrower class first.** They all extend `APIError`, and the timeout extends `APIConnectionError`.
+- **A stream that you abort ends without an error.** The SDK's loop just stops, as if the text were complete. After it,
+  look at `signal.aborted` and at whether `response.completed` came, or Explain will hand over half a text.
+- **An error can also come inside a stream,** after a 200, as a `response.failed` event.
+- **The SDK tries again twice by default,** after a dropped connection, a timeout, a 408, 409 or 429, and every 5xx.
+  Those attempts don't show in your trace and use up the 15 s. Its own timeout is 10 minutes. Set `maxRetries` and
+  `timeout`, in milliseconds, with that in mind.
+- **To abort,** pass `{ signal }` as the second argument of `responses.create`.
 
 ## What the session does and doesn't do
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-import { isModelId } from '@/core/pricing';
+import { isModelId, PRICES } from '@/core/pricing';
 import { must } from '@/core/must';
 import { PARSE_TAGS } from '@/server/eval-report';
 
@@ -100,12 +100,16 @@ describe('the evals workflow', () => {
       ...{ impl: 'real', suite: 'all', split: 'test', runs: 3, models: 'recommended' },
       ...{ maxUsd: 2, gate: true, sample: null, tags: [] },
     });
-    // Room for any model that costs no more than the launch gate allows. The app's default is over it
-    // at the guessed token counts, so until a report says what that really costs, this run refuses to start.
+    // Room for any model that costs no more than the launch gate allows.
     const most = { parse: 0.01, explain: 0.005 };
     const usd = jobsOf(options).reduce((sum, { suite }) => sum + most[suite], 0);
     expect(usd).toBeCloseTo(40 * 3 * 0.01 + 8 * 3 * 0.005);
     expect(usd).toBeLessThan(options.maxUsd);
+    // And for either model at the guessed token counts, so that the check can start before there is a report.
+    for (const model of Object.keys(PRICES).filter(isModelId)) {
+      const jobs = jobsOf({ ...options, models: [model] });
+      expect(jobs.reduce((sum, job) => sum + job.usd, 0)).toBeLessThan(options.maxUsd);
+    }
     expect(workflow.on.schedule).toEqual([
       { cron: expect.stringMatching(/^\d+ \d+ 1 \* \*$/) as string },
     ]);
@@ -131,7 +135,7 @@ describe('the evals workflow', () => {
         write: true,
       });
     }
-    const sweep = { ...byDefault, models: 'claude-haiku-5-5,claude-opus-5-5', max_cost: '10' };
+    const sweep = { ...byDefault, models: 'deepseek-flash,deepseek-v4-pro', max_cost: '10' };
     expect(optionsOf('Run by hand', variables(sweep))).toMatchObject({
       models: sweep.models.split(',').filter(isModelId),
       runs: 3,
@@ -148,11 +152,11 @@ describe('the evals workflow', () => {
     const withKey = steps.filter((each) => JSON.stringify(each).includes('secrets.'));
     expect(withKey.map(({ name }) => name)).toEqual(['Smoke test', 'Monthly check', 'Run by hand']);
     expect(text.match(/secrets\.\w+/g)).toEqual(
-      withKey.map(() => 'secrets.ANTHROPIC_API_KEY_EVALS'),
+      withKey.map(() => 'secrets.DEEPSEEK_API_KEY_EVALS'),
     );
     for (const { run, env } of withKey) {
       expect(run?.trim()).toMatch(/^pnpm eval [^\n]*$/);
-      expect(Object.keys(env ?? {})).toContain('ANTHROPIC_API_KEY');
+      expect(Object.keys(env ?? {})).toContain('DEEPSEEK_API_KEY');
     }
     expect(workflow.jobs.ask?.if).toContain(
       'github.event.pull_request.head.repo.full_name == github.repository',

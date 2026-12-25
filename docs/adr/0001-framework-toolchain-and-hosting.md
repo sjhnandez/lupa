@@ -67,7 +67,8 @@ Node 24. The region is `iad1`, next to Neon's us-east-1.
   `AI_ENABLED=true`, and Cloudflare's always-pass Turnstile test keys (production gets the real
   widget at M6). `IP_HASH_SECRET` and `CRON_SECRET` are random 32-byte values, different per
   environment, stored as sensitive variables and never printed. `ANTHROPIC_API_KEY` is
-  the maintainer's to enter.
+  the maintainer's to enter. Since 2026-12-25 the models are DeepSeek's, and the key is `DEEPSEEK_API_KEY`
+  ([ADR 0020](0020-deepseek-instead-of-claude.md)).
 - Neon through the Vercel Marketplace: store `neon-lupa` in AWS us-east-1 with a database branch
   per preview. It provides `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (plus the same credential as
   `PG*` and `POSTGRES_*`). The integration also enabled Neon Auth, the Data API, an AI gateway

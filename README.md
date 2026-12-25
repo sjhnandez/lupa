@@ -6,8 +6,8 @@ ordinary code checks it, compiles it to SQL and runs it. The data is synthetic.
 **[lupa.superseb.xyz](https://lupa.superseb.xyz)** · [How it works](docs/architecture.md) ·
 [How the AI is measured](docs/evals.md) · [What the AI got wrong while building this](docs/ai-log.md)
 
-> **Not launched yet.** Everything here is built but the module that calls Claude, which the maintainer is writing by
-> hand. Until it is in, a scripted stand-in answers, and the address above doesn't work yet. [What is left](docs/launch.md).
+> **Not launched yet.** Everything here is built but the module that calls DeepSeek, which the maintainer is writing
+> by hand. Until it is in, a scripted stand-in answers, and the address above doesn't work yet. [What is left](docs/launch.md).
 
 ![A question about coffee sets the filters and draws a chart by month. Explain writes a sentence about it. A typed question about Uber rides becomes a list. A question that could mean two merchants asks which one.](docs/media/demo.gif)
 
@@ -73,7 +73,7 @@ flowchart LR
   U -->|question| A[/api/ask/]
   A --> G[Guards: examples, cache, bot check, limits, budget]
   G --> M[src/ai: the maintainer's module]
-  M -->|Claude API| C[(Anthropic)]
+  M -->|DeepSeek API| C[(DeepSeek)]
   A --> V[Validate spec] --> U
   Q --> X[Compile spec to SQL] --> P[(Postgres, read-only role)]
 ```
@@ -150,7 +150,8 @@ test notices ([how it's tested](docs/testing.md)).
   bot check and rate limits on live AI calls, and a monthly AI budget of USD 5 enforced in the
   database. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 - **Privacy:** no accounts and no cookies (apart from the bot check's). Questions are kept for
-  30 days to debug and improve the AI, so please don't type personal information. IP addresses
+  30 days to debug and improve the AI, and go to DeepSeek, which stores data in China, when a live answer
+  is needed. So please don't type personal information. IP addresses
   are stored only as daily-rotating hashes, for rate limits.
 - **Accessibility:** the target is WCAG 2.2 AA, with zero axe violations and full keyboard and
   screen-reader support, checked on every pull request.

@@ -1,8 +1,9 @@
 # Runbook
 
 How to deploy Lupa, undo a deployment, and deal with what goes wrong. It's for the maintainer: most steps need
-their Vercel, Anthropic, Cloudflare or Neon account. What the platforms do was checked against their
-documentation on 2026-12-22.
+their Vercel, DeepSeek, Cloudflare or Neon account. What the platforms do was checked against their
+documentation on 2026-12-22, and DeepSeek's on 2026-12-25. Its pages for keys and usage need an account, so what is said of
+those two is still to be seen.
 
 Until the launch the address below doesn't exist. Production is then at its Vercel address, behind
 Vercel's login. [launch.md](launch.md) has the steps that are left.
@@ -18,7 +19,7 @@ doesn't:
 | ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `database`          | `ok`        | `unreachable`: nothing works. See Neon's status, then the function's log                                                                                       |
 | `ai.implementation` | `real`      | `fake`: `AI_IMPL` is wrong. Production never answers with the fake, so the AI is off                                                                           |
-| `ai.configured`     | `true`      | `false`: `ANTHROPIC_API_KEY` is missing, `src/ai/` is still the stub, or it can't be created. Only the last one writes to the log                              |
+| `ai.configured`     | `true`      | `false`: `DEEPSEEK_API_KEY` is missing, `src/ai/` is still the stub, or it can't be created. Only the last one writes to the log                               |
 | `ai.enabled`        | `true`      | `false`: the [kill switch](#switching-the-ai-off) is on                                                                                                        |
 | `budget`            | `available` | `day_exhausted` or `month_exhausted`: [the budget is reached](#the-budget-is-reached). `unknown`: the ledger can't be read, or a variable has an invalid value |
 
@@ -45,11 +46,11 @@ an `ai_failed` or a 500, look at once, or wait for the next one with the page op
 | A bot check that failed    | `bot_check_failed` | If it's everyone: Cloudflare's status, `TURNSTILE_SECRET_KEY`, and the widget's list of host names                                 |
 | Too many questions         | `rate_limited`     | Nothing, for one visitor. If `scope` is `everyone`, 400 questions were asked today                                                 |
 | The budget is used up      | `budget_exhausted` | [The budget is reached](#the-budget-is-reached)                                                                                    |
-| The AI is busy             | `ai_busy`          | Anthropic's status page, and the workspace's rate limits                                                                           |
+| The AI is busy             | `ai_busy`          | [DeepSeek's status page](https://status.deepseek.com)                                                                              |
 | The AI took too long       | `ai_timeout`       | The same, and the latency lines in `/stats`                                                                                        |
 | The AI declined            | `ai_refused`       | The question, in `ai_requests`, if many ordinary ones are declined. The model decides this, and the visitor can put it another way |
 | An answer that isn't valid | `invalid_output`   | `src/ai/`: run the evals. One now and then is normal                                                                               |
-| Something went wrong       | `ai_failed`        | The log, within the hour. A key that was revoked, or a workspace over its spend limit, ends up here                                |
+| Something went wrong       | `ai_failed`        | The log, within the hour. A key that was revoked, or a DeepSeek account without money (a 402), ends up here                        |
 
 ## Deploying
 
@@ -122,10 +123,11 @@ For when something is spending money, or saying something, that it shouldn't. Th
 
 [Change](#changing-a-variable) `AI_ENABLED` to `false`, and check that `/api/health` says `enabled: false`.
 
-- **If it can't wait for a build,** disable the key `lupa-prod-vercel` in the Anthropic Console first. Every live
-  call then fails with `ai_failed` and costs nothing. Examples and stored answers still work. Lupa may count those
-  calls all the same, because a failure doesn't always say what it used, and so use up its own budget for the day.
-  The Console has the true figure.
+- **If it can't wait for a build,** delete the key `lupa-prod-vercel` on
+  [DeepSeek's platform](https://platform.deepseek.com/api_keys) first. Every live call then fails with `ai_failed`
+  and costs nothing. Examples and stored answers still work. Lupa may count those calls all the same, because a
+  failure doesn't always say what it used, and so use up its own budget for the day. The platform's usage page has
+  the true figure. Afterwards it takes [a new key](#replacing-a-key), since a deleted one doesn't come back.
 - **Only the exact value `true` switches it on,** so a typo switches it off.
 
 ## The budget is reached
@@ -137,11 +139,16 @@ stored answers and the filters go on working. **It's meant to happen, and nothin
 1. **`/stats`:** many questions, or few that cost a lot? The median and p95 say whether they got slower too.
 2. **`ai_requests`:** the `cost_usd` of each request, with the query [above](#is-it-working). Money set aside by a
    request that died is counted as spent when the day closes, at 06:00 UTC, because nobody knows what it cost.
-3. **The Anthropic Console:** the spend of `lupa-prod` should be about the same as the ledger's. If it's higher,
-   somebody else is using the key: [replace it](#replacing-a-key).
+3. **DeepSeek's [usage page](https://platform.deepseek.com/usage):** it should show less than the ledger, which counts
+   the price of peak hours at any time ([ADR 0020](adr/0020-deepseek-instead-of-claude.md)). It has the evals too. If
+   there is still more than both explain, somebody else is using a key: [replace it](#replacing-a-key).
 
 To raise a cap, [change the variable](#changing-a-variable). It counts from the next question on,
-in the same day and month. The workspace's own limit is USD 5 a month, so raise that first.
+in the same day and month.
+
+**Behind these caps there is only the balance.** DeepSeek takes the money from what was paid in, for the whole
+account, and has no monthly limit to set. Keep as much there as may be lost, a few dollars, and top it up by hand. At
+zero every live question fails with `ai_failed`.
 
 ## Replacing a key
 
@@ -152,8 +159,8 @@ Never paste a value into a command, where the shell's history keeps it. `vercel 
 
 | Key                            | Make a new one in                                                                                                                   | Check                                                                                                                                      | Also know                                                                                                   |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`            | Anthropic Console, workspace `lupa-prod`                                                                                            | Ask something new on the page                                                                                                              | Previews have their own, from `lupa-dev`, with `--environment preview`                                      |
-| `ANTHROPIC_API_KEY_EVALS`      | Anthropic Console, workspace `lupa-dev`; then the repository's secrets on GitHub                                                    | The Evals workflow from the Actions tab with `impl: real`, one model and `runs: 1`: with its defaults the fake answers, and any key passes | No deployment uses it                                                                                       |
+| `DEEPSEEK_API_KEY`             | [DeepSeek's platform](https://platform.deepseek.com/api_keys), named `lupa-prod-vercel`                                             | Ask something new on the page                                                                                                              | Previews have their own, `lupa-dev-vercel`, with `--environment preview`                                    |
+| `DEEPSEEK_API_KEY_EVALS`       | The same place, named `lupa-dev-ci`; then the repository's secrets on GitHub                                                        | The Evals workflow from the Actions tab with `impl: real`, one model and `runs: 1`: with its defaults the fake answers, and any key passes | No deployment uses it                                                                                       |
 | `TURNSTILE_SECRET_KEY`         | Cloudflare, the widget's Settings, Rotate Secret Key                                                                                | Ask something new on the page                                                                                                              | Both keys work for two hours. The site key stays the same                                                   |
 | `CRON_SECRET`                  | `openssl rand -base64 32`                                                                                                           | Run the cron from Vercel's Cron Jobs: it says 200                                                                                          | At least 16 characters, or every call is refused                                                            |
 | `IP_HASH_SECRET`               | `openssl rand -base64 32`                                                                                                           | Ask something new on the page                                                                                                              | At least 32 characters. Everyone's limits for the day start again                                           |
@@ -168,7 +175,7 @@ after the reset, and update them by hand if they are still the old ones.
 
 The report decides, by a rule that was written before any result ([evals.md](evals.md#the-numbers-in-a-report)):
 
-1. **Ask both splits on every model,** 3 times: `pnpm eval --impl real --max-cost 10`. It costs about USD 10.
+1. **Ask both splits on both models,** 3 times: `pnpm eval --impl real --max-cost 6`. It should cost about USD 3.
 2. **Commit the report,** so that `/evals` shows why.
 3. **Set the models it names** in `AI_MODEL_PARSE` (questions) and `AI_MODEL_EXPLAIN` (explanations), and
    [redeploy](#changing-a-variable). A model without a price in `src/core/pricing.ts` can't be counted, so with one every live question fails with a
@@ -180,8 +187,11 @@ the answers of the old one, and say so. To record them again, run
 `pnpm examples:record --real --model <the-model-for-questions>`, since it doesn't read the variable, and merge the file it
 writes.
 
-When Anthropic retires a model, every call to it fails with `ai_failed`. The way out is the same, or, in a hurry,
-step 3 alone with the runner-up of the last report.
+**The model can also change by itself.** `deepseek-flash` is a name for the newest Flash, and DeepSeek moves it. So
+after a change on [its list](https://api-docs.deepseek.com/updates), or a red monthly check, start at step 1.
+
+When DeepSeek retires a model, every call to it fails with `ai_failed`. The way out is the same, or, in a hurry,
+step 3 alone with the other one.
 
 ## Other things that break
 

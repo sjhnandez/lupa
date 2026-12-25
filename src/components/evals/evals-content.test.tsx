@@ -37,32 +37,30 @@ describe('the comparison', () => {
     show(comparison);
     expect(rows('Models compared on questions')).toEqual([
       'Model | Right | Right every time | Half take up to | 95% take up to | Cost of each',
-      'claude-haiku-5-5 | 94.2% | 82.5% | 1 s | 2.1 s | $0.0006',
-      'claude-sonnet-5-5Recommended | 99.2% | 97.5% | 1.6 s | 3.3 s | $0.0082',
-      'claude-opus-5-5 | 100% | 100% | 2.5 s | 4.6 s | $0.0171',
+      'deepseek-flashRecommended | 99.2% | 97.5% | 1.6 s | 3.3 s | $0.0009',
+      'deepseek-v4-pro | 100% | 100% | 2.5 s | 4.6 s | $0.0037',
     ]);
     expect(screen.getByText(/^On the 40 held-back questions/)).toBeInTheDocument();
     expect(rows('Models compared on explanations')).toEqual([
       'Model | Right | Right every time | Numbers verified | Half start within | 95% take up to | Cost of each',
-      'claude-haiku-5-5 | 93.1% | 79.2% | 94.4% | 0.4 s | 1.3 s | $0.0002',
-      'claude-sonnet-5-5Recommended | 100% | 100% | 100% | 0.7 s | 2.3 s | $0.0031',
-      'claude-opus-5-5 | 100% | 100% | 100% | 1.2 s | 3.2 s | $0.0062',
+      'deepseek-flash | 93.1% | 79.2% | 94.4% | 0.4 s | 1.3 s | $0.0006',
+      'deepseek-v4-proRecommended | 100% | 100% | 100% | 1.2 s | 3.2 s | $0.0024',
     ]);
   });
 
   it('says so when the best model misses the rule', () => {
-    const pick = { model: 'claude-opus-5-5', qualifies: false };
+    const pick = { model: 'deepseek-v4-pro', qualifies: false };
     show({ ...comparison, recommended: { parse: pick, explain: null } });
     expect(screen.queryByText('Recommended')).toBeNull();
     expect(screen.getByText('Best, but misses the rule').closest('tr')?.textContent).toMatch(
-      /^claude-opus-5-5/,
+      /^deepseek-v4-pro/,
     );
   });
 
   it('writes numbers the way Spanish does', () => {
     show(comparison, 'es');
-    expect(rows('Comparación de modelos en las preguntas')[2]).toBe(
-      'claude-sonnet-5-5Recomendado | 99,2% | 97,5% | 1,6 s | 3,3 s | US$ 0,0082',
+    expect(rows('Comparación de modelos en las preguntas')[1]).toBe(
+      'deepseek-flashRecomendado | 99,2% | 97,5% | 1,6 s | 3,3 s | US$ 0,0009',
     );
   });
 });
@@ -75,56 +73,50 @@ describe('the bars', () => {
       within(figure)
         .getAllByRole('img')
         .map((bar) => bar.getAttribute('aria-label')),
-    ).toEqual([
-      'claude-haiku-5-5: 83.3%, 100 of 120.',
-      'claude-sonnet-5-5: 96.7%, 116 of 120.',
-      'claude-opus-5-5: 100%, 120 of 120.',
-    ]);
+    ).toEqual(['deepseek-flash: 96.7%, 116 of 120.', 'deepseek-v4-pro: 100%, 120 of 120.']);
     expect(within(figure).getByText(/does best/)).toHaveTextContent(
-      'claude-opus-5-5 does best, with 100% right every time.',
+      'deepseek-v4-pro does best, with 100% right every time.',
     );
     // Drawn on a track of 100%, not next to the longest bar.
     const fills = [...figure.querySelectorAll<HTMLElement>('[style]')];
-    expect(fills.map(({ style }) => Math.round(Number.parseFloat(style.width)))).toEqual([
-      83, 97, 100,
-    ]);
+    expect(fills.map(({ style }) => Math.round(Number.parseFloat(style.width)))).toEqual([97, 100]);
 
     await userEvent.click(within(figure).getByRole('button', { name: 'Show as table' }));
     expect(rows('All questions, right every time')).toEqual([
       'Model | Right every time | How many',
-      'claude-haiku-5-5 | 83.3% | 100 of 120',
-      'claude-sonnet-5-5 | 96.7% | 116 of 120',
-      'claude-opus-5-5 | 100% | 120 of 120',
+      'deepseek-flash | 96.7% | 116 of 120',
+      'deepseek-v4-pro | 100% | 120 of 120',
     ]);
   });
 
   it('name every model that ties for the best', () => {
-    show(comparison);
+    const [flash, pro] = comparison.explain;
+    if (!flash || !pro) throw new Error('two models');
+    show({ ...comparison, explain: [{ ...pro, model: flash.model }, pro] });
     const figure = screen.getByRole('figure', { name: 'Explanations right every time' });
     expect(figure).toHaveTextContent(
-      'claude-sonnet-5-5 and claude-opus-5-5 do best, each with 100% right every time.',
+      'deepseek-flash and deepseek-v4-pro do best, each with 100% right every time.',
     );
   });
 });
 
 describe('the tables by group', () => {
   it('have a row for each kind of question that was asked, and a column for each model', () => {
-    const { parse } = comparison;
-    const [haiku, ...others] = parse;
-    if (!haiku) throw new Error('no models');
-    const { clarify, amount } = haiku.all.byTag;
+    const [flash, ...others] = comparison.parse;
+    if (!flash) throw new Error('no models');
+    const { clarify, amount } = flash.all.byTag;
     if (!clarify || !amount) throw new Error('no such tags');
     show({
       ...comparison,
-      parse: [haiku, ...others].map((model) => ({
+      parse: [flash, ...others].map((model) => ({
         ...model,
-        all: { ...model.all, byTag: model === haiku ? { clarify, amount } : { clarify } },
+        all: { ...model.all, byTag: model === flash ? { clarify, amount } : { clarify } },
       })),
     });
     expect(rows('By kind of question')).toEqual([
-      'Kind of question | Questions | claude-haiku-5-5 | claude-sonnet-5-5 | claude-opus-5-5',
-      'Amounts, in many ways of writing them | 18 | 77.8% | –No data | –No data',
-      'Could mean two things | 10 | 60% | 60% | 60%',
+      'Kind of question | Questions | deepseek-flash | deepseek-v4-pro',
+      'Amounts, in many ways of writing them | 18 | 94.4% | –No data',
+      'Could mean two things | 10 | 90% | 90%',
     ]);
     expect(rows('By language and data').map((row) => row.split(' | ')[0])).toEqual([
       'Language or data',
@@ -178,8 +170,8 @@ describe('the failures', () => {
 
   it('are counted for each model, and there may be none', () => {
     show(comparison);
-    expect(screen.getByText('claude-haiku-5-5: 4 cases')).toBeInTheDocument();
-    expect(screen.getAllByText('claude-opus-5-5: none')).toHaveLength(2);
+    expect(screen.getByText('deepseek-flash: 4 cases')).toBeInTheDocument();
+    expect(screen.getAllByText('deepseek-v4-pro: none')).toHaveLength(2);
     expect(screen.queryByText('There are none.')).toBeNull();
   });
 });
@@ -190,7 +182,7 @@ describe('what the run was', () => {
   it('links the commit, and has nothing to add to a full comparison', () => {
     show(comparison);
     expect(screen.getByText(/^Run on/)).toHaveTextContent(
-      'Run on November 19, 2026, on commit 0123abc. 120 questions and 24 explanations, each tried 3 times. It cost $8.42 in all.',
+      'Run on November 19, 2026, on commit 0123abc. 120 questions and 24 explanations, each tried 3 times. It cost $1.94 in all.',
     );
     expect(screen.getByRole('link', { name: '0123abc' })).toHaveAttribute(
       'href',
@@ -210,11 +202,11 @@ describe('what the run was', () => {
       recommended: { parse: null, explain: null },
     });
     expect(screen.getByText(FAKE)).toBeInTheDocument();
-    expect(screen.queryByText(/claude-/)).toBeNull();
+    expect(screen.queryByText(/deepseek-/)).toBeNull();
     expect(screen.getAllByText('There are none.')).toHaveLength(2);
     expect(
       screen.getByRole('figure', { name: 'All questions, right every time' }),
-    ).toHaveTextContent('Scripted stand-in: 83.3% right every time.');
+    ).toHaveTextContent('Scripted stand-in: 96.7% right every time.');
   });
 
   it('says what is missing from a run that is no full comparison', () => {
@@ -234,10 +226,11 @@ describe('what the run was', () => {
       ...comparison,
       split: 'dev',
       parse: comparison.parse.map((m) => ({ ...m, test: null })),
+      recommended: { parse: null, explain: null },
     });
     expect(screen.getByText(/Only some of the questions/)).toBeInTheDocument();
     expect(rows('Models compared on questions')[1]).toBe(
-      'claude-haiku-5-5 | 94.4% | 83.3% | 1 s | 2.4 s | $0.0007',
+      'deepseek-flash | 98.9% | 96.7% | 1.7 s | 4.3 s | $0.001',
     );
     expect(screen.queryByText(/held-back questions/)).toBeNull();
   });
